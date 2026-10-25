@@ -2,7 +2,7 @@
 
 Tres inventos y un juego para niños y niñas con una placa **NodeMCU
 (ESP8266)**, de la familia de herramientas **zlecitool** de **tuisku**
-([tuisku.eu](https://tuisku.eu)): un **semáforo**, un **sonómetro**, un
+([tuisku.ai](https://tuisku.ai)): un **semáforo**, un **sonómetro**, un
 **detector de fantasmas** (cada uno con sus juegos) y **¡Salta, Chispa!**, un
 juego de correr y saltar que se juega con la placa, solo o de dos en dos. Todo se maneja desde el móvil, la tableta o el ordenador, y se
 **programa con bloques, como en Scratch**. La web vive dentro de la placa: no
