@@ -1,65 +1,65 @@
-# Añadir un invento
+# Adding an invention
 
-El Laboratorio está pensado para crecer: cada invento es una pieza del firmware,
-una página con sus tres pestañas y, si hace falta, bloques nuevos. Los tres de
-ahora sirven de modelo (el sonómetro es el más completo).
+The Lab is meant to grow: each invention is a firmware piece, a page with its
+three tabs and, if needed, new blocks. The current three serve as models (the
+sound meter is the most complete).
 
-## 1. Los pines
+## 1. The pins
 
-El libre en la NodeMCU es **D0** (sin PWM ni interrupciones). **D4** no: lleva la
-lucecita azul de la placa, que el firmware usa para su latido (y tiene que
-estar en alto al arrancar). D3 es el botón
-FLASH y D8 tiene que estar en bajo al arrancar: lo que se conecte ahí, que no lo
-cambie. Si hace falta más, un expansor I²C usaría D1 y D2 (hoy, el sensor de
-distancia). Se apuntan en [`laboratorio/config.h`](../laboratorio/config.h).
+The free one on the NodeMCU is **D0** (no PWM or interrupts). **D4** is not: it
+carries the board's little blue LED, which the firmware uses for its heartbeat
+(and it must be high at boot). D3 is the FLASH button and D8 must be low at boot:
+whatever is connected there must not change that. If more are needed, an I²C
+expander would use D1 and D2 (today, the distance sensor). They are set in
+[`laboratorio/config.h`](../laboratorio/config.h).
 
-## 2. El firmware
+## 2. The firmware
 
-- Una pestaña nueva, `laboratorio/<pieza>.h`, con su `…Begin()` y su `…Loop()`
-  sin esperas largas (nada de `delay()` en el bucle: la placa tiene que atender la
-  wifi). Si lee un sensor, guarda lo último en una estructura, como `sound` o
-  `ghost`.
-- Se incluye y se llama desde [`laboratorio.ino`](../laboratorio/laboratorio.ino).
-- Lo que tenga que ver la web va en `stateJson()` de
-  [`web_api.h`](../laboratorio/web_api.h); sus ajustes, en `Settings`
-  ([`settings.h`](../laboratorio/settings.h)) y en `handleSettings()`; una orden
-  nueva, con su `server.on("/api/…")`.
-- Si el invento usa las luces a su manera, un modo nuevo en
-  [`lights.h`](../laboratorio/lights.h) (`LightMode`, `MODE_NAMES` y su caso en
+- A new tab, `laboratorio/<piece>.h`, with its `…Begin()` and its `…Loop()`
+  without long waits (no `delay()` in the loop: the board has to serve the
+  Wi-Fi). If it reads a sensor, it keeps the latest reading in a struct, like
+  `sound` or `ghost`.
+- It is included and called from [`laboratorio.ino`](../laboratorio/laboratorio.ino).
+- What the web app needs to see goes in `stateJson()` in
+  [`web_api.h`](../laboratorio/web_api.h); its settings, in `Settings`
+  ([`settings.h`](../laboratorio/settings.h)) and in `handleSettings()`; a new
+  command, with its `server.on("/api/…")`.
+- If the invention uses the lights its own way, a new mode in
+  [`lights.h`](../laboratorio/lights.h) (`LightMode`, `MODE_NAMES` and its case in
   `lightsLoop()`).
 
-## 3. El simulador
+## 3. The simulator
 
-Lo mismo en [`tools/simulador.py`](../tools/simulador.py): su estado, su sensor
-de mentira y sus órdenes. Las pruebas comparan el JSON del firmware con el del
-simulador y fallan si no coinciden.
+The same in [`tools/simulador.py`](../tools/simulador.py): its state, its fake
+sensor and its commands. The tests compare the firmware's JSON with the
+simulator's and fail if they differ.
 
-## 4. La web
+## 4. The web app
 
-- Una página copiando una de las de ahora (`web/sonometro.html` y
-  `web/sonometro.js`): barra de arriba, pestañas **Jugar / Programar / Montar**,
-  Chispa en su bocadillo y retos. Al abrirse, pide su modo de luces; al acabar un
-  programa de bloques, lo recupera (`onStop`).
-- Sus bloques, si los necesita: una entrada en `BLOCKS` de
-  [`web/bloques.js`](../web/bloques.js), y su nombre en la lista `blocks` de la
-  página.
-- Su dibujo en el esquema: una entrada en `PARTS` de
-  [`web/esquema.js`](../web/esquema.js) con sus pines.
-- Su tarjeta en la portada ([`web/index.html`](../web/index.html)).
-- Un juego dentro de un invento (como el duelo de palmadas del sonómetro) es
-  una tarjeta más en «Jugar», con su reto en «Programar»; al acabar, devuelve
-  las luces al modo de su página.
-- Los textos, en español y para niños: frases cortas, de tú, y que digan qué hacer.
+- A page copied from one of the current ones (`web/sonometro.html` and
+  `web/sonometro.js`): top bar, **Jugar / Programar / Montar** tabs, Chispa in its
+  speech bubble, and challenges. On opening, it asks for its light mode; when a
+  block program ends, it takes it back (`onStop`).
+- Its blocks, if it needs them: an entry in `BLOCKS` in
+  [`web/bloques.js`](../web/bloques.js), and its name in the page's `blocks` list.
+- Its drawing in the diagram: an entry in `PARTS` in
+  [`web/esquema.js`](../web/esquema.js) with its pins.
+- Its card on the home page ([`web/index.html`](../web/index.html)).
+- A game inside an invention (like the sound meter's clap duel) is one more card
+  in «Jugar», with its challenge in «Programar»; when it ends, it gives the lights
+  back to its page's mode.
+- The texts in Spanish and for children: short sentences, informal «tú», saying
+  what to do.
 
-## 5. Antes de subir
+## 5. Before pushing
 
 ```
-python tools/build_web.py     # mete la web en laboratorio/web_pages.h
-pytest                        # en verde
+python tools/build_web.py     # puts the web app into laboratorio/web_pages.h
+pytest                        # green
 arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --warnings all laboratorio
 ```
 
-Sin avisos, con el núcleo 3.1.2 y también con el 2.7.4.
+No warnings, with core 3.1.2 and also with 2.7.4.
 
-Y una línea en el [CHANGELOG](../CHANGELOG.md), subiendo `LAB_VERSION` en
-`config.h`.
+And a [CHANGELOG](../CHANGELOG.md) entry, raising `LAB_VERSION` in `config.h`
+(and `VERSION` in the simulator).

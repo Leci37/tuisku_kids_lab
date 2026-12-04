@@ -33,7 +33,7 @@ String boardAddress() {
 
 bool joinHomeWifi() {
   if (strlen(WIFI_HOME_SSID) == 0) return false;
-  Serial.printf("Entrando en la wifi «%s»", WIFI_HOME_SSID);
+  Serial.printf("Joining the Wi-Fi \"%s\"", WIFI_HOME_SSID);
   WiFi.mode(WIFI_STA);
   WiFi.hostname(LAB_HOSTNAME);
   WiFi.begin(WIFI_HOME_SSID, WIFI_HOME_PASSWORD);
@@ -46,7 +46,7 @@ bool joinHomeWifi() {
   }
   Serial.println();
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println(F("No he podido entrar: creo mi propia wifi."));
+    Serial.println(F("Could not join it: starting my own Wi-Fi."));
     return false;
   }
   boardName = WIFI_HOME_SSID;
@@ -71,7 +71,7 @@ uint8_t quietChannel() {
   }
   WiFi.scanDelete();
   uint8_t channel = quietestChannel(channels, rssi, heard, ESP.getChipId());
-  Serial.printf("Redes alrededor: %d. Mi wifi va en el canal %u, el más libre.\n", found < 0 ? 0 : found, channel);
+  Serial.printf("Networks around: %d. My Wi-Fi uses channel %u, the quietest.\n", found < 0 ? 0 : found, channel);
   return channel;
 }
 
@@ -102,13 +102,13 @@ void networkBegin() {
   Serial.println();
   Serial.println(F("============================================"));
   if (accessPointMode) {
-    Serial.printf("1. Conéctate a la wifi: %s\n", boardName.c_str());
-    if (strlen(WIFI_AP_PASSWORD) > 0) Serial.printf("   Contraseña: %s\n", WIFI_AP_PASSWORD);
+    Serial.printf("1. Join the Wi-Fi: %s\n", boardName.c_str());
+    if (strlen(WIFI_AP_PASSWORD) > 0) Serial.printf("   Password: %s\n", WIFI_AP_PASSWORD);
   } else {
-    Serial.printf("1. Conéctate a la wifi de casa: %s\n", boardName.c_str());
+    Serial.printf("1. Join the home Wi-Fi: %s\n", boardName.c_str());
   }
-  Serial.printf("2. Abre en el navegador: http://%s\n", boardAddress().c_str());
-  Serial.printf("   (o http://%s.local)\n", LAB_HOSTNAME);
+  Serial.printf("2. Open in the browser: http://%s\n", boardAddress().c_str());
+  Serial.printf("   (or http://%s.local)\n", LAB_HOSTNAME);
   Serial.println(F("============================================"));
 }
 

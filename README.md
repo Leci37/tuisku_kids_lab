@@ -1,318 +1,314 @@
 # Laboratorio de inventos
 
-Tres inventos y un juego para niños y niñas con una placa **NodeMCU
-(ESP8266)**, de la familia de herramientas **zlecitool** de **tuisku**
-([tuisku.ai](https://tuisku.ai)): un **semáforo**, un **sonómetro**, un
-**detector de fantasmas** (cada uno con sus juegos) y **¡Salta, Chispa!**, un
-juego de correr y saltar que se juega con la placa, solo o de dos en dos. Todo se maneja desde el móvil, la tableta o el ordenador, y se
-**programa con bloques, como en Scratch**. La web vive dentro de la placa: no
-hace falta internet, ni cuentas, ni instalar nada.
+Three inventions and a game for children with a **NodeMCU (ESP8266)** board,
+part of the **zlecitool** tool family by **tuisku**
+([tuisku.ai](https://tuisku.ai)): a **traffic light**, a **sound meter**, a
+**ghost detector** (each with its own games) and **¡Salta, Chispa!**, a
+run-and-jump game played with the board, alone or in pairs. Everything is
+driven from a phone, tablet or computer, and **programmed with blocks, as in
+Scratch**. The web app lives inside the board: no internet, no accounts, nothing
+to install.
 
-![La portada, servida por la placa: los tres inventos y el juego](docs/img/portada.png)
+![The home page, served by the board: the three inventions and the game](docs/img/portada.png)
 
-*La portada, tal como la sirve la placa en su propia wifi. Chispa, la
-bombilla, es la mascota. Toda la web (87 kB comprimidos) está dentro del
-firmware.*
+*The home page as the board serves it on its own Wi-Fi. Chispa, the light bulb,
+is the mascot. The whole web app (87 kB compressed) is inside the firmware.*
 
-Este README va con la versión **1.2.2** (ver [CHANGELOG.md](CHANGELOG.md)).
-Hoy el Laboratorio funciona solo, sin el núcleo `zlecitool-core`; cómo
-entraría en la plataforma está en [docs/PLATAFORMA.md](docs/PLATAFORMA.md).
+This README matches version **1.2.3** (see [CHANGELOG.md](CHANGELOG.md)). Today
+the Lab runs on its own, without the `zlecitool-core` core; how it would join the
+platform is in [docs/PLATAFORMA.md](docs/PLATAFORMA.md).
 
-| Documento | Para quién |
+The web app's texts are in Spanish, for Spanish-speaking children: the screen
+texts quoted here («Jugar», «¡Ejecutar!»…) are what the screen shows.
+
+| Document | For whom |
 |---|---|
-| [docs/PLATAFORMA.md](docs/PLATAFORMA.md) | Quien lo vaya a meter en tuisku: qué se queda en la placa, qué iría a una herramienta `lab` y qué pone ya el núcleo (cuentas, colegios, máquinas, IA). |
-| [docs/BLOQUES.md](docs/BLOQUES.md) | Quien quiera programarla con bloques o con otra herramienta (TurboWarp, Snap!, MicroBlocks…). |
-| [docs/NUEVO_INVENTO.md](docs/NUEVO_INVENTO.md) | Quien añada un invento: pines, firmware, simulador y web. |
-| [docs/handoff/](docs/handoff/) | Quien traiga un diseño nuevo: cada export de Claude Design, tal cual, con su `CAMBIOS.md` (qué se aplica y qué se queda como está en la app). |
-| [CHANGELOG.md](CHANGELOG.md) | Qué trae cada versión. |
-| [CLAUDE.md](CLAUDE.md) | Las reglas para trabajar en este repo, también para la IA. |
+| [docs/PLATAFORMA.md](docs/PLATAFORMA.md) | Whoever brings it into tuisku: what stays on the board, what would go to a `lab` tool and what the core already provides (accounts, schools, devices, AI). |
+| [docs/BLOQUES.md](docs/BLOQUES.md) | Whoever wants to program it with blocks or with another tool (TurboWarp, Snap!, MicroBlocks…). |
+| [docs/NUEVO_INVENTO.md](docs/NUEVO_INVENTO.md) | Whoever adds an invention: pins, firmware, simulator and web. |
+| [docs/handoff/](docs/handoff/) | Whoever brings a new design: each Claude Design export as it came, with its `CAMBIOS.md` (what is applied and what stays as the app has it). |
+| [CHANGELOG.md](CHANGELOG.md) | What each version brings. |
+| [CLAUDE.md](CLAUDE.md) | The rules for working in this repo, for the AI too. |
 
-## Qué hace, pieza a pieza
+## What it does, piece by piece
 
-Cada invento, y también el juego, tiene tres pestañas: **Jugar**,
-**Programar** (con cinco o seis retos) y **Montar** (con el dibujo de los
-cables). En cada pieza, «Se monta» dice lo
-que hay que conectar a la placa. Todo vive a la vez en la misma placa y con
-las mismas tres luces: se monta una vez y se pasa de un invento a otro sin
-desmontar nada.
+Each invention, and the game too, has three tabs: **Jugar** (play),
+**Programar** (program, with five or six challenges) and **Montar** (build, with
+the wiring drawing). For each piece, "Wiring" says what to connect to the board.
+Everything lives at once on the same board with the same three LEDs: you wire it
+once and move from one invention to another without unplugging anything.
 
-**Todos los juegos**, cada uno con su captura más abajo:
+**All the games**, each with its screenshot further down:
 
-| Juego | Dónde | Se juega con |
+| Game | Where | Played with |
 |---|---|---|
-| 🎮 ¡Salta, Chispa! (uno o dos jugadores) | [su página](#-salta-chispa) | el botón FLASH, una palmada o la mano; o tocando la pantalla |
-| 🟢🔴 Luz roja, luz verde | [el semáforo](#-el-semáforo) | el sensor de distancia: tú eres la ficha |
-| 🤫 Reto del silencio | [el sonómetro](#-el-sonómetro) | el micrófono: diez segundos sin llegar al amarillo |
-| 👏 Récord de palmada | [el sonómetro](#-el-sonómetro) | el micrófono |
-| ⚔️ Duelo de palmadas | [el sonómetro](#-el-sonómetro) | el micrófono, por equipos |
-| 👻 Cazar fantasmas | [el detector](#-el-detector-de-fantasmas) | el sensor de distancia: la mano, hasta el 5 |
-| ⏱ Caza contrarreloj | [el detector](#-el-detector-de-fantasmas) | el sensor de distancia, durante un minuto |
+| 🎮 ¡Salta, Chispa! (one or two players) | [its page](#-salta-chispa) | the FLASH button, a clap or a hand; or tapping the screen |
+| 🟢🔴 Luz roja, luz verde (red light, green light) | [the traffic light](#-the-traffic-light) | the distance sensor: you are the game piece |
+| 🤫 Reto del silencio (silence challenge) | [the sound meter](#-the-sound-meter) | the microphone: ten seconds without reaching yellow |
+| 👏 Récord de palmada (clap record) | [the sound meter](#-the-sound-meter) | the microphone |
+| ⚔️ Duelo de palmadas (clap duel) | [the sound meter](#-the-sound-meter) | the microphone, in teams |
+| 👻 Cazar fantasmas (ghost hunt) | [the detector](#-the-ghost-detector) | the distance sensor: a hand, up to 5 |
+| ⏱ Caza contrarreloj (timed hunt) | [the detector](#-the-ghost-detector) | the distance sensor, for one minute |
 
-### 🚦 El semáforo
+### 🚦 The traffic light
 
-Las luces de la pantalla son las de verdad: se tocan y se encienden en la
-placa. Tres modos: **Yo** (a mano), **Automático** (verde, amarillo, rojo, a
-tres velocidades) y **Noche** (el amarillo parpadea). En automático, «Quiero
-cruzar» (o el botón FLASH de la placa) adelanta el rojo, el semáforo de
-peatones se pone verde y el zumbador pita para quien no ve.
+The lights on the screen are the real ones: tap them and they light up on the
+board. Three modes: **Yo** (by hand), **Automático** (green, yellow, red, at
+three speeds) and **Noche** (yellow blinks). In automatic, «Quiero cruzar» (or
+the board's FLASH button) brings red forward, the pedestrian light turns green
+and the buzzer beeps for blind people.
 
-![El semáforo con el rojo y el peatón en verde, y los modos](docs/img/semaforo.png)
+![The traffic light with red on and the pedestrian on green, and the modes](docs/img/semaforo.png)
 
-Y debajo, un juego para moverse: **🟢🔴 Luz roja, luz verde**. Se empieza a más de
-40 cm de la placa; en verde se avanza hacia ella y en rojo, ¡quieto! El sensor
-de distancia hace de árbitro: si en rojo te mueves más de 6 cm, vuelta a la
-salida. Gana quien llega a 12 cm, y el mejor tiempo queda de récord.
+Below it, a game to move around: **🟢🔴 Luz roja, luz verde**. You start more than
+40 cm from the board; on green you walk towards it and on red, freeze! The
+distance sensor is the referee: if you move more than 6 cm on red, back to the
+start. Whoever reaches 12 cm wins, and the best time is kept as the record.
 
-![Luz roja, luz verde: en verde, a 54 cm de la placa y avanzando](docs/img/luzroja.png)
+![Luz roja, luz verde: on green, 54 cm from the board and moving closer](docs/img/luzroja.png)
 
-**Se monta:** tres LEDs, cada uno con su resistencia de 220 Ω, en D5 (rojo),
-D6 (amarillo) y D7 (verde); el zumbador en D8, si se quiere sonido. El botón
-de peatones ya está en la placa. Para «Luz roja, luz verde», el sensor de
-distancia del detector de fantasmas.
+**Wiring:** three LEDs, each with its 220 Ω resistor, on D5 (red), D6 (yellow)
+and D7 (green); the buzzer on D8, for sound. The pedestrian button is already
+on the board. For «Luz roja, luz verde», the ghost detector's distance sensor.
 
-### 🧩 Programar con bloques
+### 🧩 Programming with blocks
 
-Los bloques se tocan (o se arrastran) para hacer una secuencia, y
-**▶ ¡Ejecutar!** la recorre paso a paso: la placa hace cada cosa y el bloque
-que va por ahí brilla, como en Scratch. Por familias y con sus colores:
-💡 luces (encender, apagar, apagar todas), 🔊 sonido (pitar, tocar una nota),
-🔁 control (esperar, repetir, por siempre) y 📡 sensores (esperar a que pulsen
-el botón, a que haya ruido o a que algo se acerque; «si el ruido es…», «si
-algo está a menos de…»). Los bucles dicen por qué vuelta van; lo que nunca
-llegará a ejecutarse (debajo de un «por siempre») sale en gris. Cada invento
-enseña sus bloques, trae un ejemplo y sus retos con estrellas. En el juego
-hay además ⚡ eventos, «cuando Chispa salte, choque, coja un rayo…», que
-esperan cada uno por su cuenta a la vez que el resto del programa. El
-programa se guarda en el navegador.
+Blocks are tapped (or dragged) into a sequence, and **▶ ¡Ejecutar!** runs it
+step by step: the board does each thing and the running block glows, as in
+Scratch. By family, with their colours: 💡 lights (on, off, all off), 🔊 sound
+(beep, play a note), 🔁 control (wait, repeat, forever) and 📡 sensors (wait for
+the button, for noise or for something to come close; «si el ruido es…», «si
+algo está a menos de…»). Loops show which round they are on; what will never run
+(below a «por siempre») is greyed out. Each invention shows its blocks, comes
+with an example and its challenges with stars. The game also has ⚡ events,
+«cuando Chispa salte, choque, coja un rayo…», each waiting on its own while the
+rest of the program runs. The program is saved in the browser.
 
-![El editor de bloques ejecutando el semáforo de ejemplo: «esperar 3 segundos» brilla y el bucle va por la vuelta 1 de 3](docs/img/bloques.png)
+![The block editor running the traffic light example: «esperar 3 segundos» glows and the loop is on round 1 of 3](docs/img/bloques.png)
 
-**Se monta:** nada más; se programa lo que haya montado.
+**Wiring:** nothing else; you program whatever is wired.
 
-### 🎤 El sonómetro
+### 🎤 The sound meter
 
-Una aguja de 0 a 100 (como los decibelios: el oído va a saltos), la cara de
-Chispa, una gráfica de los últimos 30 segundos y, en la placa, las luces del
-semáforo: verde, amarillo o rojo según el ruido. Los colores y la
-sensibilidad se ajustan con deslizadores. Tres juegos: el **reto del
-silencio** (diez segundos sin llegar al amarillo), el **récord de palmada** y
-el **⚔️ duelo de palmadas**: dos equipos se turnan para dar la palmada más
-fuerte, a tres rondas, y la luz de la placa dice quién va ganando (amarilla
-si hay empate). La placa guarda dos segundos el pico de cada palmada, así que
-en el duelo cuenta aunque sea cortísima (la de antes del «¡AHORA!», no).
+A needle from 0 to 100 (like decibels: hearing works in steps), Chispa's face,
+a graph of the last 30 seconds and, on the board, the traffic light LEDs: green,
+yellow or red depending on the noise. Colours and sensitivity are set with
+sliders. Three games: the **silence challenge** (ten seconds without reaching
+yellow), the **clap record** and the **⚔️ clap duel**: two teams take turns at
+the loudest clap, over three rounds, and the board's light shows who is winning
+(yellow on a tie). The board keeps each clap's peak for two seconds, so in the
+duel even a very short one counts (one before «¡AHORA!» does not).
 
-![El sonómetro: la aguja, la gráfica con una palmada y las luces de la placa](docs/img/sonometro.png)
+![The sound meter: the needle, the graph with a clap and the board's lights](docs/img/sonometro.png)
 
-![Los juegos del sonómetro: el reto del silencio, a los seis segundos, y el récord de palmada](docs/img/sonometro-juegos.png)
+![The sound meter games: the silence challenge at six seconds, and the clap record](docs/img/sonometro-juegos.png)
 
-![El duelo de palmadas: el rojo ha hecho 88 y le toca al verde](docs/img/duelo.png)
+![The clap duel: red scored 88 and it is green's turn](docs/img/duelo.png)
 
-**Se monta:** un micrófono con amplificador (MAX4466 o MAX9814; también valen
-los KY-038, que oyen menos): OUT en A0, VCC en 3V3 y GND en GND.
+**Wiring:** a microphone with an amplifier (MAX4466 or MAX9814; KY-038 also
+work, though they hear less): OUT on A0, VCC on 3V3 and GND on GND.
 
-### 👻 El detector de fantasmas
+### 👻 The ghost detector
 
-Un radar de ultrasonidos: cuanto más cerca está algo, más **energía
-espectral** (de 0 a 5), más se deja ver el fantasma y más deprisa pita la
-placa. A 5, «¡BUUU!» y un fantasma cazado (con su flash). Las distancias de
-«cerca» y «lejos» se ajustan. En la **⏱ caza contrarreloj** hay un minuto para
-cazar todos los que se pueda, con el reloj y el marcador encima del radar;
-al acabar, el reloj se queda cuatro segundos con el resultado y se va.
+An ultrasonic radar: the closer something is, the more **spectral energy** (0
+to 5), the more the ghost shows and the faster the board beeps. At 5, «¡BUUU!»
+and a ghost caught (with its flash). The "near" and "far" distances can be set.
+In the **⏱ timed hunt** you have one minute to catch as many as you can, with
+the clock and the score above the radar; at the end the clock stays four seconds
+with the result and goes away.
 
-![El detector a 9 cm: el radar, la energía al máximo y el fantasma](docs/img/fantasmas.png)
+![The detector at 9 cm: the radar, energy at maximum and the ghost](docs/img/fantasmas.png)
 
-![La caza contrarreloj: quedan 52 segundos y van tres fantasmas](docs/img/contrarreloj.png)
+![The timed hunt: 52 seconds left and three ghosts so far](docs/img/contrarreloj.png)
 
-**Se monta:** un sensor HC-SR04: VCC en VIN (5 V), GND en GND, TRIG en D1 y
-ECHO en D2 pasando por una resistencia de 1 kΩ, con otra de 2 kΩ de D2 a GND
-(el ECHO da 5 V y la placa aguanta 3,3 V). Con un HC-SR04P no hacen falta:
-VCC en 3V3 y ECHO directo a D2.
+**Wiring:** an HC-SR04 sensor: VCC on VIN (5 V), GND on GND, TRIG on D1 and ECHO
+on D2 through a 1 kΩ resistor, with a 2 kΩ one from D2 to GND (ECHO gives 5 V
+and the board takes 3.3 V). With an HC-SR04P they are not needed: VCC on 3V3 and
+ECHO straight to D2.
 
 ### 🎮 ¡Salta, Chispa!
 
-Como el dinosaurio de Chrome cuando no hay internet, pero con Chispa, dibujos
-de colores, día y noche, y **mandos de verdad**: el **botón FLASH** de la
-placa, una **palmada** o la **mano** a menos de 15 cm del sensor (y siempre
-tocando la pantalla o con la barra espaciadora). Con la mano entre 15 y 30 cm
-(o la flecha ↓, o «Agáchate»), Chispa **se agacha** y el examen volador le
-pasa por encima (también se puede saltar). Salen cosas que no apetecen: cactus, deberes, brócoli, el
-libro de mates, un coche con prisa y el **Nubarrón**, que tira exámenes desde
-arriba. Ayudan tres poderes (escudo, cohete y cámara lenta) y hay rayos para
-coger; tres vidas, o cinco en **🐢 modo tortuga**, que va más despacio.
-Mientras nadie juega, la pantalla de inicio juega sola. Las luces de la placa
-van con la partida: verde corriendo, amarillo con un poder, rojo al chocar.
+Like Chrome's dinosaur when there is no internet, but with Chispa, colourful
+drawings, day and night, and **real controllers**: the board's **FLASH button**,
+a **clap** or a **hand** less than 15 cm from the sensor (and always tapping the
+screen or the space bar). With the hand between 15 and 30 cm (or the ↓ arrow, or
+«Agáchate»), Chispa **ducks** and the flying exam passes overhead (jumping also
+works). Unwelcome things come along: cactus, homework, broccoli, the maths book,
+a car in a hurry and the **Nubarrón** (the storm cloud), which drops exams from
+above. Three powers help (shield, rocket and slow motion) and there are bolts to
+collect; three lives, or five in **🐢 modo tortuga** (turtle mode), which is
+slower. While nobody plays, the start screen plays by itself. The board's lights
+follow the game: green while running, yellow with a power, red on a crash.
 
-- **Tres mundos:** el campo 🌵, la granja 🐔 y la luna 🌙, donde se salta más
-  alto. Cada uno tiene sus obstáculos, y ganar uno abre el siguiente.
-- **El final, por fases.** A los 800 m llega la **Súper Cosechadora**: primero
-  tira pacas de paja, luego pide tres saltos seguidos y al final sólo se salta
-  con el cohete. Al ganar, de una a tres estrellas según los rayos cogidos.
-- **Dos jugadores**, con la pantalla partida: el 1 salta con el botón (o la
-  tecla A) y el 2 con palmadas (o la L). Gana quien llegue más lejos.
-- **Récords de la clase:** quien entra entre los cinco mejores pone un alias
-  (nunca el nombre de verdad), y la placa los guarda en su memoria flash: se
-  ven desde cualquier tableta y duran aunque se desenchufe.
-- **Para coleccionar:** los rayos de todas las partidas abren **colores de
-  Chispa**, y hay **nueve pegatinas** que ganar.
-- **Se programa:** con bloques «⚡ cuando…», por ejemplo que la luz verde se
-  encienda en cada salto y la roja pite en cada choque.
+- **Three worlds:** the countryside 🌵, the farm 🐔 and the moon 🌙, where jumps
+  go higher. Each has its own obstacles, and winning one unlocks the next.
+- **The finale, in phases.** At 800 m the **Súper Cosechadora** (the super
+  harvester) arrives: first it throws hay bales, then it asks for three jumps in
+  a row and at the end only the rocket gets over it. On winning, one to three
+  stars depending on the bolts collected.
+- **Two players**, on a split screen: player 1 jumps with the button (or the A
+  key) and player 2 with claps (or L). Whoever gets furthest wins.
+- **Class records:** whoever makes the top five enters an alias (never the real
+  name), and the board keeps them in its flash memory: they show on any tablet
+  and survive unplugging.
+- **To collect:** the bolts from every game unlock **Chispa colours**, and there
+  are **nine stickers** to win.
+- **Programmable:** with «⚡ cuando…» blocks, for example making the green light
+  turn on at each jump and the red one beep at each crash.
 
 <p>
-<img src="docs/img/juego-inicio.png" width="420" alt="El inicio: cuántos jugáis, a qué velocidad y en qué mundo; aquí, en la luna">
-<img src="docs/img/juego.png" width="420" alt="De noche, con el cohete: Chispa vuela entre rayos">
+<img src="docs/img/juego-inicio.png" width="420" alt="The start: how many players, what speed and which world; here, the moon">
+<img src="docs/img/juego.png" width="420" alt="At night, with the rocket: Chispa flies between bolts">
 </p>
 <p>
-<img src="docs/img/juego-cosechadora.png" width="420" alt="El final, en su tercera fase: «¡Ahora! ¡Salta con el cohete!»">
-<img src="docs/img/juego-victoria.png" width="420" alt="¡Has saltado la Súper Cosechadora!: una estrella (la siguiente, con 10 rayos), ir a la granja y entrar en los récords de la clase">
+<img src="docs/img/juego-cosechadora.png" width="420" alt="The finale, in its third phase: «¡Ahora! ¡Salta con el cohete!»">
+<img src="docs/img/juego-victoria.png" width="420" alt="«¡Has saltado la Súper Cosechadora!»: one star (the next one at 10 bolts), go to the farm and enter the class records">
 </p>
 <p>
-<img src="docs/img/juego-fin.png" width="420" alt="Fin de la partida: lo que te pilló, los metros y los récords de la clase, con el alias">
+<img src="docs/img/juego-fin.png" width="420" alt="Game over: what got you, the metres and the class records, with the alias">
 </p>
 <p>
-<img src="docs/img/juego-dos.png" width="420" alt="Dos jugadores: arriba el del botón, abajo el de las palmadas">
-<img src="docs/img/juego-duo-fin.png" width="420" alt="Dos jugadores, al acabar: gana el jugador 1, con 414 m contra 67">
+<img src="docs/img/juego-dos.png" width="420" alt="Two players: the button player on top, the clap player below">
+<img src="docs/img/juego-duo-fin.png" width="420" alt="Two players, at the end: player 1 wins, 414 m against 67">
 </p>
 
-![La pestaña Jugar: con qué saltas (con lo que oye y ve la placa), los colores de Chispa, las pegatinas y los récords](docs/img/juego-jugar.png)
+![The Jugar tab: what you jump with (with what the board hears and sees), Chispa's colours, the stickers and the records](docs/img/juego-jugar.png)
 
-![Programar el juego: el ejemplo con dos bloques «⚡ cuando…»](docs/img/juego-bloques.png)
+![Programming the game: the example with two «⚡ cuando…» blocks](docs/img/juego-bloques.png)
 
-**Se monta:** nada para el botón. Para la palmada, el micrófono del
-sonómetro; para la mano, el sensor del detector.
+**Wiring:** nothing for the button. For the clap, the sound meter's microphone;
+for the hand, the detector's sensor.
 
-### 🔌 Montar
+### 🔌 Building
 
-Cada invento trae su lista de piezas, el **esquema** de la NodeMCU con sus
-pines de verdad (lo de ese invento en color; lo de los otros, en gris), la
-tabla de qué pata va a qué pin y los pasos, con lo que hay que saber (la pata
-larga del LED, para qué la resistencia). Al arrancar, cada luz se enciende con
-su nota (do, mi, sol): si una no lo hace, ese LED está del revés.
+Each invention comes with its parts list, the **diagram** of the NodeMCU with
+its real pins (that invention's parts in colour; the others', in grey), the table
+of which leg goes to which pin and the steps, with what you need to know (the
+LED's long leg, what the resistor is for). At start-up each light comes on with
+its note (C, E, G): if one does not, that LED is the wrong way round.
 
-![«Cómo se conecta» del semáforo: el esquema y la tabla de pines](docs/img/montar.png)
+![«Cómo se conecta» for the traffic light: the diagram and the pin table](docs/img/montar.png)
 
-**Se monta:** lo que diga cada invento. El esquema completo, abajo
-([Cómo se monta](#cómo-se-monta)).
+**Wiring:** whatever each invention says. The full diagram is below
+([Wiring](#wiring)).
 
-### 📶 La wifi de la placa
+### 📶 The board's Wi-Fi
 
-La placa crea su wifi, **Laboratorio-XXXX** (las cuatro letras salen de cada
-placa: en una clase con varias no se mezclan), sin contraseña o con la de
-`config.h`. Es un **portal cautivo**: al conectarse, el móvil abre la web
-solo, como en la wifi de un hotel; si no, `http://192.168.4.1` o
-`http://laboratorio.local`. También puede entrar en la wifi de casa
-(`config.h`); si no lo consigue en 15 segundos, crea la suya.
+The board creates its own Wi-Fi, **Laboratorio-XXXX** (the four letters come from
+each board: in a class with several, they do not get mixed up), with no password
+or with the one in `config.h`. It is a **captive portal**: on joining, the phone
+opens the web app by itself, as on a hotel Wi-Fi; if not, `http://192.168.4.1`
+or `http://laboratorio.local`. It can also join the home Wi-Fi (`config.h`); if
+it cannot within 15 seconds, it creates its own.
 
-**En clase, una placa por grupo.** Su wifi admite **8 aparatos** como mucho
-(es lo más que deja el chip: el noveno no entra), y va más suelta con 4 a 6.
-Todos manejan las mismas luces, así que cada placa hace un invento a la vez.
-Con más aparatos, mejor la wifi de un router (`config.h`): ahí el límite de 8
-desaparece, aunque la placa sigue contestando de uno en uno.
+**In class, one board per group.** Its Wi-Fi takes **8 devices** at most (the
+chip's limit: the ninth does not get in), and runs more smoothly with 4 to 6.
+They all drive the same lights, so each board does one invention at a time. With
+more devices, use a router's Wi-Fi (`config.h`): there the limit of 8 goes away,
+although the board still answers one request at a time.
 
-**El canal, el más libre.** Al arrancar, antes de crear su wifi, la placa
-escucha unos dos segundos las redes de alrededor y se pone en el canal 1, 6 u
-11 que menos ruido tenga: cuenta más una red fuerte que una lejana, y una en
-el 3 molesta al 1 y al 6. Si empatan (una sala sin redes, o varias placas que
-arrancan a la vez), decide el número de serie de cada placa, así que en una
-clase con varias no se apilan todas en el mismo. Se puede dejar fijo con
-`WIFI_AP_CHANNEL` en `config.h`. Con la wifi de casa, el canal es el del router.
+**The quietest channel.** At start-up, before creating its Wi-Fi, the board
+listens to the networks around for about two seconds and picks channel 1, 6 or
+11, whichever is least noisy: a strong network counts more than a distant one,
+and one on 3 disturbs both 1 and 6. On a tie (a room with no networks, or several
+boards starting at once), each board's serial number decides, so in a class with
+several they do not all pile onto the same one. It can be fixed with
+`WIFI_AP_CHANNEL` in `config.h`. On the home Wi-Fi the channel is the router's.
 
-**Se monta:** nada.
+**Wiring:** nothing.
 
-### 📱 En el móvil
+### 📱 On a phone
 
-Todo se adapta a un móvil de 360 px y a las tabletas: la paleta de bloques
-enseña una familia cada vez y se queda arriba mientras se baja por el
-programa; el esquema se desliza de lado; el juego pide girar el móvil.
+Everything fits a 360 px phone and tablets: the block palette shows one family
+at a time and stays on top while scrolling down the program; the diagram scrolls
+sideways; the game asks you to turn the phone.
 
-![En el móvil: el semáforo, el editor de bloques y el juego](docs/img/movil.png)
+![On a phone: the traffic light, the block editor and the game](docs/img/movil.png)
 
-### Lo que no se ve
+### What you do not see
 
-- **Sin librerías:** el firmware sólo usa lo que trae el núcleo ESP8266
-  (`ESP8266WebServer`, `DNSServer`, `ESP8266mDNS`): cargarlo es abrir el
-  `.ino` y pulsar «Subir». Compila con la 3.1.2 y con la 2.7.4.
-- **La web, dentro del firmware:** se escribe en `web/` como ficheros normales
-  y `tools/build_web.py` la comprime (303 kB → 87 kB) en
-  `laboratorio/web_pages.h`, con su ETag (el móvil no la vuelve a bajar si no
-  ha cambiado). Nada viene de internet: ni fuentes ni librerías.
-- **Las palmadas,** en cada lectura del micrófono (no cada 150 ms): en el
-  juego, saltar tarde es chocar.
-- **Los récords de la clase, en la flash:** en la «EEPROM» que trae el núcleo
-  ESP8266 (sin librerías aparte). Sólo se escribe cuando alguien entra entre
-  los cinco. El alias se limpia en la placa (sin `<>"&`, 12 letras como
-  mucho, contando bien la «ñ» y los emojis), y se borran con
-  `/api/records?clear=1`.
-- **El simulador** (`tools/simulador.py`): la misma lógica que el firmware, en
-  Python, con un micrófono y un sensor de mentira. Sirve para tocar la web sin
-  placa y para las pruebas.
-- **Las pruebas:** 169, con pytest y Chromium: que el firmware, el simulador y
-  la web dicen lo mismo (las órdenes, la forma del estado, los ajustes; el
-  alias de los récords se compara compilando el del firmware), los bloques
-  ejecutándose (también los «⚡ cuando…» a la vez), el juego con cada mando y
-  cada idea nueva (dos jugadores, mundos, tortuga, agacharse, récords,
-  pegatinas, el final por fases), los juegos de cada invento, y que nada se
-  sale de un móvil de 360 px.
-- **La API,** para programarla desde fuera ([abajo](#la-api)).
+- **No libraries:** the firmware only uses what the ESP8266 core brings
+  (`ESP8266WebServer`, `DNSServer`, `ESP8266mDNS`): loading it means opening the
+  `.ino` and pressing «Subir» (Upload). It compiles with 3.1.2 and with 2.7.4.
+- **The web app, inside the firmware:** it is written in `web/` as normal files
+  and `tools/build_web.py` compresses it (303 kB → 87 kB) into
+  `laboratorio/web_pages.h`, with its ETag (the phone does not download it again
+  if it has not changed). Nothing comes from the internet: no fonts, no
+  libraries.
+- **Claps** are detected on every microphone reading (not every 150 ms): in the
+  game, a late jump is a crash.
+- **Class records, in flash:** in the "EEPROM" that the ESP8266 core provides (no
+  extra libraries). It is only written when someone makes the top five. The
+  alias is cleaned on the board (no `<>"&`, 12 letters at most, counting «ñ» and
+  emojis properly), and records are cleared with `/api/records?clear=1`.
+- **The simulator** (`tools/simulador.py`): the same logic as the firmware, in
+  Python, with a fake microphone and sensor. It lets you use the web app without
+  a board, and the tests use it.
+- **The tests:** 169, with pytest and Chromium: that the firmware, the simulator
+  and the web app agree (the commands, the shape of the state, the settings; the
+  records' alias is compared by compiling the firmware's), the blocks running
+  (the «⚡ cuando…» ones at the same time too), the game with each controller and
+  each new idea (two players, worlds, turtle, ducking, records, stickers, the
+  phased finale), each invention's games, and that nothing overflows a 360 px
+  phone.
+- **The API,** to program it from outside ([below](#the-api)).
 
-## Cómo se monta
+## Wiring
 
-![El esquema completo: la NodeMCU con las luces, el zumbador, el micrófono y el sensor](docs/img/esquema.png)
+![The full diagram: the NodeMCU with the lights, the buzzer, the microphone and the sensor](docs/img/esquema.png)
 
-| Pieza | Pata | Pin de la NodeMCU |
+| Part | Leg | NodeMCU pin |
 |---|---|---|
-| 🔴 LED rojo / 🟡 amarillo / 🟢 verde | pata larga (+), cada una con su resistencia de 220 Ω | **D5** / **D6** / **D7** |
-| Los tres LEDs | patas cortas (−) | **GND** |
-| 🔊 Zumbador pasivo (opcional), mejor piezoeléctrico | + / − | **D8** / **GND** |
-| 🎤 Micrófono (MAX4466, MAX9814, KY-038…) | OUT (o AO) / VCC / GND | **A0** / **3V3** / **GND** |
-| 👻 Sensor HC-SR04 | VCC / GND / TRIG | **VIN** (5 V) / **GND** / **D1** |
-| 👻 Sensor HC-SR04 | ECHO, por una resistencia de 1 kΩ (y otra de 2 kΩ de D2 a GND) | **D2** |
-| 🔘 Botón de peatones y del juego | ya viene en la NodeMCU: el botón **FLASH** (en una Wemos D1 mini, un pulsador entre D3 y GND) | D3 |
+| 🔴 Red / 🟡 yellow / 🟢 green LED | long leg (+), each with its 220 Ω resistor | **D5** / **D6** / **D7** |
+| The three LEDs | short legs (−) | **GND** |
+| 🔊 Passive buzzer (optional), preferably piezoelectric | + / − | **D8** / **GND** |
+| 🎤 Microphone (MAX4466, MAX9814, KY-038…) | OUT (or AO) / VCC / GND | **A0** / **3V3** / **GND** |
+| 👻 HC-SR04 sensor | VCC / GND / TRIG | **VIN** (5 V) / **GND** / **D1** |
+| 👻 HC-SR04 sensor | ECHO, through a 1 kΩ resistor (and a 2 kΩ one from D2 to GND) | **D2** |
+| 🔘 Pedestrian and game button | already on the NodeMCU: the **FLASH** button (on a Wemos D1 mini, a push button between D3 and GND) | D3 |
 
-Siempre **con la placa desenchufada** al cambiar cables. Los pines se cambian
-en [`laboratorio/config.h`](laboratorio/config.h); la chuleta de la placa, en
+Always **with the board unplugged** when changing wires. Pins are changed in
+[`laboratorio/config.h`](laboratorio/config.h); the board's cheat sheet is
 [docs/img/nodemcu-pinout.jpg](docs/img/nodemcu-pinout.jpg).
 
-Del zumbador: uno **piezoeléctrico** va directo a D8. Uno de bobina (los
-magnéticos) pide más corriente de la que da un pin, y un módulo de tres patas
-con transistor puede tener D8 en alto al arrancar, y entonces la placa no
-arranca.
+About the buzzer: a **piezoelectric** one goes straight to D8. A coil one (the
+magnetic kind) draws more current than a pin gives, and a three-leg module with a
+transistor can hold D8 high at start-up, and then the board does not boot.
 
-### ¿En qué placa va?
+### Which boards does it run on?
 
-En un **ESP8266** con los pines de la NodeMCU. El firmware ocupa poco: 396 kB
-de su mega de programa (37 %), 32 kB de RAM (40 %; del Laboratorio, unos 4
-kB: el resto es la wifi del núcleo) y la web, 87 kB comprimidos que se mandan
-desde la flash a trozos, sin gastar RAM. Al arrancar quedan unos 49 kB para la
-wifi y las conexiones.
-El «94 %» de IRAM que dice el compilador cuenta también los 32 kB de caché: de
-código de verdad quedan 3,8 kB, casi todo del núcleo.
+On an **ESP8266** with the NodeMCU's pins. The firmware is small: 396 kB of its
+program megabyte (37 %), 32 kB of RAM (40 %; about 4 kB is the Lab's, the rest is
+the core's Wi-Fi) and the web app, 87 kB compressed, sent from flash in chunks
+without using RAM. At start-up about 49 kB are left for the Wi-Fi and the
+connections. The "94 %" of IRAM the compiler reports also counts the 32 kB of
+cache: 3.8 kB of real code space is left, almost all of it the core's.
 
-| Placa | ¿Va? | Lo que hay que saber |
+| Board | Works? | What to know |
 |---|---|---|
-| **NodeMCU v2 o v3** (ESP-12E/F, 4 MB) | Sí, tal cual | La de este README. Placa en el IDE: «NodeMCU 1.0 (ESP-12E Module)». |
-| **Wemos / LOLIN D1 mini** (4 MB) | Sí, el mismo firmware | No trae botón FLASH: un pulsador entre D3 y GND. Su pin «5V» hace de VIN. Placa: «LOLIN(WEMOS) D1 R2 & mini». |
-| **ESP-12E/F suelto** | Sí, con su circuito | Hay que ponerle lo que trae la NodeMCU: regulador de 3,3 V, resistencias en EN, RST, GPIO0 y GPIO15, adaptador USB-serie y un divisor en A0 (el chip sólo lee hasta 1 V; sin él, el micrófono satura). |
-| **Wemos D1 R1** (con forma de Arduino Uno) | No sin cambios | Compila, pero sus D1…D8 son otros pines: D1 es el TX y D8, un pin de arranque. |
-| **ESP-01 / ESP-01S** | No | Sólo cuatro pines y ninguno analógico: no caben las luces, el sensor y el micrófono. |
+| **NodeMCU v2 or v3** (ESP-12E/F, 4 MB) | Yes, as is | The one in this README. Board in the IDE: «NodeMCU 1.0 (ESP-12E Module)». |
+| **Wemos / LOLIN D1 mini** (4 MB) | Yes, the same firmware | No FLASH button: a push button between D3 and GND. Its «5V» pin acts as VIN. Board: «LOLIN(WEMOS) D1 R2 & mini». |
+| **Bare ESP-12E/F** | Yes, with its circuit | It needs what the NodeMCU brings: a 3.3 V regulator, resistors on EN, RST, GPIO0 and GPIO15, a USB-serial adapter and a divider on A0 (the chip only reads up to 1 V; without it, the microphone saturates). |
+| **Wemos D1 R1** (Arduino Uno shape) | Not without changes | It compiles, but its D1…D8 are other pins: D1 is TX and D8, a boot pin. |
+| **ESP-01 / ESP-01S** | No | Only four pins and no analogue one: the lights, the sensor and the microphone do not fit. |
 
-Compilado con el núcleo ESP8266 3.1.2 para la NodeMCU 1.0 y 0.9, la D1 mini,
-la D1 mini Lite (1 MB) y la D1 mini Pro: el mismo tamaño en todas. Con
-cualquier otra placa elegida en el IDE (la «Generic ESP8266 Module», la
-ESP8285, la D1 R1…) se para a propósito con un solo error que dice cuál
-elegir (`config.h`): esas no tienen los nombres D1…D8, o los tienen en otros
-pines.
+Compiled with ESP8266 core 3.1.2 for the NodeMCU 1.0 and 0.9, the D1 mini, the D1
+mini Lite (1 MB) and the D1 mini Pro: the same size on all of them. With any other
+board selected in the IDE (the «Generic ESP8266 Module», the ESP8285, the D1
+R1…) it stops on purpose with a single error saying which one to choose
+(`config.h`): those do not have the D1…D8 names, or have them on other pins.
 
-## Cargar la placa
+## Loading the board
 
-1. En el **IDE de Arduino**, *Preferencias → URLs adicionales del gestor de
-   placas*: `https://arduino.esp8266.com/stable/package_esp8266com_index.json`.
-   En el *Gestor de placas*, **esp8266** (3.1.2; también vale la 2.7.4).
-2. Abrir [`laboratorio/laboratorio.ino`](laboratorio/laboratorio.ino), elegir
-   **NodeMCU 1.0 (ESP-12E Module)** y su puerto, y **Subir**. No hace falta
-   ninguna librería.
-3. El monitor serie (115200) dice el nombre de la wifi y la dirección.
+1. In the **Arduino IDE**, *Preferences → Additional boards manager URLs*:
+   `https://arduino.esp8266.com/stable/package_esp8266com_index.json`. In the
+   *Boards manager*, **esp8266** (3.1.2; 2.7.4 also works).
+2. Open [`laboratorio/laboratorio.ino`](laboratorio/laboratorio.ino), choose
+   **NodeMCU 1.0 (ESP-12E Module)** and its port, and **Upload**. No library is
+   needed.
+3. The serial monitor (115200) shows the Wi-Fi name and the address.
 
-O con `arduino-cli`:
+Or with `arduino-cli`:
 
 ```
 arduino-cli core install esp8266:esp8266 --additional-urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
@@ -320,34 +316,34 @@ arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 laboratorio
 arduino-cli upload --fqbn esp8266:esp8266:nodemcuv2 -p /dev/ttyUSB0 laboratorio
 ```
 
-## Probarlo sin placa
+## Trying it without a board
 
 ```
 pip install -r requirements-dev.txt
-python tools/simulador.py        # http://localhost:8080: la web con una placa de mentira
+python tools/simulador.py        # http://localhost:8080: the web app with a fake board
 ```
 
-Con `--quiet`, los sensores no se mueven solos y se mueven a mano:
-`/sim?sound=80`, `/sim?cm=15`, `/sim?clap=1` (sólo en el simulador).
+With `--quiet`, the sensors do not move by themselves and are moved by hand:
+`/sim?sound=80`, `/sim?cm=15`, `/sim?clap=1` (simulator only).
 
-## La API
+## The API
 
-Todo lo que hace la web lo hace con estas órdenes, y cualquier otro programa
-puede usarlas: contestan en JSON y admiten CORS. Son GET para que se puedan
-probar escribiéndolas en el navegador.
+Everything the web app does, it does with these commands, and any other program
+can use them: they answer in JSON and allow CORS. They are GET so they can be
+tried by typing them in the browser.
 
-| Orden | Qué hace |
+| Command | What it does |
 |---|---|
-| `/api/state` | Todo lo que sabe la placa: modo, luces, ruido, palmadas, distancia, ajustes y la placa. |
-| `/api/input` | Lo justo para jugar: pulsaciones del botón, palmadas, distancia y ruido. |
-| `/api/mode?set=manual\|auto\|night\|sound\|ghost` | Quién manda en las luces. |
-| `/api/light?color=red\|yellow\|green\|all&on=1\|0` | Enciende o apaga (sin `on`, cambia). Pone el modo manual. |
-| `/api/beep?hz=880&ms=200` | Un pitido o una nota en el zumbador. |
-| `/api/walk` | Como pulsar el botón FLASH. |
-| `/api/settings?soundRed=80&ghostNear=25…` | Cambia los ajustes que se nombran. |
-| `/api/records` | Los récords de la clase de ¡Salta, Chispa!: los cinco mejores. Con `clear=1`, los borra. |
-| `/api/record?alias=Rayo&m=906&t=0&w=field` | Un récord nuevo: `t=1` si es en modo tortuga; `w`, el mundo (`field`, el campo; `farm`, la granja; `moon`, la luna). Contesta la lista y el puesto (0 si no entra). |
-| `/api` | Esta lista. |
+| `/api/state` | Everything the board knows: mode, lights, noise, claps, distance, settings and the board. |
+| `/api/input` | Just enough to play: button presses, claps, distance and noise. |
+| `/api/mode?set=manual\|auto\|night\|sound\|ghost` | Who drives the lights. |
+| `/api/light?color=red\|yellow\|green\|all&on=1\|0` | Turns on or off (without `on`, toggles). Sets manual mode. |
+| `/api/beep?hz=880&ms=200` | A beep or a note on the buzzer. |
+| `/api/walk` | Like pressing the FLASH button. |
+| `/api/settings?soundRed=80&ghostNear=25…` | Changes the named settings. |
+| `/api/records` | The ¡Salta, Chispa! class records: the top five. With `clear=1`, clears them. |
+| `/api/record?alias=Rayo&m=906&t=0&w=field` | A new record: `t=1` if in turtle mode; `w`, the world (`field`, the countryside; `farm`, the farm; `moon`, the moon). Answers the list and the rank (0 if it does not make it). |
+| `/api` | This list. |
 
 ```python
 import json, urllib.request
@@ -357,7 +353,7 @@ estado = json.load(urllib.request.urlopen(placa + "/api/state"))
 print(estado["sound"]["level"], estado["ghost"]["cm"])
 ```
 
-## Pruebas
+## Tests
 
 ```
 pip install -r requirements-dev.txt
@@ -365,74 +361,55 @@ python -m playwright install chromium
 pytest
 ```
 
-Sin Playwright, las de las páginas y el juego se saltan en vez de fallar: no
-las des por probadas si se saltaron. Si se toca `web/`, antes
-`python tools/build_web.py` (una prueba falla si `web_pages.h` no está al día).
+Without Playwright, the page and game tests are skipped instead of failing: do
+not count them as tested if they were skipped. If you touch `web/`, run
+`python tools/build_web.py` first (a test fails if `web_pages.h` is out of date).
 
-**Las capturas de este README** (`docs/img/`) son del simulador, en Chromium
-a 1280 px de ancho (el móvil, a 390), en PNG de 256 colores. Al cambiar algo
-que se ve, se rehacen: `python tools/capturas.py`.
+**The screenshots in this README** (`docs/img/`) come from the simulator, in
+Chromium at 1280 px wide (the phone at 390), as 256-colour PNGs. When something
+visible changes, they are redone: `python tools/capturas.py`.
 
-## Qué hay aquí
+## What is here
 
 ```
-laboratorio/           el firmware (una pestaña del IDE por parte)
-├── laboratorio.ino    setup() y loop(): sólo arranca y reparte
-├── config.h           ⚙️ lo que se puede cambiar: la wifi y los pines
-├── settings.h         los ajustes de la web (deslizadores)
-├── lights.h           🚦 las luces, sus modos, el semáforo y el botón
-├── sound.h            🎤 el micrófono: nivel, pico y palmadas
-├── ghost.h            👻 el sensor de distancia
-├── buzzer.h           🔊 el zumbador
-├── network.h          📶 la wifi, el portal cautivo y laboratorio.local
-├── channel.h          📻 el canal más libre para su wifi (sin nada de Arduino)
-├── records.h          🏆 los récords de la clase, en la flash
-├── alias.h            ✏️ cómo se limpia el alias de un récord (sin nada de Arduino)
-├── web_api.h          🌐 la web y la API
-└── web_pages.h        la web comprimida (generada: no se toca)
-web/                   la web: una página por invento, el juego y lo común
-├── app.css, app.js    estilos, Chispa, pestañas, retos, hablar con la placa
-├── bloques.js         el editor de bloques y su ejecutor
-├── esquema.js         los esquemas de «Montar»
+laboratorio/           the firmware (one IDE tab per part)
+├── laboratorio.ino    setup() and loop(): only starts and dispatches
+├── config.h           ⚙️ what can be changed: the Wi-Fi and the pins
+├── settings.h         the web app's settings (sliders)
+├── lights.h           🚦 the lights, their modes, the traffic light and the button
+├── sound.h            🎤 the microphone: level, peak and claps
+├── ghost.h            👻 the distance sensor
+├── buzzer.h           🔊 the buzzer
+├── network.h          📶 the Wi-Fi, the captive portal and laboratorio.local
+├── channel.h          📻 the quietest channel for its Wi-Fi (no Arduino code)
+├── records.h          🏆 the class records, in flash
+├── alias.h            ✏️ how a record's alias is cleaned (no Arduino code)
+├── web_api.h          🌐 the web app and the API
+└── web_pages.h        the compressed web app (generated: do not edit)
+web/                   the web app: one page per invention, the game and the shared parts
+├── app.css, app.js    styles, Chispa, tabs, challenges, talking to the board
+├── bloques.js         the block editor and its runner
+├── esquema.js         the «Montar» diagrams
 └── juego.js           ¡Salta, Chispa!
 tools/
-├── build_web.py       web/ → laboratorio/web_pages.h (y --check)
-├── simulador.py       la placa en Python, para probar sin ella
-└── capturas.py        las capturas de este README
-tests/                 firmware ↔ simulador ↔ web, los récords, las páginas y los juegos en Chromium
-docs/                  PLATAFORMA, BLOQUES, NUEVO_INVENTO; docs/img/, las capturas
-.github/workflows/     las pruebas y la compilación del firmware en cada push
+├── build_web.py       web/ → laboratorio/web_pages.h (and --check)
+├── simulador.py       the board in Python, to test without one
+└── capturas.py        this README's screenshots
+tests/                 firmware ↔ simulator ↔ web, the records, the pages and the games in Chromium
+docs/                  PLATAFORMA, BLOQUES, NUEVO_INVENTO; docs/img/, the screenshots
+.github/workflows/     the tests and the firmware build on every push
 ```
 
-## Ramas
+## Branches
 
-Como el resto de herramientas zlecitool, el trabajo va en **`_ztool_dev`**, y
-**`_ztool_main`** sólo recibe lo que el dueño fusiona. `main` sólo recibe lo
-que el dueño pida fusionar (por pull request). El
-proyecto de antes (el autómata del carro de bolas, con ESPAsyncWebServer) está
-archivado en **`main_2024-03-13`**, la fecha de su último cambio.
+Like the rest of the zlecitool tools, work goes to **`_ztool_dev`**, and
+**`_ztool_main`** only gets what the owner merges. `main` only gets what the owner
+asks to merge (by pull request). The previous project (the ball-cart automaton,
+with ESPAsyncWebServer) is archived in **`main_2024-03-13`**, the date of its last
+change.
 
 ## CI
 
-`.github/workflows/pruebas.yml`, en cada push a `_ztool_dev` o `_ztool_main` y
-en cada pull request: las pruebas (pytest con Chromium) y la compilación del
-firmware para la NodeMCU con `arduino-cli`. En rojo no se sube nada encima.
-
----
-
-**English summary.** A kids' lab for a NodeMCU (ESP8266) board, part of the
-tuisku zlecitool family: a traffic light, a sound meter and a "ghost
-detector" (an ultrasonic distance sensor), all on the same board and the same
-three LEDs, each with its own mini-games (a clap duel, a one-minute ghost
-hunt, red light / green light with the distance sensor), plus a
-Chrome-dino-style runner played with the board's FLASH button, a clap or a
-hand over the sensor: three worlds, a final boss in phases, two players,
-turtle mode, ducking, stickers, colours to unlock, and class records kept
-in the board's flash (/api/records, /api/record). The board hosts its own Wi-Fi
-with a captive portal and serves a kid-friendly web app (Spanish) with live
-controls, wiring diagrams and a Scratch-like block editor that runs sequences
-on the board. No external Arduino libraries are needed. A JSON/CORS API makes
-it scriptable; a Python simulator and 169 pytest/Playwright tests cover the
-web, the API, the records and the games. How it would join the zlecitool platform (boards
-as core "devices", schools as organisations, AI that writes block programs):
-docs/PLATAFORMA.md.
+`.github/workflows/pruebas.yml`, on every push to `_ztool_dev` or `_ztool_main` and
+on every pull request: the tests (pytest with Chromium) and the firmware build for
+the NodeMCU with `arduino-cli`. Nothing goes on top of a red run.

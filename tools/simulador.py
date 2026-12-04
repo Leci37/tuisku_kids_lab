@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_web import TYPES, WEB, url_for, web_files  # noqa: E402
 
 MODES = ["manual", "auto", "night", "sound", "ghost"]
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 
 # Los récords de la clase (laboratorio/records.h y alias.h).
 RECORDS_MAX = 5
@@ -448,12 +448,12 @@ def serve(port: int, quiet: bool) -> ThreadingHTTPServer:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Simulador del Laboratorio de inventos")
+    parser = argparse.ArgumentParser(description="Simulator of the Laboratorio de inventos board")
     parser.add_argument("--port", type=int, default=8080)
-    parser.add_argument("--quiet", action="store_true", help="sensores quietos (para pruebas)")
+    parser.add_argument("--quiet", action="store_true", help="still sensors (for tests)")
     args = parser.parse_args()
     server = serve(args.port, args.quiet)
-    print(f"Simulador listo: abre http://localhost:{args.port} (web de {WEB})")
+    print(f"Simulator ready: open http://localhost:{args.port} (web from {WEB})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

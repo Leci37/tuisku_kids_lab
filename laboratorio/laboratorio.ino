@@ -51,7 +51,7 @@ void helloLights() {
 void setup() {
   Serial.begin(115200);
   Serial.println();
-  Serial.println(F("¡Hola! Soy el Laboratorio de inventos " LAB_VERSION "."));
+  Serial.println(F("Hello! Laboratorio de inventos " LAB_VERSION " starting."));
 
   buzzerBegin();
   lightsBegin();

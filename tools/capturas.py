@@ -306,7 +306,7 @@ def main() -> int:
             browser.close()
         for name in done:
             to_256_colors(name)
-        print("Capturas hechas:", ", ".join(done))
+        print("Screenshots taken:", ", ".join(done))
         return 0
     finally:
         for server in servers:

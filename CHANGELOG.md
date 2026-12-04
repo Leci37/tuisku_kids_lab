@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 1.2.3 — 2026-12-04
+
+English for whoever loads the board and runs the tools (the family's language
+policy, the owner, 2026-12-04). The web app, the games and the API stay the same:
+what children see is still in Spanish.
+
+- **The serial monitor in English:** the start-up greeting, joining the home
+  Wi-Fi, the quietest channel and the two steps («Join the Wi-Fi…», «Open in the
+  browser…»).
+- **The tools' output in English:** `tools/build_web.py` (also its `--check`),
+  `tools/simulador.py` and `tools/capturas.py`.
+- **The documents in English:** README, CLAUDE.md (rule 8, the new language rule)
+  and `docs/` (BLOQUES, NUEVO_INVENTO, PLATAFORMA). Checked against the code
+  first: PLATAFORMA now cites the core's `docs/familia/HERRAMIENTAS.md`, where the
+  Lab is already listed, and the core's people without an email (0.27). Older
+  entries below and `docs/handoff/` stay as they were.
+
 ## 1.2.2 — 2026-10-17
 
 Tres mejoras del firmware, de la revisión de en qué placas va y cómo aguanta

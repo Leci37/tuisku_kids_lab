@@ -124,18 +124,18 @@ def header_entries() -> dict[str, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="sólo comprueba que web_pages.h está al día")
+    parser.add_argument("--check", action="store_true", help="only check that web_pages.h is up to date")
     args = parser.parse_args()
 
     if args.check:
         if header_entries() != expected_entries():
-            print("laboratorio/web_pages.h no está al día: ejecuta python tools/build_web.py", file=sys.stderr)
+            print("laboratorio/web_pages.h is out of date: run python tools/build_web.py", file=sys.stderr)
             return 1
-        print("laboratorio/web_pages.h está al día.")
+        print("laboratorio/web_pages.h is up to date.")
         return 0
 
     HEADER.write_text(render(), encoding="utf-8")
-    print(f"Escrito {HEADER.relative_to(ROOT)} con {len(web_files())} ficheros.")
+    print(f"Wrote {HEADER.relative_to(ROOT)} with {len(web_files())} files.")
     return 0
 
 

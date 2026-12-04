@@ -1,138 +1,138 @@
-# El Laboratorio en la plataforma (propuesta)
+# The Lab on the platform (proposal)
 
-Hoy el Laboratorio funciona solo: la placa crea su wifi, sirve su web y no
-sabe nada de tuisku. Esto es una **propuesta** de cómo entraría en la
-plataforma zlecitool, sin perder eso. Las decisiones marcadas «del dueño»
-están por tomar; nada de esto está hecho.
+Today the Lab runs on its own: the board creates its Wi-Fi, serves its web app
+and knows nothing about tuisku. This is a **proposal** for how it would join the
+zlecitool platform without losing that. The decisions marked "the owner's" are
+still to be made; none of this is built.
 
-Las piezas del núcleo que se nombran son las de su
+The core pieces named here are those of its
 [CONTRATO.md](https://github.com/Leci37/zlecitool-core/blob/develop/CONTRATO.md)
-en la 0.19.
+at 0.19, when this was written; they are all still in the core (checked against
+0.36, 2026-12-04).
 
-## 1. Qué se gana
+## 1. What is gained
 
-| Hoy (sólo la placa) | Con la plataforma |
+| Today (board only) | With the platform |
 |---|---|
-| Los programas de bloques y los retos, en el navegador de cada tableta | En la cuenta: se siguen desde otra tableta o desde casa |
-| Cada placa, una isla | «Mis placas»: las de la clase, si están encendidas, su versión, sus sensores |
-| Los récords de la clase de ¡Salta, Chispa!, los cinco mejores, en la flash de cada placa | Los del colegio, de todas sus placas |
-| Programar es arrastrar bloques | Además, **«Programa con una frase»**: la IA propone los bloques y el niño los entiende y los cambia |
-| Sólo en español | Los idiomas de la plataforma (con euskera, catalán y gallego) |
-| Las fichas de montaje, en la pantalla | También en PDF para imprimir y repartir en clase |
+| Block programs and challenges, in each tablet's browser | In the account: carried on from another tablet or from home |
+| Each board, an island | «Mis placas»: the class's boards, whether they are on, their version, their sensors |
+| The ¡Salta, Chispa! class records, the top five, in each board's flash | The school's, from all its boards |
+| Programming is dragging blocks | Also **«Programa con una frase»**: the AI proposes the blocks and the child understands and changes them |
+| Spanish only | The platform's languages (with Basque, Catalan and Galician) |
+| The wiring sheets, on screen | Also as PDF to print and hand out in class |
 
-## 2. Lo que no cambia: la placa sigue sola
+## 2. What does not change: the board still stands alone
 
-El firmware, su wifi, su portal cautivo, su web y su API siguen igual: **la
-placa funciona sin internet**, en un aula sin wifi o en un campamento. La
-plataforma es un extra para cuando hay red. Una placa sin ficha (abajo) es
-exactamente la de hoy.
+The firmware, its Wi-Fi, its captive portal, its web app and its API stay the
+same: **the board works without internet**, in a classroom without Wi-Fi or at a
+camp. The platform is an extra for when there is a network. A board without a
+token (below) is exactly today's.
 
-## 3. Una herramienta nueva: `lab`
+## 3. A new tool: `lab`
 
-Desde la plantilla, como todas: `zlecitool-lab`, slug `lab`, trabajando en
+From the template, like all of them: `zlecitool-lab`, slug `lab`, working on
 `_ztool_dev`.
 
-- **¿Pública o de empresa?** (del dueño). La propuesta: **de empresa**
-  (`rename_tool.py --business`), con el **colegio como empresa**: sus profes
-  son sus personas (dueño, administradores, miembros), sus placas y sus
-  tabletas, sus máquinas, y la IA se paga con el saldo del colegio. Las
-  familias podrían entrar después como herramienta pública, o con la puerta
-  abierta (`"door": "open"`, 0.19) para mirar sin colegio.
-- **Pantallas:** «Mis placas», «Programas de la clase» (el editor de bloques,
-  el mismo `bloques.js`), «Retos» y «Programa con una frase».
-- **Lo que vive en la herramienta:** sus tablas `lab_board`, `lab_program`,
-  `lab_challenge`, con `org_id` (del colegio) y filtradas por
-  `current_org().id`; sus prompts; su copia de `web/` para el editor.
+- **Public or business?** (the owner's). The proposal: **business**
+  (`rename_tool.py --business`), with the **school as the company**: its
+  teachers are its people (owner, admins, members), its boards and tablets, its
+  devices, and the AI is paid from the school's balance. Families could come
+  later as a public tool, or through the open door (`"door": "open"`, 0.19) to
+  look around without a school.
+- **Screens:** «Mis placas», «Programas de la clase» (the block editor, the same
+  `bloques.js`), «Retos» and «Programa con una frase».
+- **What lives in the tool:** its tables `lab_board`, `lab_program`,
+  `lab_challenge`, with `org_id` (the school's) and filtered by
+  `current_org().id`; its prompts; its copy of `web/` for the editor.
 
-## 4. Las placas, como máquinas del núcleo (0.18)
+## 4. Boards as core devices (0.18)
 
-El núcleo ya tiene justo esto: **máquinas** que no son personas.
+The core already has exactly this: **devices** that are not people.
 
-- **Alta:** quien administra el colegio la da de alta en «Empresa» (o
-  `flask zt org device <colegio> "Placa 1" --token --tool lab`) y recibe una
-  **ficha de API** `ztk_…`, que se enseña una vez.
-- **En la placa:** la ficha va en `config.h`, como la wifi. La placa llama a
-  la herramienta por HTTPS con `Authorization: Bearer ztk_…` (sin token CSRF:
-  no hay cookies) a vistas `@device(api=True)`:
-  - `POST /lab/api/latido`: cada minuto, su versión, su modo y sus sensores
-    (para «Mis placas»);
-  - `GET /lab/api/programa`: el programa que el profe le ha mandado, si lo hay.
-- **Nunca la contraseña de una persona en la placa** (CONTRATO, «lo que no se
-  hace»): para eso está la ficha, que se revoca desde «Empresa».
-- **La tableta de la clase,** un navegador **emparejado** con su código
-  (`/zt/pair`): entra en la pantalla de la clase (`@device(home=True)`) sin
-  que ningún niño teclee una contraseña.
+- **Sign-up:** the school's admin adds it in «Empresa» (or
+  `flask zt org device <school> "Placa 1" --token --tool lab`) and gets an
+  **API token** `ztk_…`, shown once.
+- **On the board:** the token goes in `config.h`, like the Wi-Fi. The board calls
+  the tool over HTTPS with `Authorization: Bearer ztk_…` (no CSRF token: no
+  cookies) on `@device(api=True)` views:
+  - `POST /lab/api/latido`: every minute, its version, its mode and its sensors
+    (for «Mis placas»);
+  - `GET /lab/api/programa`: the program the teacher has sent it, if any.
+- **Never a person's password on the board** (CONTRATO, "what is not done"):
+  that is what the token is for, revoked from «Empresa».
+- **The class tablet,** a browser **paired** with its code (`/zt/pair`): it opens
+  the class screen (`@device(home=True)`) without any child typing a password.
 
-**Sin librerías nuevas en el firmware:** HTTPS con `WiFiClientSecure`
-(BearSSL), que viene con el núcleo ESP8266. Hay que cuidar tres cosas, con
-su prueba en el simulador antes de nada:
+**No new libraries in the firmware:** HTTPS with `WiFiClientSecure` (BearSSL),
+which comes with the ESP8266 core. Three things need care, each with its
+simulator test first:
 
-- la **memoria**: el compilador deja unos 50 kB libres y la wifi y el
-  servidor se llevan parte; BearSSL cabe con búferes pequeños
-  (`setBufferSizes(512, 512)`), y la conexión se abre, se usa y se cierra;
-- el **certificado**: nada de `setInsecure()`; el certificado raíz del
-  dominio en la flash (`setTrustAnchors`) y la hora por NTP (`configTime`),
-  que validar un certificado la necesita;
-- que **sin red, nada se pare**: si la plataforma no contesta, la placa
-  sigue con lo suyo y lo intenta más tarde.
+- **memory**: the compiler leaves about 50 kB free and the Wi-Fi and the server
+  take part of it; BearSSL fits with small buffers (`setBufferSizes(512, 512)`),
+  and the connection is opened, used and closed;
+- **the certificate**: no `setInsecure()`; the domain's root certificate in flash
+  (`setTrustAnchors`) and the time from NTP (`configTime`), which certificate
+  validation needs;
+- **without a network, nothing stops**: if the platform does not answer, the
+  board carries on and tries again later.
 
-## 5. Los niños no tienen cuenta
+## 5. Children have no account
 
-Son menores: en España, por debajo de 14 años tratar sus datos pide el
-consentimiento de padres o tutores (RGPD y LOPDGDD). La propuesta es no
-necesitarlo: **las cuentas son de los profes** (y, si llegan, de las
-familias); los niños usan las tabletas emparejadas y las placas, y sus
-programas son «de la clase» o llevan un alias, sin nombre ni correo. Lo
-decide el dueño y lo revisa alguien que sepa de derecho, como las páginas
-legales del núcleo.
+They are minors: in Spain, below 14, processing their data needs the consent of
+their parents or guardians (GDPR and LOPDGDD). The proposal is not to need it:
+**accounts belong to the teachers** (and, if they come, to families); children use
+the paired tablets and the boards, and their programs are "the class's" or carry
+an alias, with no name or email. The owner decides, and someone who knows the law
+reviews it, like the core's legal pages. Since 0.27 the core also has people
+without an email address (a card with a QR or a code, `/zt/card`), worth weighing
+here before deciding.
 
-## 6. «Programa con una frase»: la IA
+## 6. «Programa con una frase»: the AI
 
-«Haz que el semáforo parpadee en amarillo hasta que alguien pulse el botón»
-→ la IA escribe el programa en el JSON de los bloques, y el editor lo enseña
-como bloques: se lee, se entiende, se cambia y se ejecuta (nunca se ejecuta
-solo).
+«Haz que el semáforo parpadee en amarillo hasta que alguien pulse el botón» → the
+AI writes the program in the blocks' JSON, and the editor shows it as blocks: it
+is read, understood, changed and run (it never runs by itself).
 
-- Un prompt con versión, `lab/prompts/programa.v1.md`, con su **esquema**
-  (`programa.v1.schema.json`, 0.12): sólo los tipos de bloque que existen
-  (`light_on`, `wait`, `repeat`…), con sus parámetros y límites. Así la
-  respuesta siempre tiene una forma que el editor sabe pintar.
-- Su respuesta de muestra para la IA falsa (`programa.v1.example.json`): las
-  pruebas no gastan.
-- En un trabajo (`jobs.submit`) que cobra con `charge("programa")` al acabar
-  bien; el precio, en `tool.json`.
-- Y debajo, «¿Te ha servido?» (`zt_feedback`): la calidad de cada versión del
-  prompt, en el panel.
+- A versioned prompt, `lab/prompts/programa.v1.md`, with its **schema**
+  (`programa.v1.schema.json`, 0.12): only the block types that exist
+  (`light_on`, `wait`, `repeat`…), with their parameters and limits. That way the
+  answer always has a shape the editor can draw.
+- Its sample answer for the fake AI (`programa.v1.example.json`): tests cost
+  nothing.
+- In a job (`jobs.submit`) that charges with `charge("programa")` when it ends
+  well; the price, in `tool.json`.
+- And below it, «¿Te ha servido?» (`zt_feedback`): the quality of each prompt
+  version, in the panel.
 
-Lo peor que puede pedir la IA es encender una luz o pitar: la placa sólo
-entiende sus órdenes.
+The worst the AI can ask for is turning on a light or beeping: the board only
+understands its own commands.
 
-## 7. Qué pone el núcleo y qué no
+## 7. What the core provides and what it does not
 
-| Hace falta | Pieza del núcleo | |
+| Needed | Core piece | |
 |---|---|---|
-| Cuentas de los profes, sesión común | cuentas (0.2) | ✅ |
-| El colegio, sus personas y sus papeles | empresas e invitaciones (0.16) | ✅ |
-| El saldo del colegio para la IA | saldo de la empresa (0.17) | ✅ |
-| Las placas, con su ficha de API | máquinas, `@device(api=True)` (0.18) | ✅ |
-| Las tabletas de la clase | navegador emparejado, `@device(home=True)` (0.18) | ✅ |
-| Idiomas, con euskera, catalán y gallego | `"languages"` (0.18) | ✅ |
-| IA con respuesta de forma garantizada | prompts con esquema (0.12) | ✅ |
-| Fichas de montaje en PDF | PDF híbrido (0.4) | ✅ |
-| El tutorial de bienvenida | `"tour"` (0.13) | ✅ |
-| El cliente de la placa (C++, HTTPS con la ficha) | — | Va en este repo: el núcleo es Python |
+| Teachers' accounts, shared session | accounts (0.2) | ✅ |
+| The school, its people and their roles | companies and invitations (0.16) | ✅ |
+| The school's balance for the AI | company balance (0.17) | ✅ |
+| Boards, with their API token | devices, `@device(api=True)` (0.18) | ✅ |
+| Class tablets | paired browser, `@device(home=True)` (0.18) | ✅ |
+| Languages, with Basque, Catalan and Galician | `"languages"` (0.18) | ✅ |
+| AI with a guaranteed answer shape | prompts with a schema (0.12) | ✅ |
+| Wiring sheets as PDF | hybrid PDF (0.4) | ✅ |
+| The welcome tutorial | `"tour"` (0.13) | ✅ |
+| The board's client (C++, HTTPS with the token) | — | Goes in this repo: the core is Python |
 
-No hace falta pedirle nada al núcleo para empezar.
+Nothing needs to be asked of the core to start.
 
-## 8. Pasos
+## 8. Steps
 
-1. **Del dueño:** pública o de empresa, el nombre y el slug (`lab`), y los
-   menores (sección 5).
-2. Apuntarla en el núcleo (README y `docs/HERRAMIENTAS.md`) como herramienta
-   en camino.
-3. **Este repo:** la ficha en `config.h`, el cliente HTTPS (latido y
-   programa) con su prueba en el simulador, y que sin ficha todo siga igual.
-4. **`zlecitool-lab`** desde la plantilla: «Mis placas», «Programas de la
-   clase», los retos, `check_tool` en verde.
-5. La IA: el prompt, su esquema, su muestra y su precio.
-6. Probar con un colegio de verdad, con las placas y las tabletas de clase.
+1. **The owner's:** public or business, the name and slug (`lab`), and minors
+   (section 5).
+2. ~~List it in the core as an upcoming tool~~: done (the core's README and
+   `docs/familia/HERRAMIENTAS.md` list it, slug `lab` proposed).
+3. **This repo:** the token in `config.h`, the HTTPS client (heartbeat and
+   program) with its simulator test, and everything unchanged without a token.
+4. **`zlecitool-lab`** from the template: «Mis placas», «Programas de la clase»,
+   the challenges, `check_tool` green.
+5. The AI: the prompt, its schema, its sample and its price.
+6. Try it with a real school, with the boards and the class tablets.

@@ -1,33 +1,34 @@
-# Programar con bloques
+# Programming with blocks
 
-Cómo está hecho el editor de bloques del Laboratorio y por dónde se podría
-seguir: qué herramientas «tipo Scratch» podrían programar la placa y qué pide
-cada una. Lo segundo son notas para decidir, no algo hecho.
+How the Lab's block editor is built and where it could go next: which
+"Scratch-like" tools could program the board and what each one needs. The second
+part is notes for a decision, not something built.
 
-## Lo que hay
+## What there is
 
-Un editor propio, pequeño (`web/bloques.js`, unos 8 kB comprimido), que vive
-dentro de la placa como el resto de la web. Por eso funciona sin internet, en la
-wifi de la placa, y en tabletas (los bloques se tocan o se arrastran con el dedo).
+Its own small editor (`web/bloques.js`, about 8 kB compressed), living inside the
+board like the rest of the web app. That is why it works without internet, on the
+board's Wi-Fi, and on tablets (blocks are tapped or dragged with a finger).
 
-- **Cómo se ejecuta.** El programa lo recorre el navegador, bloque a bloque; cada
-  bloque de luces o sonido es una orden a la placa (`/api/light`, `/api/beep`), y
-  los de sensores miran el estado que la placa manda varias veces por segundo. La
-  placa sólo obedece: así el firmware sigue siendo sencillo y el bloque que se
-  ejecuta puede brillar en la pantalla, como en Scratch.
-- **Por pasos, como se enseña:** secuencias (luces y esperas), bucles («repetir»,
-  «por siempre»), sensores («esperar a que…») y condiciones («si…»). Cada invento
-  enseña sólo los bloques que le sirven, trae un ejemplo y sus retos.
-- **Eventos, en ¡Salta, Chispa!:** «⚡ cuando Chispa salte, choque, coja un
-  rayo…». Son bloques «sombrero» (`hat: true` en su definición): van siempre
-  sueltos arriba, guardan dentro sus bloques y cada uno espera su evento a la
-  vez que el resto del programa (`Promise.all`); «■ Parar» los para todos. Una
-  página sin sombreros funciona como antes. El juego añade sus bloques
-  (`when_game`, `wait_game`, `if_power`) desde `web/juego.js`.
-- **Detalles para niños:** cada «▶» empieza con las luces apagadas; los bloques
-  que nunca se ejecutarán (debajo de un «por siempre») salen en gris; los bucles
-  dicen por qué vuelta van; los números se pueden cambiar mientras el programa va.
-- **El programa es JSON** y se guarda en el navegador:
+- **How it runs.** The browser walks the program block by block; each light or
+  sound block is a command to the board (`/api/light`, `/api/beep`), and sensor
+  blocks read the state the board sends several times a second. The board only
+  obeys: that keeps the firmware simple and lets the running block glow on screen,
+  as in Scratch.
+- **Step by step, as it is taught:** sequences (lights and waits), loops
+  («repetir», «por siempre»), sensors («esperar a que…») and conditions («si…»).
+  Each invention shows only the blocks it needs, with an example and its
+  challenges.
+- **Events, in ¡Salta, Chispa!:** «⚡ cuando Chispa salte, choque, coja un
+  rayo…». They are "hat" blocks (`hat: true` in their definition): they always
+  sit loose at the top, hold their blocks inside, and each waits for its event
+  while the rest of the program runs (`Promise.all`); «■ Parar» stops them all. A
+  page without hats works as before. The game adds its blocks (`when_game`,
+  `wait_game`, `if_power`) from `web/juego.js`.
+- **Details for children:** each «▶» starts with the lights off; blocks that will
+  never run (below a «por siempre») are greyed out; loops show which round they
+  are on; numbers can be changed while the program runs.
+- **The program is JSON** and is saved in the browser:
 
 ```json
 [{"type": "repeat", "params": {"times": 3}, "body": [
@@ -37,44 +38,44 @@ wifi de la placa, y en tabletas (los bloques se tocan o se arrastran con el dedo
 ]}]
 ```
 
-Un bloque nuevo es una entrada en `BLOCKS` (`web/bloques.js`): su familia (el
-color), sus partes (texto, desplegables, números) y qué hace al ejecutarse.
+A new block is an entry in `BLOCKS` (`web/bloques.js`): its family (the colour),
+its parts (text, drop-downs, numbers) and what it does when it runs.
 
-## La puerta para otras herramientas: la API
+## The door for other tools: the API
 
-Cualquier programa que sepa hacer una petición HTTP puede mandar en la placa:
-`/api/light?color=red&on=1`, `/api/state`… (la lista, en el
-[README](../README.md#la-api)). Contesta en JSON y lleva CORS
-(`Access-Control-Allow-Origin: *`), así que también se puede usar desde una web
-que no sea la de la placa.
+Any program that can make an HTTP request can drive the board:
+`/api/light?color=red&on=1`, `/api/state`… (the list is in the
+[README](../README.md#the-api)). It answers in JSON with CORS
+(`Access-Control-Allow-Origin: *`), so it can also be used from a web page other
+than the board's.
 
-Hay una pega que afecta a todas las herramientas web: la placa habla `http://` y
-las webs de Scratch, TurboWarp o Snap! son `https://`. El navegador no deja que una
-página segura llame a una dirección sin cifrar de la red de casa (contenido
-mixto). Por eso, con esas herramientas hace falta su **versión de escritorio** o
-abrirlas desde un fichero o servidor local.
+There is a catch for every web tool: the board speaks `http://` and the Scratch,
+TurboWarp or Snap! sites are `https://`. The browser does not let a secure page
+call an unencrypted address on the home network (mixed content). So those tools
+need their **desktop version**, or to be opened from a local file or server.
 
-## Otras herramientas, una a una
+## Other tools, one by one
 
-| Herramienta | Cómo se conectaría | A favor | En contra |
+| Tool | How it would connect | For | Against |
 |---|---|---|---|
-| **Scratch** (scratch.mit.edu) | No se puede: la web oficial no admite extensiones propias. | Es la que conocen. | Sin extensiones, no hay forma. |
-| **TurboWarp** (Scratch con extensiones) | Una extensión propia de unas 30 líneas que llama a la API (boceto abajo). | Es Scratch de verdad, con sus disfraces y escenarios. | Hace falta **TurboWarp Desktop** por el contenido mixto. |
-| **Snap!** | Su bloque «url» puede leer `/api/state` y mandar órdenes. | Gratis, muy completo, en español. | La versión web choca con el contenido mixto: usar la descargada. |
-| **MicroBlocks** | Sustituye el firmware: los bloques corren **dentro** de la placa, por USB. Admite la NodeMCU y la D1 mini. | Programa en vivo, sin wifi, funciona aunque se cierre el ordenador. | Se pierde esta web y los tres inventos tal como están. |
-| **ArduinoBlocks** | Genera código de Arduino a partir de bloques. Muy usado en los coles de España. | En español, pensado para clase. | Comprobar si su versión actual admite la NodeMCU; también sustituiría el firmware. |
-| **Blockly** (la librería de Google con la que se hizo Scratch) | Cambiar nuestro editor por Blockly. | Variables, operaciones, funciones… | Pesa cerca de 1 MB: no cabe a gusto en la placa y desde internet no carga en su wifi. |
+| **Scratch** (scratch.mit.edu) | It cannot: the official site does not accept custom extensions. | It is the one children know. | No extensions, no way. |
+| **TurboWarp** (Scratch with extensions) | A custom extension of about 30 lines that calls the API (sketch below). | It is real Scratch, with its costumes and backdrops. | Needs **TurboWarp Desktop** because of mixed content. |
+| **Snap!** | Its «url» block can read `/api/state` and send commands. | Free, very complete, in Spanish. | The web version hits mixed content: use the downloaded one. |
+| **MicroBlocks** | Replaces the firmware: blocks run **inside** the board, over USB. Supports the NodeMCU and the D1 mini. | Live programming, no Wi-Fi, keeps working when the computer is closed. | This web app and the three inventions as they are would be lost. |
+| **ArduinoBlocks** | Generates Arduino code from blocks. Widely used in Spanish schools. | In Spanish, made for class. | Check whether its current version supports the NodeMCU; it would also replace the firmware. |
+| **Blockly** (the Google library Scratch was built with) | Replace our editor with Blockly. | Variables, operators, functions… | It weighs about 1 MB: it does not fit comfortably on the board, and from the internet it does not load on its Wi-Fi. |
 
-**Lo que propongo:** el editor propio para empezar (sin internet, al momento, en
-la tableta), y para los mayores una **extensión de TurboWarp** sobre la misma
-API, con TurboWarp Desktop. Como los programas son JSON, más adelante una IA
-(GPT o Claude) podría proponer uno a partir de una frase («haz que el amarillo
-parpadee») y el editor lo enseñaría como bloques para entenderlo y cambiarlo.
+**Proposal:** our own editor to start with (no internet, instant, on the tablet),
+and for older children a **TurboWarp extension** over the same API, with
+TurboWarp Desktop. Since programs are JSON, later an AI (GPT or Claude) could
+propose one from a sentence («haz que el amarillo parpadee») and the editor would
+show it as blocks to understand and change it.
 
-## Boceto: extensión de TurboWarp
+## Sketch: a TurboWarp extension
 
-Sin probar: es el punto de partida si se elige este camino. Se carga en TurboWarp
-Desktop como extensión propia («Custom Extension»), sin el modo «sandbox».
+Untested: it is the starting point if this path is chosen. It is loaded in
+TurboWarp Desktop as a custom extension ("Custom Extension"), without "sandbox"
+mode. The block texts are in Spanish, as the children read them.
 
 ```js
 (function (Scratch) {
