@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const HOY = "../3d/models/juego/hoy/", PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b));
+  const PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b));
   /* The grumpy brows of today's drawings; they go with the eyes, so they come and go with them. */
   const brows = (K, g, [x, y, z], s) => { for (const d of [-1, 1]) K.rod(g, K.INK, [x + d * s * .45, y + s * 1.02, z + s * .55], [x + d * s * 2.2, y + s * 1.85, z + s * .3], s * .24, { line: false }); };
   /* Small round pieces with few triangles: a phone draws several of these at once. */
@@ -26,18 +26,18 @@
   const prick = (a, n, k) => { const u = up(k * 3 % 1) * (k < .67 ? 1 : 0); a("cactus" + n, "sy", .14 * u); a("cactus" + n, "sx", .1 * u); a("cactus" + n, "sz", .1 * u); a("cactus" + n, "y", .1 * u); a("armL" + n, "rz", .4 * u); a("armR" + n, "rz", -.4 * u); };
 
   m3d.define("cactus", {
-    kind: "thing", name: "Cactus", today: HOY + "cactus.svg",
+    kind: "thing", name: "Cactus", today: "../3d/models/juego/hoy/cactus.svg",
     build(K, o) { const r = K.rig(), c = cactus(K, r, "", 0, 1); c.rotation.y = 0; r.anchor("eyes", c, [0, .74, .2]).userData.size = .075; if (o.eyes) brows(K, c, [0, .74, .2], .075); return r; },
     moves: { saluda: { dur: 1.8, label: "Saludar", f(a, k, t) { arms(a, "", soft(k, .15, .15), t); } }, pincha: { dur: 1.2, label: "Pinchar", f(a, k) { prick(a, "", k); } } }
   });
   m3d.define("cactus2", {
-    kind: "thing", name: "Dos cactus", today: HOY + "cactus2.svg",
+    kind: "thing", name: "Dos cactus", today: "../3d/models/juego/hoy/cactus2.svg",
     build(K, o) { const r = K.rig(), c = cactus(K, r, "A", -.33, .82), d = cactus(K, r, "B", .3, .98, true); r.anchor("eyes", c, [0, .61, .165]).userData.size = .062; if (o.eyes) { brows(K, c, [0, .61, .165], .062); const e = [0, .73, .197], s = .072; brows(K, d, e, s); for (const q of [-1, 1]) { K.ball(d, K.INK, [q * s * 1.15, e[1], e[2]], [s + .014, s * 1.2 + .014, s * .3], { line: false }); K.ball(d, 0xffffff, [q * s * 1.15, e[1], e[2]], [s, s * 1.2, s * .5], { line: false }); K.ball(d, K.INK, [q * s * 1.15 - .02, e[1], e[2] + s * .32], [s * .56, s * .68, s * .28], { line: false }); } } return r; },
     moves: { saluda: { dur: 1.8, label: "Saludar", f(a, k, t) { const u = soft(k, .15, .15); arms(a, "A", u, t); arms(a, "B", u, t + .35); } }, pincha: { dur: 1.2, label: "Pinchar", f(a, k) { prick(a, "A", k); prick(a, "B", Math.max(0, k - .12)); } } }
   });
 
   m3d.define("brocoli", {
-    kind: "thing", name: "Brócoli", today: HOY + "brocoli.svg",
+    kind: "thing", name: "Brócoli", today: "../3d/models/juego/hoy/brocoli.svg",
     build(K, o) {
       const r = K.rig(), t = r.add("stem", r.body, [0, 0, 0]), DARK = 0x3c9d4e, LITE = 0x55b864;
       K.put(t, K.lathe([[0, 0], [.13, 0], [.16, .05], [.135, .22], [.14, .4], [.2, .56], [0, .56]], 16), [0xb6ec97, 0x9be27a, 0x82cd62]);
@@ -54,7 +54,7 @@
 
   /* The car. In the game it comes from the right, so at rest its front already looks to the left of the screen. */
   m3d.define("coche", {
-    kind: "thing", name: "Coche con prisa", today: HOY + "coche.svg",
+    kind: "thing", name: "Coche con prisa", today: "../3d/models/juego/hoy/coche.svg",
     build(K, o) {
       const r = K.rig(), c = r.add("car", r.body, [0, .19, 0]), RED = 0xff4f4f; r.body.rotation.y = -.62;
       /* The side profile, with thickness across. */

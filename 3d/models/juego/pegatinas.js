@@ -3,8 +3,8 @@
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const HOY = "../3d/models/juego/hoy/", T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), HID = .001, all = (a, j, v) => { for (const x of ["sx", "sy", "sz"]) a(j, x, v); }, show = (a, j, u) => all(a, j, u / HID - 1 + HID);
-  const dot = new T.SphereGeometry(1, 7, 5), orb = new T.SphereGeometry(1, 14, 10), box = new T.BoxGeometry(1, 1, 1), cog = new T.CylinderGeometry(1, 1, 1, 16);
+  const T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), HID = .001, all = (a, j, v) => { for (const x of ["sx", "sy", "sz"]) a(j, x, v); }, show = (a, j, u) => all(a, j, u / HID - 1 + HID);
+  const dot = new T.SphereGeometry(1, 7, 5), orb = new T.SphereGeometry(1, 14, 10), box = new T.BoxGeometry(1, 1, 1), tip = new T.SphereGeometry(1, 10, 7), cog = new T.CylinderGeometry(1, 1, 1, 16);
   const poly = (pts, k = 1) => { const s = new T.Shape(); pts.forEach((p, i) => { const v = p.map(x => x * k); if (!i) s.moveTo(v[0], v[1]); else if (v.length > 2) s.quadraticCurveTo(...v); else s.lineTo(v[0], v[1]); }); return s; };
   const BOLT = [[.09, .5], [-.32, -.09], [0, -.09], [-.14, -.5], [.32, .09], [0, .09]], flat = (K, w, h, d, r, n = 2) => K.thick(K.round(w, h, r), d, .014, n);
   /* How far in front of the card each figure is: its dark line needs that much air to be seen. */
@@ -18,7 +18,7 @@
     rayos: ["50 rayos", 0xfff0b8, (K, g) => { K.put(g, K.thick(poly(BOLT, .74), .18, .04, 1), [0xffec8a, 0xffd84d, 0xf2ab1c], { p: [0, 0, .05] }); for (const [x, y, k, a] of [[-.27, .16, .24, .3], [.27, -.18, .24, -.3], [.25, .24, .17, -.2]]) K.put(g, K.thick(poly(BOLT, k), .07, .012, 1), 0xffb703, { p: [x, y, .02], r: [0, 0, a] }); return [0, -.004, .145, .05]; }],
     brocoli: ["5 brócolis", 0xe7f7d2, (K, g) => { K.put(g, K.lathe([[0, -.3], [.09, -.3], [.085, -.12], [.13, .02], [0, .02]], 12), 0x9be27a, { p: [0, 0, .04], s: [1, 1, .8] }); for (const [x, y, z, s, c] of [[0, .15, .02, .17, 0x55b864], [-.17, .04, .03, .13, 0x3c9d4e], [.17, .04, .03, .13, 0x3c9d4e], [0, .03, .09, .14, 0x3c9d4e]]) K.put(g, orb, c, { p: [x, y, z], s: [s, s * .92, s * .8] }); for (const [x, y] of [[-.1, .27], [.1, .275], [-.24, .13], [.25, .12], [0, .3]]) K.put(g, dot, 0x6fcb74, { p: [x, y, .08], s: .038, line: false }); return [0, .06, .2, .052]; }],
     agachado: ["Agachado", 0xffe3d1, (K, g) => { const S = 0xffc83d; K.put(g, flat(K, .3, .3, .15, .1), S, { p: [0, -.1, .04] }); for (const [x, l, a] of [[-.115, .2, .1], [-.04, .25, .03], [.04, .24, -.04], [.115, .18, -.12]]) K.put(g, flat(K, .072, l + .08, .11, .036), S, { p: [x - a * .6, .03 + l / 2, .04], r: [0, 0, a] }); K.put(g, flat(K, .08, .22, .11, .04), S, { p: [.21, -.06, .04], r: [0, 0, -.75] }); K.put(g, K.tube([[-.09, -.18, .12], [0, -.13, .125], [.1, -.15, .12]], .009, false, 6), 0xd99a1e, { line: false }); return [0, -.03, .118, .05]; }],
-    granja: ["La granja", 0xffe9b0, (K, g) => { K.put(g, orb, 0xffffff, { p: [0, .02, .03], s: [.23, .235, .17] }); K.put(g, orb, 0xffffff, { p: [0, -.2, .02], s: [.27, .13, .15] }); for (const [x, y, s] of [[-.09, .25, .06], [0, .29, .07], [.09, .25, .06]]) K.put(g, orb, 0xff4f4f, { p: [x, y, .04], s: [s, s * 1.15, .05] }); K.put(g, new T.ConeGeometry(1, 1, 8), 0xffb703, { p: [0, -.035, .24], r: [PI / 2, 0, 0], s: [.07, .14, .055] }); K.put(g, orb, 0xff4f4f, { p: [0, -.13, .17], s: [.04, .065, .035] }); for (const d of [-1, 1]) K.put(g, dot, 0xffb3c0, { p: [.14 * d, -.03, .155], s: [.035, .024, .016], line: false }); return [0, .07, .175, .066]; }],
+    granja: ["La granja", 0xffe9b0, (K, g) => { K.put(g, orb, 0xffffff, { p: [0, .02, .03], s: [.23, .235, .17] }); K.put(g, orb, 0xffffff, { p: [0, -.2, .02], s: [.27, .13, .15] }); for (const [x, y, s] of [[-.09, .25, .06], [0, .29, .07], [.09, .25, .06]]) K.put(g, tip, 0xff4f4f, { p: [x, y, .04], s: [s, s * 1.15, .05] }); K.put(g, new T.ConeGeometry(1, 1, 8), 0xffb703, { p: [0, -.035, .24], r: [PI / 2, 0, 0], s: [.07, .14, .055] }); K.put(g, orb, 0xff4f4f, { p: [0, -.13, .17], s: [.04, .065, .035] }); for (const d of [-1, 1]) K.put(g, dot, 0xffb3c0, { p: [.14 * d, -.03, .155], s: [.035, .024, .016], line: false }); return [0, .07, .175, .066]; }],
     luna: ["La luna", 0x2e2766, (K, g) => { K.put(g, orb, [0xa2f0a0, 0x7be07b, 0x56c25a], { p: [0, .0, .03], s: [.27, .235, .17] }); K.put(g, orb, 0x7be07b, { p: [0, -.22, .02], s: [.17, .1, .12] }); K.put(g, box, K.INK, { p: [0, .27, .03], s: [.022, .12, .022], line: false }); K.put(g, orb, 0xff5ad1, { p: [0, .345, .03], s: .052 }); K.put(g, K.tube([[-.06, -.1, .185], [0, -.13, .185], [.06, -.1, .185]], .012, false, 6), K.INK, { line: false }); for (const [x, y, s] of [[-.31, .22, .022], [.32, .12, .026], [.27, .29, .018], [-.33, -.1, .018], [.3, -.24, .02]]) K.put(g, dot, 0xfff6c9, { p: [x, y, .0], s, line: false }); return [0, .02, .185, .088]; }]
   };
   /* A crescent: a disc of radius ``R`` less another of radius ``q`` whose centre is ``d`` away towards ``f``. */
@@ -26,7 +26,7 @@
   function star(R) { const p = []; for (let i = 0; i < 10; i++) { const a = i * PI / 5, l = i % 2 ? R * .5 : R; p.push([Math.sin(a) * l, Math.cos(a) * l]); } return poly(p); }
 
   const sticker = id => { const [name, back, draw] = F[id]; return {
-    kind: "thing", name: "Pegatina: " + name, today: HOY + "peg-" + id + ".svg",
+    kind: "thing", name: "Pegatina: " + name,
     build(K) {
       const r = K.rig(), c = r.add("card", r.body, [0, .5, 0]); c.rotation.z = -.05;
       K.put(c, flat(K, 1, 1, .07, .16, 5), 0xf97316, { p: [0, 0, -.06] }); K.put(c, flat(K, .9, .9, .09, .12, 5), 0xffffff, { p: [0, 0, -.055], line: false }); K.put(c, flat(K, .8, .8, .1, .09, 4), back, { p: [0, 0, -.052], line: false });
@@ -41,7 +41,7 @@
       despega: { dur: 1.9, label: "La figura se asoma", f(a, k, t) { const u = Math.max(0, Math.min(1, k / .2, (1 - k) / .2)), e = u * u * (3 - 2 * u); a("fig", "z", .2 * e); all(a, "fig", .25 * e); a("fig", "rz", .13 * e * Math.sin(t * 7)); a("fig", "ry", .4 * e * Math.sin(t * 3.4)); } }
     }
   }; };
-  m3d.define("peg-deberes", sticker("deberes")); m3d.define("peg-noche", sticker("noche")); m3d.define("peg-cosechadora", sticker("cosechadora"));
-  m3d.define("peg-escudos", sticker("escudos")); m3d.define("peg-rayos", sticker("rayos")); m3d.define("peg-brocoli", sticker("brocoli"));
-  m3d.define("peg-agachado", sticker("agachado")); m3d.define("peg-granja", sticker("granja")); m3d.define("peg-luna", sticker("luna"));
+  m3d.define("peg-deberes", { today: "../3d/models/juego/hoy/peg-deberes.svg", ...sticker("deberes") }); m3d.define("peg-noche", { today: "../3d/models/juego/hoy/peg-noche.svg", ...sticker("noche") }); m3d.define("peg-cosechadora", { today: "../3d/models/juego/hoy/peg-cosechadora.svg", ...sticker("cosechadora") });
+  m3d.define("peg-escudos", { today: "../3d/models/juego/hoy/peg-escudos.svg", ...sticker("escudos") }); m3d.define("peg-rayos", { today: "../3d/models/juego/hoy/peg-rayos.svg", ...sticker("rayos") }); m3d.define("peg-brocoli", { today: "../3d/models/juego/hoy/peg-brocoli.svg", ...sticker("brocoli") });
+  m3d.define("peg-agachado", { today: "../3d/models/juego/hoy/peg-agachado.svg", ...sticker("agachado") }); m3d.define("peg-granja", { today: "../3d/models/juego/hoy/peg-granja.svg", ...sticker("granja") }); m3d.define("peg-luna", { today: "../3d/models/juego/hoy/peg-luna.svg", ...sticker("luna") });
 })();

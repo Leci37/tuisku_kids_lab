@@ -2,14 +2,14 @@
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const HOY = "../3d/models/juego/hoy/", T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b)), HID = .001, show = (a, j, u) => { for (const x of ["sx", "sy", "sz"]) a(j, x, u / HID - 1 + HID); };
+  const T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b)), HID = .001, show = (a, j, u) => { for (const x of ["sx", "sy", "sz"]) a(j, x, u / HID - 1 + HID); };
   const brows = (K, g, [x, y, z], s) => { for (const d of [-1, 1]) K.rod(g, K.INK, [x + d * s * .45, y + s * 1.02, z + s * .55], [x + d * s * 2.2, y + s * 1.85, z + s * .3], s * .24, { line: false }); };
   const dot = new T.SphereGeometry(1, 8, 6), orb = new T.SphereGeometry(1, 14, 10);
   /* The shape of the rock: a dome with bumps, flat below. ``R(a, h)``: how far out it is at that turn and height. */
   const R = (a, h) => (1 + .07 * Math.sin(a * 3 + 1) + .05 * Math.sin(a * 5 + h * 4)) * Math.pow(Math.max(0, 1 - Math.pow(h, 2.3)), .5);
 
   m3d.define("roca", {
-    kind: "thing", name: "Roca lunar", today: HOY + "roca.svg",
+    kind: "thing", name: "Roca lunar", today: "../3d/models/juego/hoy/roca.svg",
     build(K, o) {
       const r = K.rig(), g = new T.BufferGeometry(), P = [], I = [], n = 20, m = 9, W = .5, H = .76, D = .42, b = r.add("rock", r.body, [0, 0, 0]);
       for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) { const a = i / n * PI * 2, h = Math.sin(j / m * PI / 2), l = R(a, h) * (j ? 1 : .97); P.push(Math.sin(a) * l * W, h * H, Math.cos(a) * l * D); } P.push(0, 0, 0); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const p = j * n + i, q = j * n + (i + 1) % n; I.push(p, q, p + n, q, q + n, p + n); } for (let i = 0; i < n; i++) I.push(P.length / 3 - 1, (i + 1) % n, i);
@@ -28,7 +28,7 @@
   });
 
   m3d.define("crater", {
-    kind: "thing", name: "Cráter", today: HOY + "crater.svg",
+    kind: "thing", name: "Cráter", today: "../3d/models/juego/hoy/crater.svg",
     build(K, o) {
       const r = K.rig(), g = r.add("rim", r.body, [0, 0, 0]); r.body.rotation.x = .2; r.body.position.y = .05;
       K.put(g, K.lathe([[.85, 0], [.8, .055], [.7, .13], [.61, .165], [.54, .15], [.5, .09], [.46, .03]], 30), [0xb3b0cd, 0x918eb0, 0x7d7a9e], { s: [1, 1, .62] }); K.put(g, new T.CircleGeometry(1, 26), 0x2a2650, { p: [0, .045, 0], r: [-PI / 2, 0, 0], s: [.5, .31, 1], line: false }); K.put(g, new T.CircleGeometry(1, 26), 0x7d7a9e, { r: [PI / 2, 0, 0], s: [.85, .527, 1], line: false });
@@ -47,7 +47,7 @@
   });
 
   m3d.define("alien", {
-    kind: "pet", name: "Marciano", today: HOY + "alien.svg", only: ["wave", "walk", "jump", "celebrate", "sleep", "hit", "turn"],
+    kind: "pet", name: "Marciano", today: "../3d/models/juego/hoy/alien.svg", only: ["wave", "walk", "jump", "celebrate", "sleep", "hit", "turn"],
     build(K) {
       const r = K.rig(), G = [0xa2f0a0, 0x7be07b, 0x56c25a];
       K.limbs(r, 0x6fd670, { armX: .27, armY: .52, arm: [.065, .15, .065], legX: .13, foot: [.11, .08, .15], footColor: 0x4cc94c });

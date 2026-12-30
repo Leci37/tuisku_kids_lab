@@ -5,7 +5,7 @@
   "use strict";
   if (!window.m3d) return;
   const m3d = window.m3d, T = m3d.T, PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), up = k => Math.sin(clamp(k, 0, 1) * PI), HID = .001;
-  const dot = new T.SphereGeometry(1, 7, 5), orb = new T.SphereGeometry(1, 14, 10), hill = new T.SphereGeometry(1, 18, 7, 0, PI * 2, 0, PI / 2), box = new T.BoxGeometry(1, 1, 1), rod7 = new T.CylinderGeometry(1, 1, 1, 7);
+  const dot = new T.SphereGeometry(1, 7, 5), bit = new T.SphereGeometry(1, 5, 4), orb = new T.SphereGeometry(1, 14, 10), hill = new T.SphereGeometry(1, 18, 7, 0, PI * 2, 0, PI / 2), box = new T.BoxGeometry(1, 1, 1), rod7 = new T.CylinderGeometry(1, 1, 1, 7);
   const X = 3.6, LAP = 8.7, FAR = 3, NEAR = 4, FLOOR = 7;
   /* The colours of WORLDS and of the sky in juego.js: by day, in the evening and at night. */
   const SKY = { top: [0x5ec2ff, 0xff7e5f, 0x160f38], low: [0xd6f1ff, 0xffd59e, 0x3a2c88] }, CLOUD = [0xffffff, 0xffe2cf, 0x5b5a96], LEAF = [0x4db35c, 0x4aa254, 0x1f4a3f], TRUNK = [0x8a5a3b, 0x8a5a3b, 0x4a3535];
@@ -21,11 +21,11 @@
   const place = (u, w) => { u = ((u % 1) + 1) % 1; const x = X * (1 - 2 * u), e = clamp((X - Math.abs(x)) / w, HID, 1); return [x, e]; };
 
   function world(id) {
-    const c = C[id], moon = id === "luna", stages = moon ? ["Noche"] : ["Día", "Tarde", "Noche"];
-    const def = {
-      kind: "scene", name: { campo: "El campo", granja: "La granja", luna: "La luna" }[id], today: "../3d/models/juego/hoy/mundo-" + id + "-{stage}.svg", stages,
+    const c = C[id], moon = id === "luna", days = ["Día", "Tarde", "Noche"];
+    return {
+      kind: "scene",
       build(K, o) {
-        const r = K.rig(), i = moon ? 2 : stages.indexOf(o.stage), b = r.add("set", r.body, [0, 0, 0]), night = i === 2;
+        const r = K.rig(), i = days.indexOf(o.stage), b = r.add("set", r.body, [0, 0, 0]), night = i === 2;
         /* The sky: a panel with a round top, and its frame. */
         const sky = new T.PlaneGeometry(7.4, 4.2, 1, 8), top = moon ? 0x0b0a26 : SKY.top[i], low = moon ? 0x2e2766 : SKY.low[i]; K.put(b, sky, [top, new T.Color(top).lerp(new T.Color(low), .5).getHex(), low], { p: [0, 1.6, -2.06], line: false }); K.put(b, K.slab(7.6, 4.4, .16, .22, .04), night ? 0x2b2456 : 0xfdefd8, { p: [0, 1.6, -2.16] });
         /* Behind, the props that hold the panel and a bolt, so that it is not a bare wall. */
@@ -52,9 +52,9 @@
         K.put(b, K.slab(7.5, .82, 2.72, .1, .03), c.dirt[i], { p: [0, -.5, .32] }); K.put(b, K.slab(7.56, .17, 2.8, .07, .03), c.grass[i], { p: [0, -.08, .33] });
         for (let q = 0; q < FLOOR; q++) {
           const g = r.add("floor" + q, b, [0, 0, .33]), n = (q * 9301 + 49297) % 233;
-          for (let j = 0; j < 3; j++) { const w = .035 + ((n + j * 7) % 4) * .016; K.put(g, dot, moon ? 0x8a88a3 : night ? 0x4a3229 : 0xc4884f, { p: [-.4 + j * .38 + (n % 5) * .02, -.33 - ((n + j * 29) % 40) / 100, 1.36], s: [w * 1.3, w, .02], line: false }); }
+          for (let j = 0; j < 3; j++) { const w = .035 + ((n + j * 7) % 4) * .016; K.put(g, bit, moon ? 0x8a88a3 : night ? 0x4a3229 : 0xc4884f, { p: [-.4 + j * .38 + (n % 5) * .02, -.33 - ((n + j * 29) % 40) / 100, 1.36], s: [w * 1.3, w, .02], line: false }); }
           if (moon) { K.put(g, dot, 0xa6a4bb, { p: [(n % 7) * .05, .005, -.55 + (q % 3) * .6], s: [.16, .02, .08], line: false }); K.put(g, dot, 0x9a97ba, { p: [.3, .02, .95 - (q % 2) * 1.5], s: [.06, .05, .05], line: false }); }
-          else { K.put(g, box, night ? 0x7a5a4a : 0xf5c99a, { p: [0, -.55, 1.365], s: [.42, .045, .012], line: false }); const tuft = [0x47a845, 0x47a845, 0x2c6a47][i], z = q % 2 ? 1.12 : -.62; for (const [x, a] of [[-.05, .35], [0, 0], [.05, -.35]]) K.put(g, dot, id === "granja" ? [0xe9c85a, 0xe0aa4a, 0x5f6e48][i] : tuft, { p: [x + .1, .08, z], r: [0, 0, a], s: [.022, .13, .022], line: false }); if (q % 2 && !night) { K.put(g, rod7, tuft, { p: [-.35, .07, z - .1], s: [.012, .16, .012], line: false }); for (let j = 0; j < 4; j++) K.put(g, dot, [0xffffff, 0xff7eb6][(q >> 1) % 2], { p: [-.35 + Math.cos(j * PI / 2) * .045, .17 + Math.sin(j * PI / 2) * .045, z - .1], s: .034, line: false }); K.put(g, dot, 0xffd23d, { p: [-.35, .17, z - .07], s: .026, line: false }); } }
+          else { K.put(g, box, night ? 0x7a5a4a : 0xf5c99a, { p: [0, -.55, 1.365], s: [.42, .045, .012], line: false }); const tuft = [0x47a845, 0x47a845, 0x2c6a47][i], z = q % 2 ? 1.12 : -.62; for (const [x, a] of [[-.05, .35], [0, 0], [.05, -.35]]) K.put(g, dot, id === "granja" ? [0xe9c85a, 0xe0aa4a, 0x5f6e48][i] : tuft, { p: [x + .1, .08, z], r: [0, 0, a], s: [.022, .13, .022], line: false }); if (q % 2 && !night) { K.put(g, rod7, tuft, { p: [-.35, .07, z - .1], s: [.012, .16, .012], line: false }); for (let j = 0; j < 4; j++) K.put(g, bit, [0xffffff, 0xff7eb6][(q >> 1) % 2], { p: [-.35 + Math.cos(j * PI / 2) * .045, .17 + Math.sin(j * PI / 2) * .045, z - .1], s: .034, line: false }); K.put(g, bit, 0xffd23d, { p: [-.35, .17, z - .07], s: .026, line: false }); } }
         }
         return r;
       },
@@ -66,7 +66,6 @@
         avanza: { dur: LAP, loop: true, label: "Sólo el mundo, por capas", f() {} }
       }
     };
-    m3d.define("mundo-" + id, def);
   }
   /* ``a`` adds, and the pieces rest at x = 0 and full size: so what is added is their place. */
   function lay(a, moon, k, speed) {
@@ -98,5 +97,8 @@
   function crescent(R, q, d, f) { const s = new T.Shape(), A = Math.acos((R * R + d * d - q * q) / (2 * R * d)), B = Math.atan2(R * Math.sin(A), R * Math.cos(A) - d); s.absarc(0, 0, R, f + A, f - A + PI * 2, false); s.absarc(d * Math.cos(f), d * Math.sin(f), q, f - B, f + B, true); return s; }
   function barn(K, g, night) { const red = night ? 0x7a3a52 : 0xd64545, cream = night ? 0x8a86a8 : 0xfff4e6; K.put(g, box, red, { p: [0, .28, 0], s: [.8, .6, .5] }); const s = new T.Shape(); s.moveTo(-.5, 0); s.lineTo(-.3, .28); s.lineTo(0, .42); s.lineTo(.3, .28); s.lineTo(.5, 0); K.put(g, K.thick(s, .6, .02, 1), night ? 0x4a2a44 : 0xb03434, { p: [0, .56, 0] }); K.put(g, box, cream, { p: [0, .22, .252], s: [.34, .42, .02], line: false }); K.put(g, box, red, { p: [0, .22, .262], s: [.28, .36, .02], line: false }); for (const a of [.9, -.9]) K.put(g, box, cream, { p: [0, .22, .274], r: [0, 0, a], s: [.42, .03, .015], line: false }); K.put(g, box, night ? 0xffd84d : cream, { p: [0, .72, .305], s: [.12, .12, .02], line: false }); }
   function silo(K, g, night) { const w = night ? 0x5a5880 : 0xc7ccd9, d = night ? 0x3a3860 : 0x9aa3b5; K.put(g, new T.CylinderGeometry(1, 1, 1, 14), w, { p: [0, .48, 0], s: [.21, 1, .21] }); K.put(g, hill, d, { p: [0, .97, 0], s: [.225, .2, .225] }); for (const y of [.3, .62]) K.put(g, new T.CylinderGeometry(1, 1, 1, 14), d, { p: [0, y, 0], s: [.22, .04, .22], line: false }); K.put(g, new T.CylinderGeometry(1, 1, 1, 14), w, { p: [.4, .3, -.02], s: [.15, .62, .15] }); K.put(g, hill, d, { p: [.4, .6, -.02], s: [.165, .15, .165] }); }
-  ["campo", "granja", "luna"].forEach(world);
+  m3d.define("mundo-campo", { name: "Mundo 1: el campo", today: "../3d/models/juego/hoy/mundo-campo-{stage}.svg", stages: ["Día", "Tarde", "Noche"], ...world("campo") });
+  m3d.define("mundo-granja", { name: "Mundo 2: la granja", today: "../3d/models/juego/hoy/mundo-granja-{stage}.svg", stages: ["Día", "Tarde", "Noche"], ...world("granja") });
+  /* On the moon it is always night, as in the game. */
+  m3d.define("mundo-luna", { name: "Mundo 3: la luna", today: "../3d/models/juego/hoy/mundo-luna-{stage}.svg", stages: ["Noche"], ...world("luna") });
 })();

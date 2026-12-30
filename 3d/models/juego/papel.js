@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const HOY = "../3d/models/juego/hoy/", T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b));
+  const T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b));
   const brows = (K, g, [x, y, z], s) => { for (const d of [-1, 1]) K.rod(g, K.INK, [x + d * s * .45, y + s * 1.02, z + s * .55], [x + d * s * 2.2, y + s * 1.85, z + s * .3], s * .24, { line: false }); };
   const flat = (K, w, h, d, r, b = .014) => K.thick(K.round(w, h, r), d, b, 2), box = new T.BoxGeometry(1, 1, 1), dot = new T.SphereGeometry(1, 7, 5), loop = new T.TorusGeometry(.05, .013, 4, 10);
   /* Letters and signs as solid strokes: they do not need a font and are the same in every browser. ``w`` x ``h`` is one
@@ -20,7 +20,7 @@
     K.put(g, box, 0xfff6e0, { p: [w * .5 - .02, h / 2, 0], s: [.06, h * .6, d * .9], line: false }); K.put(g, box, 0xfff6e0, { p: [.03, h / 2, -d / 2 + .02], s: [w * .88, h * .6, .06], line: false });
   }
   m3d.define("deberes", {
-    kind: "thing", name: "Deberes", today: HOY + "deberes.svg",
+    kind: "thing", name: "Deberes", today: "../3d/models/juego/hoy/deberes.svg",
     build(K, o) {
       const r = K.rig(), a = r.add("low", r.body, [0, 0, 0]), b = r.add("mid", a, [.02, .272, 0]), c = r.add("high", b, [-.03, .272, 0]);
       lying(K, a, 1.03, .26, .7, 0x4c97ff); lying(K, b, .92, .26, .64, 0xffc83d); lying(K, c, .97, .26, .68, 0xff5a5a); b.rotation.y = .1; c.rotation.y = -.08;
@@ -39,7 +39,7 @@
   });
 
   m3d.define("mates", {
-    kind: "thing", name: "Libro de mates", today: HOY + "mates.svg",
+    kind: "thing", name: "Libro de mates", today: "../3d/models/juego/hoy/mates.svg",
     build(K, o) {
       const r = K.rig(), b = r.add("book", r.body, [0, 0, 0]), H = 1.36; b.rotation.y = .12;
       K.put(b, flat(K, .8, H - .1, .25, .03), 0xfff6e0, { p: [.07, H / 2, -.02], line: false });
@@ -61,7 +61,7 @@
 
   /* The exam: a sheet with its lines and the red question mark; ``bend`` curls its corner. */
   m3d.define("examen", {
-    kind: "thing", name: "Examen sorpresa", today: HOY + "examen.svg",
+    kind: "thing", name: "Examen sorpresa", today: "../3d/models/juego/hoy/examen.svg",
     build(K, o) {
       const r = K.rig(), s = r.add("sheet", r.body, [0, .42, 0]); s.rotation.z = -.15;
       const g = new T.PlaneGeometry(1, .66, 12, 3), p = g.attributes.position, wave = x => .05 * Math.sin(x * 5.2); for (let i = 0; i < p.count; i++) p.setZ(i, wave(p.getX(i))); g.computeVertexNormals();
@@ -80,7 +80,7 @@
 
   /* The paper plane. As in the game it flies to the left of the screen. */
   m3d.define("avion", {
-    kind: "thing", name: "Examen volador", today: HOY + "avion.svg",
+    kind: "thing", name: "Examen volador", today: "../3d/models/juego/hoy/avion.svg",
     build(K, o) {
       const r = K.rig(), f = r.add("fly", r.body, [0, .46, 0]); f.rotation.set(.12, -1.02, 0);
       /* Folded paper: thin wedges. The nose is at +z. */

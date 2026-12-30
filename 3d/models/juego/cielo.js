@@ -3,14 +3,14 @@
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const HOY = "../3d/models/juego/hoy/", T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b)), HID = .001, all = (a, j, v) => { for (const x of ["sx", "sy", "sz"]) a(j, x, v); }, show = (a, j, u) => all(a, j, u / HID - 1 + HID);
+  const T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b)), HID = .001, all = (a, j, v) => { for (const x of ["sx", "sy", "sz"]) a(j, x, v); }, show = (a, j, u) => all(a, j, u / HID - 1 + HID);
   const dot = new T.SphereGeometry(1, 7, 5), orb = new T.SphereGeometry(1, 14, 10), puffy = new T.SphereGeometry(1, 16, 11), box = new T.BoxGeometry(1, 1, 1), globe = new T.SphereGeometry(1, 20, 12);
   const shape = (pts, s = 1) => { const q = new T.Shape(); pts.forEach((p, i) => { const v = p.map(x => x * s); if (!i) q.moveTo(v[0], v[1]); else if (v.length > 4) q.bezierCurveTo(...v); else if (v.length > 2) q.quadraticCurveTo(...v); else q.lineTo(v[0], v[1]); }); return q; };
   /* The bolt of today's drawing, one unit tall. */
   const BOLT = [[.09, .5], [-.32, -.09], [0, -.09], [-.14, -.5], [.32, .09], [0, .09]];
 
   m3d.define("nubarron", {
-    kind: "pet", name: "Nubarrón", today: HOY + "nubarron.svg", only: ["wave", "celebrate", "sleep", "dizzy", "turn"],
+    kind: "pet", name: "Nubarrón", today: "../3d/models/juego/hoy/nubarron.svg", only: ["wave", "celebrate", "sleep", "dizzy", "turn"],
     build(K) {
       const r = K.rig(), C = [0x8f9dba, 0x6b7a99, 0x55627f], t = r.add("torso", r.body, [0, .86, 0]);
       [[-.5, -.05, 0, .33], [-.12, .16, 0, .42], [.33, .02, .02, .36], [.66, -.1, 0, .24], [-.12, -.03, .16, .36], [.24, -.12, .16, .27], [-.42, -.12, .16, .23], [.1, .05, -.2, .34]].forEach(([x, y, z, s]) => K.put(t, puffy, s > .3 ? C : 0x6b7a99, { p: [x, y, z], s: [s, s * .92, s * .92], skin: true }));
@@ -35,7 +35,7 @@
   });
 
   m3d.define("rayo", {
-    kind: "thing", name: "Rayo", today: HOY + "rayo.svg",
+    kind: "thing", name: "Rayo", today: "../3d/models/juego/hoy/rayo.svg",
     build(K) { const r = K.rig(), b = r.add("bolt", r.body, [0, .5, 0]); K.put(b, K.thick(shape(BOLT, .98), .2, .04, 1), [0xffec8a, 0xffd84d, 0xf5b81f]); K.rod(b, 0xfff6c9, [-.02, .33, .105], [-.17, .08, .105], .022, { line: false }); const s = r.add("spark", b, [0, 0, 0]); s.scale.setScalar(HID); for (let i = 0; i < 8; i++) { const a = i * PI / 4 + .4; K.rod(s, 0xffc83d, [Math.cos(a) * .5, Math.sin(a) * .5, 0], [Math.cos(a) * .62, Math.sin(a) * .62, 0], .026, { line: false }); } r.anchor("eyes", b, [0, -.005, .11]).userData.size = .062; return r; },
     moves: {
       chispea: { dur: 1.2, label: "Echar chispas", f(a, k, t) { const u = up(k); show(a, "spark", u); a("spark", "rz", k * .8); a("bolt", "rz", .16 * u * Math.sin(t * 24)); all(a, "bolt", .1 * u); } },
@@ -44,8 +44,8 @@
   });
 
   /* The three powers: a coin inside a glass bubble, with its figure in relief on both sides. */
-  const power = (name, id, color, dark, figure, moves, eyes) => m3d.define(id, {
-    kind: "thing", name, today: HOY + id + ".svg",
+  const power = (color, dark, figure, moves, eyes) => ({
+    kind: "thing",
     build(K) {
       const r = K.rig(), c = r.add("coin", r.body, [0, .56, 0]); K.put(c, K.lathe([[0, -.07], [.33, -.07], [.345, -.05], [.36, -.085], [.42, -.085], [.435, -.05], [.435, .05], [.42, .085], [.36, .085], [.345, .05], [.33, .07], [0, .07]], 26), dark, { r: [PI / 2, 0, 0] });
       for (const d of [-1, 1]) K.put(c, new T.CircleGeometry(.335, 24), color, { p: [0, 0, .073 * d], r: [0, d < 0 ? PI : 0, 0], line: false });
@@ -54,30 +54,30 @@
     }, moves
   });
   const pop = (a, k) => { all(a, "bubble", k < .25 ? .35 * k / .25 : -.999); };
-  power("Escudo", "escudo", 0x4cb2ff, 0x1d7fd1, (K, r, c) => { const g = r.add("fig", c, [0, 0, 0]), s = shape([[0, .22], [.19, .15], [.19, -.1, 0, -.24], [-.19, -.1, -.19, .15]]); K.put(g, K.thick(s, .26, .03, 4), 0xffffff); for (const d of [-1, 1]) K.put(g, K.thick(shape([[0, .13], [0, -.15], [-.115, -.05, -.115, .09]]), .012, .003, 4), 0xcfe8ff, { p: [0, 0, .132 * d], r: [0, d < 0 ? PI : 0, 0], line: false }); }, {
+  m3d.define("escudo", { name: "Escudo", today: "../3d/models/juego/hoy/escudo.svg", ...power(0x4cb2ff, 0x1d7fd1, (K, r, c) => { const g = r.add("fig", c, [0, 0, 0]), s = shape([[0, .22], [.19, .15], [.19, -.1, 0, -.24], [-.19, -.1, -.19, .15]]); K.put(g, K.thick(s, .26, .03, 4), 0xffffff); for (const d of [-1, 1]) K.put(g, K.thick(shape([[0, .13], [0, -.15], [-.115, -.05, -.115, .09]]), .012, .003, 4), 0xcfe8ff, { p: [0, 0, .132 * d], r: [0, d < 0 ? PI : 0, 0], line: false }); }, {
     usa: { dur: 1.7, label: "Usarlo", f(a, k, t) { pop(a, k); const u = soft(Math.max(0, (k - .2) / .8), .2, .2); all(a, "fig", .75 * u); a("fig", "z", .12 * u); a("coin", "ry", .3 * Math.sin(t * 6) * u); } },
     aguanta: { dur: 1, label: "Aguantar un golpe", f(a, k, t) { const u = up(k) * (1 - k); a("body", "x", .16 * u * Math.sin(t * 45)); a("fig", "sx", .25 * u); a("fig", "sy", .25 * u); all(a, "bubble", .16 * u); } }
-  }, [0, .03, .14, "fig"]);
-  power("Cohete", "cohete", 0xff9f1c, 0xc77300, (K, r, c) => {
+  }, [0, .03, .14, "fig"]) });
+  m3d.define("cohete", { name: "Cohete", today: "../3d/models/juego/hoy/cohete.svg", ...power(0xff9f1c, 0xc77300, (K, r, c) => {
     const g = r.add("fig", c, [0, 0, 0]); g.scale.setScalar(1.12); K.put(g, K.lathe([[0, -.17], [.075, -.17], [.1, -.1], [.1, .06], [.07, .17], [.02, .245], [0, .25]], 14), 0xffffff, { s: [1, 1, 1.5] }); K.put(g, K.lathe([[.086, .125], [.07, .172], [.02, .247], [0, .252]], 14), 0xff4f4f, { s: [1.04, 1.01, 1.55], line: false });
     for (const d of [-1, 1]) K.put(g, K.thick(shape([[0, .08], [.11, -.04], [.11, -.14], [0, -.08]].map(p => [p[0] * d, p[1]])), .21, .01, 1), 0xff4f4f, { p: [.09 * d, -.06, 0] });
     const f = r.add("flame", g, [0, -.17, 0]); K.put(f, K.DROP, 0xffe066, { r: [PI, 0, 0], s: [.55, .42, 1], line: false }); K.put(f, K.DROP, 0xff7a1f, { r: [PI, 0, 0], s: [.75, .56, .8], line: false });
   }, {
     usa: { dur: 2.1, label: "Despegar", f(a, k, t) { pop(a, k); const q = Math.max(0, Math.min(1, (k - .22) / .5)), h = k > .8 ? 0 : q * q; a("fig", "x", (k < .3 ? .012 : 0) * Math.sin(t * 60)); a("fig", "z", .2 * Math.min(1, q * 4) * (k < .8)); a("fig", "y", .62 * h); a("flame", "sy", 1.6 * q * (k < .8) + .3 * Math.sin(t * 40)); if (k > .72) all(a, "fig", k < .8 ? -.999 * (k - .72) / .08 : (k - .8) / .2 - 1); } },
     ruge: { dur: 1.1, loop: true, label: "Encender el motor", f(a, k, t) { a("flame", "sy", .7 + .45 * Math.sin(k * PI * 10)); a("flame", "sx", .15 * Math.sin(k * PI * 6)); a("fig", "y", .012 * Math.sin(k * PI * 12)); a("coin", "rz", .05 * Math.sin(k * PI * 2)); } }
-  }, [0, .06, .145, "fig"]);
-  power("Cámara lenta", "reloj", 0xa77bff, 0x7a4fe0, (K, r, c) => {
+  }, [0, .06, .145, "fig"]) });
+  m3d.define("reloj", { name: "Cámara lenta", today: "../3d/models/juego/hoy/reloj.svg", ...power(0xa77bff, 0x7a4fe0, (K, r, c) => {
     for (const d of [-1, 1]) { K.put(c, new T.TorusGeometry(.235, .026, 4, 20), 0xffffff, { p: [0, 0, .085 * d], line: false }); for (let i = 0; i < 12; i += 3) { const a = i * PI / 6; K.put(c, dot, 0xffffff, { p: [Math.sin(a) * .185, Math.cos(a) * .185, .078 * d], s: [.018, .018, .01], line: false }); } K.put(c, dot, 0xffffff, { p: [0, 0, .09 * d], s: [.03, .03, .02], line: false }); }
     const h = (n, l, w) => { const j = r.add(n, c, [0, 0, 0]); for (const d of [-1, 1]) K.put(j, box, 0xffffff, { p: [0, l / 2, .088 * d], s: [w, l, .02], line: false }); return j; }; h("minute", .19, .03); h("hour", .125, .036).rotation.z = -2.03;
     for (const d of [-1, 1]) { K.put(c, dot, 0x7a4fe0, { p: [.25 * d, .41, 0], s: [.1, .07, .07], r: [0, 0, -.55 * d] }); } K.put(c, new T.CylinderGeometry(1, 1, 1, 10), 0x7a4fe0, { p: [0, .455, 0], s: [.05, .07, .05] });
   }, {
     usa: { dur: 2.6, label: "Cámara lenta", f(a, k) { const e = k < .3 ? k * 2.6 : .78 + (k - .3) * .45; pop(a, k); a("minute", "rz", -PI * 4 * e); a("hour", "rz", -PI * .5 * e); a("coin", "sy", .06 * Math.sin(k * 9)); } },
     suena: { dur: 1, label: "Sonar", f(a, k, t) { const u = up(k); a("coin", "rz", .16 * u * Math.sin(t * 48)); a("body", "y", .05 * u); a("minute", "rz", -PI * 2 * k); } }
-  }, [0, -.085, .1]);
+  }, [0, -.085, .1]) });
 
   /* A life. It is whole until its movement changes it for its two halves. */
   m3d.define("corazon", {
-    kind: "thing", name: "Corazón (una vida)", today: HOY + "corazon.svg",
+    kind: "thing", name: "Corazón (una vida)", today: "../3d/models/juego/hoy/corazon.svg",
     build(K) { const r = K.rig(), c = r.add("heart", r.body, [0, .46, 0]); for (const d of [-1, 1]) { const h = r.add(d > 0 ? "halfL" : "halfR", c, [0, -.4, 0]), s = shape([[0, 0], [.62 * d, .36, .5 * d, .98, .2 * d, .9], [.07 * d, .86, 0, .76, 0, .66], [.05, .5], [-.045, .34], [.03, .17]]); K.put(h, K.thick(s, .3, .05, 7), [0xff8299, 0xff4f6d, 0xe23553]); h.scale.setScalar(HID); }
       const w = r.add("whole", c, [0, -.4, 0]); K.put(w, K.thick(shape([[0, 0], [.62, .36, .5, .98, .2, .9], [.07, .86, 0, .76, 0, .68], [0, .76, -.07, .86, -.2, .9], [-.5, .98, -.62, .36, 0, 0]]), .32, .08, 7), [0xff8299, 0xff4f6d, 0xe23553]); K.put(w, orb, 0xffffff, { p: [-.24, .7, .155], s: [.075, .045, .02], r: [0, 0, .6], line: false }); r.anchor("eyes", c, [0, .08, .16]).userData.size = .085; return r; },
     moves: {

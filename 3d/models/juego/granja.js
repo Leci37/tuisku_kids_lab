@@ -2,13 +2,13 @@
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const HOY = "../3d/models/juego/hoy/", T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b));
+  const T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b));
   const brows = (K, g, [x, y, z], s) => { for (const d of [-1, 1]) K.rod(g, K.INK, [x + d * s * .45, y + s * 1.02, z + s * .55], [x + d * s * 2.2, y + s * 1.85, z + s * .3], s * .24, { line: false }); };
   const dot = new T.SphereGeometry(1, 7, 5), orb = new T.SphereGeometry(1, 14, 10), box = new T.BoxGeometry(1, 1, 1), flat = (K, w, h, d, r) => K.thick(K.round(w, h, r), d, .014, 2);
   const rope = (pts, r, seg, sides = 5) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), seg, r, sides, false);
 
   m3d.define("valla", {
-    kind: "thing", name: "Valla", today: HOY + "valla.svg",
+    kind: "thing", name: "Valla", today: "../3d/models/juego/hoy/valla.svg",
     build(K, o) {
       const r = K.rig(), WOOD = [0xe0ab6c, 0xd39a5c, 0xb87f44], RAIL = 0xe2ad6e;
       for (const d of [-1, 1]) { const p = r.add(d > 0 ? "postL" : "postR", r.body, [.4 * d, 0, 0]), s = new T.Shape(); s.moveTo(-.1, 0); s.lineTo(.1, 0); s.lineTo(.1, .86); s.lineTo(0, .98); s.lineTo(-.1, .86); K.put(p, K.thick(s, .17, .02, 1), WOOD); for (const [x, y, h] of [[-.04, .3, .16], [.045, .52, .12]]) K.put(p, box, 0xa8713a, { p: [x, y, .087], s: [.012, h, .006], line: false }); K.put(p, dot, 0x63c155, { p: [.09 * d, .02, .07], s: [.09, .1, .05], line: false }); K.put(p, dot, 0x4aa845, { p: [-.06 * d, .015, .09], s: [.06, .07, .04], line: false }); }
@@ -23,7 +23,7 @@
   });
 
   m3d.define("gallina", {
-    kind: "pet", name: "Gallina con prisa", today: HOY + "gallina.svg", only: ["wave", "jump", "celebrate", "sleep", "hit", "turn"],
+    kind: "pet", name: "Gallina con prisa", today: "../3d/models/juego/hoy/gallina.svg", only: ["wave", "jump", "celebrate", "sleep", "hit", "turn"],
     build(K) {
       const r = K.rig(), t = r.add("torso", r.body, [0, .47, 0]), W = [0xffffff, 0xffffff, 0xdfe5f0], RED = 0xff4f4f, LEG = 0xf0ad17;
       /* The body, that ends in the raised tail. */
@@ -48,7 +48,7 @@
   });
 
   m3d.define("cerdo", {
-    kind: "pet", name: "Cerdo dormilón", today: HOY + "cerdo.svg", only: ["wave", "jump", "eat", "hit", "turn"],
+    kind: "pet", name: "Cerdo dormilón", today: "../3d/models/juego/hoy/cerdo.svg", only: ["wave", "jump", "eat", "hit", "turn"],
     build(K) {
       const r = K.rig(), PINK = [0xffc6d5, 0xffb3c7, 0xf094b0], DEEP = 0xff8fb1, t = r.add("torso", r.body, [0, .5, 0]);
       K.put(t, K.egg(.36, .53, .06), PINK[1], { r: [PI / 2, 0, 0], p: [0, 0, -.08], s: [1, 1, .92], skin: true });
@@ -72,8 +72,7 @@
   });
 
   /* The round bale; the small one is the same, for the three jumps in a row. It rolls and its eyes stay looking. */
-  const bale = (id, name, k) => ({
-    kind: "thing", name, today: HOY + id + ".svg",
+  const bale = k => ({
     build(K, o) {
       const r = K.rig(), R = .5 * k, w = .56 * k, j = r.add("roll", r.body, [0, R, 0]), HAY = 0xf2c14e, DARK = 0xc99a2e;
       K.put(j, K.lathe([[0, -w / 2], [R * .92, -w / 2], [R, -w / 2 + .04 * k], [R, w / 2 - .04 * k], [R * .92, w / 2], [0, w / 2]], 22), HAY, { r: [PI / 2, 0, 0] });
@@ -88,6 +87,6 @@
       bota: { dur: 1.1, label: "Botar", f(a, k) { const q = k * 2 % 1, n = k < .5 ? 1 : .55, h = up(q), c = q < .12 ? 1 - q / .12 : q > .88 ? (q - .88) / .12 : 0; a("body", "y", .42 * h * n); a("body", "sy", -.16 * c * n); a("body", "sx", .1 * c * n); a("roll", "rz", k * PI * 2); } }
     }
   });
-  m3d.define("paca", bale("paca", "Paca de paja", 1));
-  m3d.define("pacaMini", bale("pacaMini", "Paca pequeña", .77));
+  m3d.define("paca", { kind: "thing", name: "Paca de paja", today: "../3d/models/juego/hoy/paca.svg", ...bale(1) });
+  m3d.define("pacaMini", { kind: "thing", name: "Paca pequeña", today: "../3d/models/juego/hoy/pacaMini.svg", ...bale(.77) });
 })();
