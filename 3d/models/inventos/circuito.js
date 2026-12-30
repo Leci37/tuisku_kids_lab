@@ -83,7 +83,7 @@
     K.put(g, plate(2.2, 1, .7, .5, .1), 0xdfe3ea, { p: [0, 2.9, .6], line: false }); box(g, 0x101218, 0, -.1, .5, 1.3, 2.4, .4, { line: false });
     box(g, 0x101218, -4.6, 0, -.5, 2.2, 1.4, .4, { line: false }); box(g, 0x101218, 0, 0, -.5, 2.2, 1.4, .4, { line: false }); box(g, 0x101218, 4.6, 0, -.5, 2.2, 1.4, .4, { line: false });
     box(g, 0x14161d, 0, -4.35, 0, 4.1, .9, .9, { line: false }); SENSOR.forEach((_, i) => box(g, GOLD, -1.5 + i, -5.4, 0, .24, 1.7, .24, { line: false }));
-    if (words) print(g, 17.7, 8, [0, 0, .32], word => { word("HC-SR04", 0, 1.55, .95); SENSOR.forEach((n, i) => word(n, [-2.5, -.85, .85, 2.5][i], -2.75, .66)); }, { px: 1024 });
+    if (words) print(g, 17.7, 8, [0, 0, .32], word => { word("HC-SR04", 0, 1.55, .95); SENSOR.forEach((n, i) => word(n, [-3.15, -1.05, 1.05, 3.15][i], -2.75, .62)); }, { px: 1024 });
   }
   /* The microphone module, its three pins at the right, in the order of the diagram. */
   const MIC = ["OUT", "GND", "VCC"];
@@ -301,7 +301,7 @@
   /* One movement for each step: what comes later is taken away, and its pieces go in one after another. */
   function wiring(steps, done, last) {
     /* While it is being wired it comes closer: on a phone, the name of a pin would be too small otherwise. */
-    const near = steps.includes("mic") ? [1.55, .55, 1.1] : steps.includes("sonar") ? [1.75, -.05, 1.6] : [1.75, -.45, 1.35], zoom = (a, k) => { const e = ease(k * 5); for (const x of ["sx", "sy", "sz"]) a("root", x, (near[0] - 1) * e); a("root", "x", near[1] * e); a("root", "y", -near[2] * near[0] * .75 * e); };
+    const near = steps.includes("mic") ? [1.55, .55, 1.1] : steps.includes("sonar") ? [1.42, -.03, 1.35] : [1.75, -.45, 1.35], zoom = (a, k) => { const e = ease(k * 5); for (const x of ["sx", "sy", "sz"]) a("root", x, (near[0] - 1) * e); a("root", "x", near[1] * e); a("root", "y", -near[2] * near[0] * .75 * e); };
     const list = steps.flatMap(n => CIRCUIT[n]), moves = {}, gone = (a, n) => { for (const x of ["sx", "sy", "sz"]) a(n, x, -.999); };
     const put = (a, s, k) => { const n = s.parts.length, u = clamp(k * 9);
       s.parts.forEach((q, i) => { const e = clamp(k * (n + .35) - i), name = s.id + i, fall = ease(e * 1.5); if (e <= 0) return gone(a, name); a(name, "z", 9 * (1 - fall)); if (e < .18) for (const x of ["sx", "sy", "sz"]) a(name, x, e / .18 - .999); const b = up((e - .66) * 3); a(name, "sz", -.1 * b);
