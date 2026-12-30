@@ -37,8 +37,9 @@
       const f = K.face(r, t, z, { s: .92, y: .035, mouthY: -.17, lid, cheek: 0xff7d8e });
       /* Its eyes are two dark ovals, as in the icon of the app: the white stays for the other moods. */
       f.eyes.forEach(v => { v.open.children.filter(c => c.isMesh).forEach(c => v.open.remove(c)); v.pupil.scale.set(1.02, 1.18, 1.1); v.pupil.position.z = -.018; });
+      /* The shoulder rests on the glass: a little further in, it would be seen inside the bulb. */
       for (const [s, d] of [["L", 1], ["R", -1]]) {
-        const a = r.add("arm" + s, r.body, [.335 * d, y - .2, 0]); a.rotation.z = .42 * d; K.rod(a, LIMB, [0, 0, 0], [0, -.2, 0], .034); K.ball(a, LIMB, [0, -.245, .01], [.07, .078, .066]); K.ball(a, LIMB, [-.055 * d, -.225, .035], [.03, .042, .03]); r.anchors["hand" + s] = r.anchor("hand" + s, a, [0, -.28, 0]);
+        const a = r.add("arm" + s, r.body, [.386 * d, y - .2, 0]); a.rotation.z = .42 * d; K.rod(a, LIMB, [0, 0, 0], [0, -.2, 0], .034); K.ball(a, LIMB, [0, 0, 0], .038); K.ball(a, LIMB, [0, -.245, .01], [.07, .078, .066]); K.ball(a, LIMB, [-.055 * d, -.225, .035], [.03, .042, .03]); r.anchors["hand" + s] = r.anchor("hand" + s, a, [0, -.28, 0]);
         const l = r.add("leg" + s, r.root, [.105 * d, .3, 0]); K.rod(l, LIMB, [0, .02, 0], [0, -.23, 0], .038); K.ball(l, LIMB, [0, -.235, .05], [.082, .062, .125]);
       }
       /* What only shows in its movement: the rocket, the shield, the stars of a knock and the rays of the light. */

@@ -22,7 +22,8 @@ function pen() {
     beginPath() { d = ""; last = null; }, closePath() { d += "Z"; }, moveTo(x, y) { last = null; line(x, y); }, lineTo: line,
     quadraticCurveTo(x1, y1, x, y) { d += "Q" + P(x1, y1).join(" ") + " " + P(x, y).join(" "); last = [x, y]; },
     bezierCurveTo(x1, y1, x2, y2, x, y) { d += "C" + [P(x1, y1), P(x2, y2), P(x, y)].map(q => q.join(" ")).join(" "); last = [x, y]; },
-    arcTo(x1, y1, x, y) { line(...last); d += "Q" + P(x1, y1).join(" ") + " " + P(x, y).join(" "); last = [x, y]; },
+    /* A round corner: straight up to where the circle starts, and a quarter of it (the game only rounds square corners). */
+    arcTo(x1, y1, x2, y2, r) { const to = (x, y, k) => { const l = Math.hypot(x - x1, y - y1) || 1; return [x1 + (x - x1) / l * k, y1 + (y - y1) / l * k]; }, a = last, b = [x2, y2]; line(...to(...a, r)); c.bezierCurveTo(...to(...a, r * .4477), ...to(...b, r * .4477), ...to(...b, r)); },
     arc(x, y, r, a, b) { curve(q => [x + Math.cos(q) * r, y + Math.sin(q) * r], a, b); },
     ellipse(x, y, rx, ry, rot, a, b) { if (b < a) b += Math.PI * 2; curve(q => { const u = Math.cos(q) * rx, v = Math.sin(q) * ry; return [x + u * Math.cos(rot) - v * Math.sin(rot), y + u * Math.sin(rot) + v * Math.cos(rot)]; }, a, b); },
     clip() {}, setLineDash(v) { dash = v; }, fill(p) { const o = c.globalAlpha < 1 ? ` opacity="${n(c.globalAlpha)}"` : ""; out.push(p ? `<path d="${p.d}" transform="matrix(${M.map(n).join(" ")})" fill="${ink(c.fillStyle)}"/>` : `<path d="${d}" fill="${ink(c.fillStyle)}"${o}/>`); },
@@ -53,4 +54,6 @@ const world = new Function("ctx", "id", "metres", `var W = 800, H = 300, GY = 25
 for (const [id, name, m] of [["campo", "Día", 10], ["campo", "Tarde", 336], ["campo", "Noche", 480], ["granja", "Día", 420], ["granja", "Tarde", 56], ["granja", "Noche", 200], ["luna", "Noche", 10]]) save(`mundo-${id}-${name}`, [300, 0, 500, 300], c => { const f = c.fillRect; c.fillRect = (x, y, w, h) => f(x, Math.max(0, y), w, Math.min(300, y + h) - Math.max(0, y)); world(c, id, m); });
 /* The stickers are emoji on a card. */
 G.STICKERS.forEach(s => fs.writeFileSync(path.join(OUT, `peg-${s.id}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120"><rect x="6" y="6" width="108" height="108" rx="16" fill="#fff" stroke="#f97316" stroke-width="4"/><text x="60" y="80" font-size="56" text-anchor="middle">${s.emoji}</text></svg>\n`));
+/* The star of winning and the cup of the records are emoji too, without a card. */
+for (const [k, e] of [["estrella", "⭐"], ["copa", "🏆"]]) fs.writeFileSync(path.join(OUT, k + ".svg"), `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120"><text x="60" y="84" font-size="72" text-anchor="middle">${e}</text></svg>\n`);
 console.log(fs.readdirSync(OUT).filter(f => /svg$/.test(f)).join(" "));

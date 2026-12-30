@@ -88,7 +88,7 @@
 
   const starOf = (R, q) => { const s = []; for (let i = 0; i < 10; i++) { const a = i * PI / 5, l = i % 2 ? R * q : R; s.push([Math.sin(a) * l, Math.cos(a) * l]); } return shape(s); };
   m3d.define("estrella", {
-    kind: "thing", name: "Estrella del final",
+    kind: "thing", name: "Estrella del final", today: "../3d/models/juego/hoy/estrella.svg",
     build(K) { const r = K.rig(), s = r.add("star", r.body, [0, .5, 0]); K.put(s, K.thick(starOf(.47, .56), .22, .07, 1), [0xffec8a, 0xffd23d, 0xf2ab1c]); K.put(s, orb, 0xfffbe0, { p: [-.13, .2, .115], s: [.07, .03, .014], r: [0, 0, .9], line: false }); for (let i = 0; i < 6; i++) { const a = i * PI / 3 + .3, q = r.add("bit" + i, s, [0, 0, 0]); q.scale.setScalar(HID); K.put(q, K.thick(starOf(.1, .5), .05, .012, 1), i % 2 ? 0xff7eb6 : 0x4cb2ff); q.userData.a = a; } r.anchor("eyes", s, [0, .02, .115]).userData.size = .078; return r; },
     moves: {
       gana: { dur: 1.5, label: "Ganarla", f(a, k) { const q = Math.min(1, k / .4), e = 1 - Math.pow(1 - q, 3); all(a, "star", 1.6 * (1 - e) + (k > .4 ? .12 * up((k - .4) / .2) : 0)); a("star", "ry", -PI * 2 * (1 - e)); a("star", "y", .5 * (1 - e)); for (let i = 0; i < 6; i++) { const u = k > .4 ? up((k - .4) / .6) : 0, g = Math.max(0, (k - .4) / .6), n = i * PI / 3 + .3; show(a, "bit" + i, u); a("bit" + i, "x", Math.cos(n) * (.3 + .5 * g)); a("bit" + i, "y", Math.sin(n) * (.3 + .5 * g)); a("bit" + i, "rz", g * 4); } } },
@@ -97,7 +97,7 @@
   });
 
   m3d.define("copa", {
-    kind: "thing", name: "Copa de los récords",
+    kind: "thing", name: "Copa de los récords", today: "../3d/models/juego/hoy/copa.svg",
     build(K) {
       const r = K.rig(), c = r.add("cup", r.body, [0, 0, 0]), G = [0xffe27a, 0xffc83d, 0xe59a1a];
       K.put(c, K.lathe([[0, 0], [.27, 0], [.27, .1], [.2, .13], [0, .13]], 18), 0x6d4a2a); K.put(c, K.lathe([[0, .13], [.16, .13], [.13, .18], [.055, .24], [.05, .36], [.1, .42], [.24, .52], [.32, .7], [.345, .95], [.375, .965], [.365, 1], [.33, .99], [.3, .72], [.2, .56], [0, .5]], 22), G);
