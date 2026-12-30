@@ -53,7 +53,7 @@ const GND = "pin GND@6R";
 const define = {}; read("laboratorio/config.h").replace(/^#define (PIN_\w+)\s+(\w+)/gm, (_, k, v) => { define[k] = v; return ""; });
 console.log("config.h: " + Object.entries(define).map(e => e.join(" = ")).join(", "));
 
-const led = n => parts.find(q => q.name === n), hex = c => "#" + c.toString(16).padStart(6, "0"), cableAt = pin => Object.values(L.CIRCUIT).flat().flatMap(s => s.parts).find(q => q.cable !== undefined && node(q.a) === "pin " + pin);
+const led = n => parts.find(q => q.name === n), hex = c => "#" + c.toString(16).padStart(6, "0"), cableAt = pin => Object.values(L.CIRCUIT).flat().flatMap(s => s.parts).find(q => q.cable !== undefined && node(q.a) === "pin " + pin) || { cable: 0 };
 const lineAt = key => all.lines.filter(l => l.pins.some(p => p.key === key));
 console.log("\nCable by cable: the pin of config.h, the pin and the colour of esquema.js, and the way the current goes in 3D");
 for (const [name, macro, key, color] of [["red", "PIN_RED", "R7", "#ff4f4f"], ["yellow", "PIN_YELLOW", "R8", "#e0a800"], ["green", "PIN_GREEN", "R9", "#22d47b"]]) {
