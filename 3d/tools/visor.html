@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>{{TITLE}}</title>
+<meta name="claude:search" content="{{SEARCH}}">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap">
+<style>
+:root{--ink:{{INK}};--sol:{{PRI}};--si:#2b6339;--no:#8f1f2c}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);color-scheme:light;font:17px/1.5 Ubuntu,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,button,select{font-family:Ubuntu,"Segoe UI",sans-serif}.w{max-width:1160px;margin:auto;padding:0 max(16px,4vw)}
+#escena{position:relative;height:min(58vh,560px);min-height:360px;background:linear-gradient({{SKY}},#fff)}
+#lienzo{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}#lienzo:focus-visible{outline:4px solid var(--ink);outline-offset:-4px}
+h1{position:absolute;left:max(16px,4vw);top:16px;margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;pointer-events:none}
+#hoy{position:absolute;right:max(16px,4vw);bottom:14px;width:112px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px;text-align:center;font-size:14px;margin:0}#hoy img{width:88px;height:88px;object-fit:contain;display:block;margin:auto}
+.m{background:var(--ink);color:#fff;padding:12px 0 16px}.f{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:8px}.f b{flex:0 0 100%;font-weight:700;margin-top:4px}
+.m button,.m select{min-height:44px;border:0;border-radius:11px;padding:6px 15px;font-size:16px;font-weight:600;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}.m [aria-pressed=true]{background:#fff;color:var(--ink)}
+button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #1f6fd6;outline-offset:2px}
+h2{font-size:clamp(25px,3vw,34px);line-height:1.1;margin:34px 0 6px}p{margin:0;max-width:66ch}
+#todos{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin:20px 0 30px}
+.c{border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#fff}.c>button{display:block;width:100%;border:0;background:#f4f8fb;padding:0;cursor:pointer;font-size:18px;font-weight:600;color:var(--ink)}.c img{display:block;width:100%;aspect-ratio:1;object-fit:contain}.c span{display:block;padding:6px 8px 8px;background:#fff}
+.v{display:grid;grid-template-columns:1fr 1fr;border-top:3px solid var(--ink)}.v button{min-height:46px;border:0;background:#fff;font-size:16px;font-weight:600;color:var(--ink);cursor:pointer}.v button+button{border-left:3px solid var(--ink)}.v [data-v=vale][aria-pressed=true]{background:var(--si);color:#fff}.v [data-v=cambiar][aria-pressed=true]{background:var(--no);color:#fff}
+.fin{background:#f4f8fb;padding:4px 0 40px}textarea{width:100%;min-height:100px;border:2px solid var(--ink);border-radius:14px;padding:12px;font:17px/1.45 inherit;font-family:inherit;color:var(--ink);background:#fff;margin-top:8px;display:block}#estado{min-height:1.5em;margin-top:8px;font-weight:700}
+@media(max-width:520px){#todos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#hoy{width:92px}#hoy img{width:70px;height:70px}.v button{font-size:15px}}
+</style></head><body>
+<div id="escena"><canvas id="lienzo" tabindex="0" role="img" aria-label="Modelo en 3D. Arrastra o usa las flechas para girarlo."></canvas><h1>{{TITLE}}</h1><figure id="hoy"><img alt="Dibujo de hoy"><figcaption>Hoy</figcaption></figure></div>
+<div class="m"><div class="w"><div class="f" id="movs" role="group" aria-label="Movimientos"></div><div class="f" id="caras" role="group" aria-label="Caras"></div><div class="f"><select id="etapa" aria-label="Etapa"></select><button type="button" id="arco" aria-pressed="false">Arcoíris</button><button type="button" id="ojos" aria-pressed="true">Con ojos</button><button type="button" id="linea" aria-pressed="true">Con línea</button></div></div></div>
+<div class="w"><h2>Todos los de este grupo</h2><p>Toca uno para verlo arriba. Marca <b>Vale</b> o <b>Cambiar</b>, y escribe abajo qué cambiarías.</p><div id="todos"></div></div>
+<div class="fin"><div class="w"><h2><label for="nota">¿Qué cambiarías?</label></h2><textarea id="nota" maxlength="3000" placeholder="Escribe o dicta aquí"></textarea><p id="estado" role="status"></p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>const PAGINA={{DATA}};window.M3D_INK=parseInt('{{INK}}'.slice(1),16);</script>
+{{CODE}}
+</body></html>

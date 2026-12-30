@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" font-family="Ubuntu, Segoe UI, sans-serif" font-weight="700" color="#23214a"><rect width="240" height="150" fill="#241c55" />
+<circle cx="196" cy="32" r="16" fill="#fff6c9" />
+<circle cx="186" cy="28" r="14" fill="#241c55" />
+<path d="M30 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM70 110l2 4 4 2-4 2-2 4-2-4-4-2 4-2zM210 100l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#ffd84d" />
+<path d="M120 22c-26 0-42 20-42 46v58l12-10 10 10 10-10 10 10 10-10 10 10 12-10V68c0-26-16-46-42-46z" fill="#f4f0ff" />
+<ellipse cx="106" cy="66" rx="7" ry="10" fill="#23214a" />
+<ellipse cx="134" cy="66" rx="7" ry="10" fill="#23214a" />
+<ellipse cx="120" cy="90" rx="8" ry="10" fill="#23214a" />
+<ellipse cx="96" cy="82" rx="6" ry="4" fill="#ff9bd2" opacity=".8" />
+<ellipse cx="144" cy="82" rx="6" ry="4" fill="#ff9bd2" opacity=".8" /></svg>

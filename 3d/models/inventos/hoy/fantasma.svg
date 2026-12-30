@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -4 160 170" font-family="Ubuntu, Segoe UI, sans-serif" font-weight="700" color="#23214a"><rect x="-10" y="-4" width="160" height="170" rx="18" fill="#241c55"/><path d="M70 8C38 8 18 32 18 64v80l14-12 13 12 12-12 13 12 13-12 12 12 13-12 14 12V64C122 32 102 8 70 8z" fill="#f4f0ff" />
+<ellipse cx="52" cy="62" rx="9" ry="13" fill="#23214a" />
+<ellipse cx="88" cy="62" rx="9" ry="13" fill="#23214a" />
+<circle cx="55" cy="57" r="3" fill="#fff" />
+<circle cx="91" cy="57" r="3" fill="#fff" />
+<ellipse cx="70" cy="96" rx="10" ry="13" fill="#23214a" />
+<ellipse cx="38" cy="82" rx="8" ry="5" fill="#ff9bd2" opacity=".8" />
+<ellipse cx="102" cy="82" rx="8" ry="5" fill="#ff9bd2" opacity=".8" /></svg>

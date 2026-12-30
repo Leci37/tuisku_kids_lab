@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" font-family="Ubuntu, Segoe UI, sans-serif" font-weight="700" color="#23214a"><rect width="240" height="150" fill="#e9ddff" />
+<rect x="50" y="22" width="34" height="62" rx="17" fill="#6a3bd8" />
+<path d="M40 62a27 27 0 0 0 54 0" stroke="#23214a" stroke-width="6" fill="none" stroke-linecap="round" />
+<path d="M67 90v22M50 114h34" stroke="#23214a" stroke-width="6" stroke-linecap="round" />
+<path d="M104 46q8 12 0 24M116 38q14 20 0 40" stroke="#8b5cf6" stroke-width="6" fill="none" stroke-linecap="round" />
+<rect x="140" y="98" width="14" height="22" rx="4" fill="#22d47b" />
+<rect x="160" y="84" width="14" height="36" rx="4" fill="#22d47b" />
+<rect x="180" y="66" width="14" height="54" rx="4" fill="#ffc83d" />
+<rect x="200" y="44" width="14" height="76" rx="4" fill="#ff4f4f" /></svg>
