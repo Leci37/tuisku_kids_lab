@@ -301,7 +301,7 @@
   /* One movement for each step: what comes later is taken away, and its pieces go in one after another. */
   function wiring(steps, done, last) {
     /* While it is being wired it comes closer: on a phone, the name of a pin would be too small otherwise. */
-    const near = steps.includes("mic") ? [1.55, .55, 1.1] : steps.includes("sonar") ? [1.42, -.03, 1.35] : [1.75, -.45, 1.35], zoom = (a, k) => { const e = ease(k * 5); for (const x of ["sx", "sy", "sz"]) a("root", x, (near[0] - 1) * e); a("root", "x", near[1] * e); a("root", "y", -near[2] * near[0] * .75 * e); };
+    const near = steps.includes("mic") ? [1.42, .42, 1.45] : steps.includes("sonar") ? [1.3, -.03, 1.4] : [1.48, -.34, 1.5], zoom = (a, k) => { const e = ease(k * 5); for (const x of ["sx", "sy", "sz"]) a("root", x, (near[0] - 1) * e); a("root", "x", near[1] * e); a("root", "y", -near[2] * near[0] * .75 * e); };
     const list = steps.flatMap(n => CIRCUIT[n]), moves = {}, gone = (a, n) => { for (const x of ["sx", "sy", "sz"]) a(n, x, -.999); };
     const put = (a, s, k) => { const n = s.parts.length, u = clamp(k * 9);
       s.parts.forEach((q, i) => { const e = clamp(k * (n + .35) - i), name = s.id + i, fall = ease(e * 1.5); if (e <= 0) return gone(a, name); a(name, "z", 9 * (1 - fall)); if (e < .18) for (const x of ["sx", "sy", "sz"]) a(name, x, e / .18 - .999); const b = up((e - .66) * 3); a(name, "sz", -.1 * b);
