@@ -153,7 +153,7 @@ def main(argv):
     if argv == ["--servir"]:
         return serve()
     sign = QUEUE / "abierto"
-    for _ in range(80):
+    for _ in range(3):
         if sign.exists():
             break
         time.sleep(1)

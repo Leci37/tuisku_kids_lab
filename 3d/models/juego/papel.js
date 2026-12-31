@@ -2,103 +2,90 @@
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b));
-  const brows = (K, g, [x, y, z], s) => { for (const d of [-1, 1]) K.rod(g, K.INK, [x + d * s * .45, y + s * 1.02, z + s * .55], [x + d * s * 2.2, y + s * 1.85, z + s * .3], s * .24, { line: false }); };
-  const flat = (K, w, h, d, r, b = .014) => K.thick(K.round(w, h, r), d, b, 2), box = new T.BoxGeometry(1, 1, 1), dot = new T.SphereGeometry(1, 7, 5), loop = new T.TorusGeometry(.05, .013, 4, 10);
-  /* Letters and signs as solid strokes: they do not need a font and are the same in every browser. ``w`` x ``h`` is one
-     letter; a stroke is a list of points of a 4 x 6 grid. */
-  const ABC = { D: [[0, 0, 0, 6, 2.4, 6, 4, 4.6, 4, 1.4, 2.4, 0, 0, 0]], E: [[4, 0, 0, 0, 0, 6, 4, 6], [0, 3, 3, 3]], B: [[0, 0, 0, 6, 3, 6, 3.8, 4.6, 3, 3.1, 0, 3.1], [3, 3.1, 4, 1.6, 3, 0, 0, 0]], R: [[0, 0, 0, 6, 3, 6, 4, 4.6, 3, 3, 0, 3], [2, 3, 4, 0]], S: [[4, 5.2, 3, 6, 1, 6, 0, 4.7, 1, 3.3, 3, 2.7, 4, 1.4, 3, 0, 1, 0, 0, .8]], 2: [[0, 4.8, 1, 6, 3, 6, 4, 4.7, 0, 0, 4, 0]], "+": [[2, 1.2, 2, 4.8], [.2, 3, 3.8, 3]], "?": [[.2, 4.8, 1, 6, 3, 6, 3.9, 4.6, 2, 3, 2, 2]], "÷": [[.2, 3, 3.8, 3]], "√": [[0, 2.4, 1, 2.8, 1.8, .2, 3, 5.8, 4.4, 5.8]], "π": [[0, 4.4, 4, 4.4], [1.1, 4.4, 1.1, .2], [2.9, 4.4, 2.9, .6, 3.6, .2]], 0: [[1, 0, 0, 1.4, 0, 4.6, 1, 6, 3, 6, 4, 4.6, 4, 1.4, 3, 0, 1, 0]] };
-  function word(g, K, str, x, y, z, w, h, r, color) {
-    const step = w * 1.42, x0 = x - step * (str.length - 1) / 2 - w / 2;
-    [...str].forEach((c, i) => { if (c === "?") K.put(g, dot, color, { p: [x0 + i * step + w / 2, y - h / 2 + h * .06, z], s: r * 1.25, line: false }); if (c === "÷") for (const q of [1.4, 4.6]) K.put(g, dot, color, { p: [x0 + i * step + w / 2, y - h / 2 + q * h / 6, z], s: r * 1.2, line: false });
-      (ABC[c] || []).forEach(p => { for (let j = 2; j < p.length; j += 2) { const a = [x0 + i * step + p[j - 2] * w / 4, y - h / 2 + p[j - 1] * h / 6], b = [x0 + i * step + p[j] * w / 4, y - h / 2 + p[j + 1] * h / 6], l = Math.hypot(b[0] - a[0], b[1] - a[1]); K.put(g, box, color, { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z], r: [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])], s: [l + r, r * 1.6, r * 1.2], line: false }); } }); });
-  }
+  const W = window.m3d.shared.taller, C = window.m3d.shared.cosas, G = window.m3d.shared.gestos.de, T = W.T, PI = Math.PI, INK = "#2b2857", BLUE = "#3563c9", RED = "#e8303c", still = r => { r.anchor("eyes", r.body, [0, .4, .3]); return r; };
 
-  /* A closed book lying down: covers, spine and the pages between them. */
-  function lying(K, g, w, h, d, color) {
-    K.put(g, flat(K, w, h, d, .035, .016), color, { p: [0, h / 2, 0] });
-    K.put(g, box, 0xfff6e0, { p: [w * .5 - .02, h / 2, 0], s: [.06, h * .6, d * .9], line: false }); K.put(g, box, 0xfff6e0, { p: [.03, h / 2, -d / 2 + .02], s: [w * .88, h * .6, .06], line: false });
-  }
-  m3d.define("deberes", {
+  /* A page with sums, as a child writes them, and the marks of the teacher. */
+  const sums = (x, w, h, rows, o = {}) => {
+    C.sheet(x, w, h, { grid: o.grid || .05 }); C.line(x, [[w * .11, 0], [w * .11, h]], w * .005, "#ff9aa5"); const n = rows.length, q = h / (n + (o.head ? 1.6 : .8)); if (o.head) C.write(x, o.head, w * .55, q * .85, q * .62, INK, { w: 1 });
+    rows.forEach((t, i) => { const y = q * (i + (o.head ? 2.05 : .9)); C.write(x, t[0], w * .46, y, q * .5, t[2] || BLUE, { w: .75 }); if (t[1] === 1) C.line(x, [[w * .84, y], [w * .87, y + q * .18], [w * .94, y - q * .26]], w * .011, "#2fa84f"); if (t[1] === 0) { C.line(x, [[w * .85, y - q * .2], [w * .93, y + q * .2]], w * .011, RED); C.line(x, [[w * .93, y - q * .2], [w * .85, y + q * .2]], w * .011, RED); } });
+  };
+
+  W.define("deberes", {
     kind: "thing", name: "Deberes", today: "../3d/models/juego/hoy/deberes.svg",
-    build(K, o) {
-      const r = K.rig(), a = r.add("low", r.body, [0, 0, 0]), b = r.add("mid", a, [.02, .272, 0]), c = r.add("high", b, [-.03, .272, 0]);
-      lying(K, a, 1.03, .26, .7, 0x4c97ff); lying(K, b, .92, .26, .64, 0xffc83d); lying(K, c, .97, .26, .68, 0xff5a5a); b.rotation.y = .1; c.rotation.y = -.08;
-      /* The rings of the binding, on the left as in the drawing. */
-      for (const [g, w, d] of [[a, 1.03, .7], [b, .92, .64], [c, .97, .68]]) for (const q of [-.3, 0, .3]) { K.put(g, loop, 0xffffff, { p: [-w / 2 + .01, .13, q * d], r: [0, 0, 0], line: false }); }
-      K.put(c, flat(K, .62, .15, .02, .04, .006), 0xffffff, { p: [.06, .13, .35], line: false }); word(c, K, "DEBERES", .06, .13, .366, .052, .085, .012, K.INK);
-      /* A sheet that sticks out and the pencil on top. */
-      K.put(c, box, 0xffffff, { p: [.1, .285, .04], r: [0, .35, 0], s: [.5, .014, .46] });
-      const p = r.add("pencil", c, [0, .32, .03]); p.rotation.y = -.45; const six = new T.CylinderGeometry(1, 1, 1, 6), tip = new T.ConeGeometry(1, 1, 6); K.put(p, six, 0xff9f1c, { r: [0, 0, PI / 2], s: [.036, .5, .036] }); K.put(p, tip, 0xffe3b8, { p: [-.3, 0, 0], r: [0, 0, PI / 2], s: [.036, .1, .036] }); K.put(p, tip, K.INK, { p: [-.335, 0, 0], r: [0, 0, PI / 2], s: [.014, .034, .014], line: false }); K.put(p, six, 0xff7eb6, { p: [.28, 0, 0], r: [0, 0, PI / 2], s: [.037, .07, .037] });
-      r.anchor("eyes", a, [.02, .125, .352]).userData.size = .066; if (o.eyes) brows(K, a, [.02, .115, .352], .058); return r;
-    },
-    moves: {
-      baila: { dur: 1.5, label: "Tambalearse", f(a, k, t) { const u = up(k), s = Math.sin(t * 9); a("mid", "x", .09 * u * s); a("mid", "rz", .07 * u * s); a("high", "x", .1 * u * Math.sin(t * 9 + .8)); a("high", "rz", -.1 * u * s); a("pencil", "ry", u * 1.4 * s); a("pencil", "y", .05 * u * Math.abs(s)); } },
-      crece: { dur: 1.4, label: "¡Hoy no!", f(a, k) { const h = up((k - .12) / .6); a("mid", "y", .13 * h); a("high", "y", .2 * h); a("pencil", "y", .22 * h); a("pencil", "ry", 6.283 * Math.min(1, k * 1.3)); a("high", "ry", .7 * h); a("mid", "ry", -.5 * h); a("low", "sy", -.12 * up(k / .15)); } }
-    }
+    build(W) {
+      const r = W.rig(), a = r.add("low", r.body, [0, 0, 0]), b = r.add("mid", a, [.02, .272, 0]), c = r.add("high", b, [-.03, .272, 0]), label = (g, w, h, bw, bh, draw) => W.print(g, bw, bh, draw, { p: [0, h / 2, 0], ny: 12, px: 640, mat: "card", bend: p => [p[0], p[1], C.spineAt(p[1] + h / 2, .003)] });
+      /* The atlas, in blue cloth with golden bands. */
+      C.book(a, 1.03, .268, .7, 0x2f7df0, { mat: "cloth", head: 0xff7a59 }); label(a, 1.03, .268, .5, .15, (x, w, h) => { x.fillStyle = "#1c4fae"; x.fillRect(0, 0, w, h); C.line(x, [[h * .08, h * .1], [w - h * .08, h * .1], [w - h * .08, h * .9], [h * .08, h * .9], [h * .08, h * .1]], h * .03, "#ffd873"); C.write(x, "ATLAS", w * .5, h * .5, h * .46, "#ffe08a", { w: 1.05 }); });
+      for (const s of [-1, 1]) for (const y of [.013, .255]) W.put(a, W.cut(W.shape([[0, 0, .004], [.1, 0, .012], [0, .1, .012]]), .034, .004), "brass", 0xffd873, { p: [.519 * s, y, -.366], r: [-PI / 2, 0, s > 0 ? PI : -PI / 2], s: [1, 1, 1] });
+      /* The exercise book: card covers, two hundred leaves, a wire that goes through all of them and its elastic. */
+      const Y = 0xffbe1f; for (const y of [.012, .248]) W.put(b, W.rbox(.92, .018, .64, .007), "card", Y, { p: [0, y, 0] }); const st = new T.Group(); st.position.y = .022; b.add(st); C.stack(st, .885, .216, .605, 30, { seed: 7 });
+      const wire = []; for (let i = 0; i <= 15 * 14; i++) { const q = i / 14 * PI * 2; wire.push([-.445 - Math.cos(q) * .055, .13 + Math.sin(q) * .142, -.29 + i / 210 * .58]); } W.put(b, W.tube(wire, .0085, { rad: 8, seg: 15 * 22 }), "chrome", 0xe8ecf4); W.put(b, W.tube([[.3, .003, .31], [.3, .13, .327], [.3, .257, .31], [.3, .262, 0], [.3, .257, -.31], [.3, .13, -.327], [.3, .003, -.31], [.3, -.002, 0]], .012, { closed: true, flat: .35, rad: 10, seg: 90 }), "cloth", 0xe5304a);
+      [[-.18, 0xff6f91, .05], [-.06, 0x46c98a, .075], [.08, 0x4aa8ff, .06], [.17, 0xb07bff, .042]].forEach(([x, q, l], i) => W.put(b, W.warp(W.rbox(.07, .003, .14, .001), p => [p[0], p[1] - (p[2] > 0 ? .012 : 0), p[2]]), "paper", q, { p: [x, .1 + i * .035, .27 + l] }));
+      /* The one that gives it its name. */
+      C.book(c, .97, .262, .68, 0xf0403f, { head: 0xffd84d }); label(c, .97, .262, .68, .17, (x, w, h) => { x.fillStyle = "#fffaf0"; x.fillRect(0, 0, w, h); C.line(x, [[h * .1, h * .12], [w - h * .1, h * .12], [w - h * .1, h * .88], [h * .1, h * .88], [h * .1, h * .12]], h * .028, "#f0403f"); C.write(x, "DEBERES", w * .5, h * .5, h * .5, INK, { w: 1.2 }); });
+      /* What sticks out: a sheet full of corrections, a ruler, the pencil and the one thrown away. */
+      const sh = new T.Group(); sh.position.set(.08, .266, .06); sh.rotation.y = .3; c.add(sh); const curl = p => { const q = W.smooth(.05, .42, p[0] * .75 - p[1] * .62); return [p[0] - q * .05, p[1] + q * .04, .004 + q * q * .13 + .006 * Math.sin(p[0] * 9)]; }; W.print(sh, .52, .5, (x, w, h) => sums(x, w, h, [["7+5=12", 1], ["3×4=12", 1], ["9-4=6", 0], ["8÷2=4", 1]]), { r: [-PI / 2, 0, 0], nx: 24, ny: 24, bend: curl, px: 640 });
+      const p = r.add("pencil", c, [0, .312, .03]); p.rotation.y = -.45; C.pencil(p, .74, .036, 0xff9417);
+      const ru = new T.Group(); ru.position.set(-.2, .272, -.2); ru.rotation.y = .16; c.add(ru); W.put(ru, W.rbox(.62, .014, .085, .005), "wood", 0xf2cf92, { grain: (x, y, z) => [z + 3, x, y] }); W.print(ru, .6, .07, (x, w, h) => { for (let i = 0; i <= 50; i++) { const q = w * (.02 + .96 * i / 50); C.line(x, [[q, h], [q, h * (i % 10 ? i % 5 ? .78 : .66 : .5)]], w * .0022, INK); if (i % 10 === 0 && i && i < 50) C.write(x, "" + i / 10, q, h * .28, h * .3, INK, { w: 1 }); } }, { p: [0, .0078, 0], r: [-PI / 2, 0, 0], clear: true, mat: "card" }); C.crumple(r.body, [.68, .075, .2], .085, 3); C.crumple(r.body, [-.66, .055, .28], .06, 6); return still(r);
+    }, moves: G.deberes
   });
 
-  m3d.define("mates", {
+  W.define("mates", {
     kind: "thing", name: "Libro de mates", today: "../3d/models/juego/hoy/mates.svg",
-    build(K, o) {
-      const r = K.rig(), b = r.add("book", r.body, [0, 0, 0]), H = 1.36; b.rotation.y = .12;
-      K.put(b, flat(K, .8, H - .1, .25, .03), 0xfff6e0, { p: [.07, H / 2, -.02], line: false });
-      for (let i = 0; i < 4; i++) K.put(b, box, 0xe0cfa8, { p: [.474, H / 2, -.1 + i * .052], s: [.008, H - .18, .008], line: false });
-      K.put(b, flat(K, .9, H, .07, .08), 0xc62828, { p: [0, H / 2, -.17] }); K.put(b, K.lathe([[0, 0], [.17, 0], [.17, H], [0, H]], 12), 0xb71c1c, { p: [-.41, 0, -.02], s: [.42, 1, 1.02] });
-      /* The front cover opens: it hangs from the spine. */
-      const c = r.add("cover", b, [-.43, 0, .13]); K.put(c, flat(K, .9, H, .08, .08), [0xf0524d, 0xe53935, 0xd32f2f], { p: [.44, H / 2, 0] });
-      word(c, K, "2+2", .5, 1.1, .045, .14, .2, .026, 0xffffff); word(c, K, "π÷√", .5, .85, .045, .115, .145, .02, 0xffffff);
-      K.put(c, K.tube([[.37, .22, .045], [.5, .29, .05], [.63, .22, .045]], .017, false, 8), K.INK, { line: false });
-      /* What is written inside, that shows when it opens. */
-      for (let i = 0; i < 5; i++) K.put(b, box, i ? 0xb9c3d6 : 0xff7a59, { p: [.06 - (i % 2) * .06, 1.08 - i * .19, .108], s: [i % 2 ? .4 : .52, .03, .008], line: false });
-      r.anchor("eyes", c, [.5, .5, .05]).userData.size = .098; if (o.eyes) brows(K, c, [.5, .5, .05], .098); return r;
-    },
-    moves: {
-      abre: { dur: 1.9, label: "Abrirse", f(a, k, t) { const u = soft(k, .2, .2), e = u * u * (3 - 2 * u); a("cover", "ry", -1.5 * e - .1 * u * Math.sin(t * 10)); a("book", "ry", .25 * e); } },
-      salto: { dur: 1.1, label: "Dar golpes", f(a, k) { const q = k * 2 % 1, h = up(q), n = 1 - k * .4; a("book", "y", .22 * h * n); a("book", "rz", (k < .5 ? .12 : -.12) * h); a("cover", "ry", -.22 * h * n); } }
-    }
+    build(W) {
+      const r = W.rig(), b = r.add("book", r.body, [0, 0, 0]), H = 1.36, R = 0xe22c31, DARK = 0xb01822, t = .042; b.rotation.y = .12; r.body.rotation.y = .16;
+      /* Back board, rounded spine and its gold; the sheets stand between them. */
+      W.put(b, W.rbox(.9, H, t, .017, 4), "card", R, { p: [.02, H / 2, -.17] }); const P = [], n = 14, X = f => -.425 - .085 * Math.sqrt(Math.max(0, 1 - Math.pow(f * 2 - 1, 2))); for (let i = 0; i <= n; i++) P.push([X(i / n), -.152 + .322 * (1 - i / n) - .02]); for (let i = n; i >= 0; i--) P.push([X(i / n) + .036, -.13 + .28 * (1 - i / n) - .02]); const sp = W.cut(W.shape(P.map(p => [p[0], -p[1]]).reverse()), H - .004, .005); sp.rotateX(-PI / 2); W.put(b, sp, "card", DARK, { p: [0, H / 2, 0] });
+      for (const y of [.12, .17, 1.19, 1.24]) W.put(b, W.tube([...Array(13)].map((_, i) => [X((i + .3) / 12.6) - .001, y, -.152 + .322 * (1 - (i + .3) / 12.6) - .02]), y === .12 || y === 1.24 ? .009 : .005, { rad: 8 }), "brass", 0xffd873);
+      const q = W.rng(4), L = []; for (let i = 0; i < 26; i++) L.push({ p: [.035 + q(-.003, .003), H / 2 + q(-.002, .002), -.14 + i * .0088], c: W.blend(0xfffaf0, 0xe4d8bd, q(0, .9)) }); W.many(b, W.rbox(.83, H - .075, .0076, .002, 1), "paper", null, L); for (const y of [.045, H - .045]) W.put(b, W.tube([[-.39, y, -.14], [-.4, y, -.02], [-.39, y, .09]], .012, { rad: 10 }), "cloth", 0xffd84d);
+      [[.98, 0xffc21f], [.84, 0x46c98a], [.7, 0x4aa8ff], [.56, 0xb07bff]].forEach(([y, c], i) => W.put(b, W.rbox(.09, .095, .008, .003), "card", c, { p: [.475, y, .05 - i * .045] })); W.put(b, W.warp(W.cut(W.shape([[-.026, 0], [.026, 0], [.026, -.3], [0, -.27], [-.026, -.3]]), .005, .001), p => [p[0] + .02 * Math.sin(p[1] * 9), p[1], p[2] + .012 * Math.sin(p[1] * 14)]), "cloth", 0x2f7df0, { p: [.24, H - .02, -.02], r: [.12, 0, .12], s: [1, -.36, 1] });
+      /* The page that shows when it opens. */
+      W.print(b, .8, H - .1, (x, w, h) => { sums(x, w, h * .62, [["12+30=42", 1], ["5×5=25", 1], ["81÷9=8", 0], ["√25=5", 1]], { head: "TEMA 7", grid: .04 }); x.fillStyle = "#fffdf6"; x.fillRect(0, h * .62, w, h); const o = [w * .2, h * .92]; C.line(x, [[o[0], h * .66], o, [w * .9, o[1]]], w * .008, INK); C.line(x, [...Array(40)].map((_, i) => [o[0] + w * .66 * i / 39, o[1] - h * .11 - h * .1 * Math.sin(i / 39 * 7)]), w * .012, RED); C.line(x, [...Array(30)].map((_, i) => [o[0] + w * .62 * i / 29, o[1] - h * .23 * Math.pow(i / 29, 2)]), w * .012, "#2fa84f"); }, { p: [.035, H / 2, .092], px: 700 });
+      /* The front cover hangs from the spine and opens. */
+      const c = r.add("cover", b, [-.43, 0, .13]), z = t / 2; W.put(c, W.rbox(.9, H, t, .017, 4), "card", R, { p: [.45, H / 2, 0] }); W.put(c, W.tube([[.07, .02, z], [.07, H - .02, z]], .0045, { rad: 8, straight: true }), "rubber", 0x8a0f18, { shadow: false });
+      const frame = (m, th, mat, col) => { const x0 = .07 + m, x1 = .9 - m, y0 = m, y1 = H - m, k = .06; W.put(c, W.tube([[x0 + k, y0], [x1 - k, y0], [x1 - k * .3, y0 + k * .3], [x1, y0 + k], [x1, y1 - k], [x1 - k * .3, y1 - k * .3], [x1 - k, y1], [x0 + k, y1], [x0 + k * .3, y1 - k * .3], [x0, y1 - k], [x0, y0 + k], [x0 + k * .3, y0 + k * .3]].map(p => [p[0], p[1], z]), th, { closed: true, rad: 8, seg: 220 }), mat, col); }; frame(.055, .007, "brass", 0xffd873); frame(.075, .003, "brass", 0xffd873);
+      for (const y of [0, 1]) W.put(c, W.cut(W.shape([[0, 0, .02], [-.13, 0, .03], [0, .13, .03]]), t + .014, .005), "brass", 0xffd873, { p: [.905, y ? H + .005 : -.005, 0], s: [1, y ? -1 : 1, 1] });
+      C.relief(c, "2+2", .49, 1.1, z + .006, .2, .0215, "enamel", 0xffffff); C.relief(c, "π÷√", .48, .83, z + .005, .135, .0145, "enamel", 0xffe08a);
+      /* Set square and compass in relief, where today there is a frown. */
+      W.put(c, W.cut(W.shape("M0 0 L46 0 L0 -46 Z M9 -8 L25 -8 L9 -24 Z", .0092), .024, .006), "gem", 0x35c6ff, { p: [.27, .17, z + .013], r: [0, 0, .12] }); for (let i = 0; i < 8; i++) W.put(c, W.rbox(.0045, i % 4 ? .016 : .028, .003, .001), "plastic", 0xffffff, { p: [.315 + i * .043, .19 + i * .005 + (i % 4 ? 0 : .006), z + .0265], r: [0, 0, .12], shadow: false });
+      const k = new T.Group(); k.position.set(.645, .615, z + .03); k.rotation.z = -.1; c.add(k); for (const d of [-1, 1]) { W.rod(k, "chrome", 0xe6eaf2, [.012 * d, 0, 0], [.09 * d, -.27, -.006], [.013, .007]); W.rod(k, d > 0 ? "chrome" : "enamel", d > 0 ? 0xc5cbd8 : 0xffb51f, [.09 * d, -.27, -.006], [.115 * d, -.36, -.008], [.009, .002]); } W.put(k, W.lathe([[0, -.02], [.03, -.02, .006], [.03, .02, .006], [0, .022]], { seg: 28 }), "brass", 0xffd873, { r: [PI / 2, 0, 0] }); W.put(k, W.lathe([[0, 0], [.012, 0], [.015, .05, .006], [0, .054]], { seg: 20 }), "chrome", 0xe6eaf2, { p: [0, .02, 0] });
+      W.print(c, .78, H - .12, (x, w, h) => { C.sheet(x, w, h, { bg: "#ffe9c9", grid: .1, gridC: "#ffd9a3" }); x.fillStyle = "#fffdf6"; x.fillRect(w * .14, h * .32, w * .72, h * .3); C.write(x, "ESTE LIBRO ES DE", w * .5, h * .39, h * .032, INK, { w: 1 }); C.write(x, "CHISPA", w * .5, h * .52, h * .075, RED, { w: 1.1 }); }, { p: [.47, H / 2, -z - .002], r: [0, PI, 0], px: 640 }); return still(r);
+    }, moves: G.mates
   });
 
-  /* The exam: a sheet with its lines and the red question mark; ``bend`` curls its corner. */
-  m3d.define("examen", {
+  /* What is written in the exam: the plane is folded from the same sheet. */
+  const exam = (x, w, h) => {
+    C.sheet(x, w, h, { bg: "#fffefa" }); C.write(x, "EXAMEN SORPRESA", w * .36, h * .1, h * .062, INK, { w: 1.15 }); C.line(x, [[w * .06, h * .18], [w * .66, h * .18]], h * .008, RED); C.write(x, "NOMBRE:", w * .15, h * .26, h * .036, INK, { w: .9 }); C.line(x, [[w * .26, h * .285], [w * .62, h * .285]], h * .005, "#9aa6c4");
+    [["1) 7 × 8 = ...", .38], ["2) ¿Y SI...?", .54], ["3) √81 = ...", .7]].forEach(([t, y], i) => { C.write(x, t.replace("¿", ""), w * .235, h * y, h * .045, INK, { w: .85 }); for (const q of [.06, .1]) C.line(x, [[w * .08, h * (y + q)], [w * (.6 - i * .04), h * (y + q)]], h * .007, "#b9c6e2"); });
+    /* The red question mark, ringed by hand. */
+    C.line(x, [...Array(50)].map((_, i) => { const q = i / 49 * PI * 2.15 - 1.2; return [w * .82 + Math.cos(q) * w * (.12 + i * .0002), h * .5 + Math.sin(q) * h * (.3 + i * .0005)]; }), h * .014, "#ff6a72"); C.write(x, "?", w * .82, h * .5, h * .4, RED, { w: 1.1 }); C.write(x, "0/5", w * .87, h * .9, h * .06, RED, { w: 1 });
+  };
+  C.exam = exam;
+  W.define("examen", {
     kind: "thing", name: "Examen sorpresa", today: "../3d/models/juego/hoy/examen.svg",
-    build(K, o) {
-      const r = K.rig(), s = r.add("sheet", r.body, [0, .42, 0]); s.rotation.z = -.15;
-      const g = new T.PlaneGeometry(1, .66, 12, 3), p = g.attributes.position, wave = x => .05 * Math.sin(x * 5.2); for (let i = 0; i < p.count; i++) p.setZ(i, wave(p.getX(i))); g.computeVertexNormals();
-      /* Two faces and the edge between them, so that it is paper from both sides. */
-      const back = g.clone(), ix = back.index.array; for (let i = 0; i < ix.length; i += 3) { const q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } back.computeVertexNormals();
-      K.put(s, g, 0xffffff, { p: [0, 0, .012] }); K.put(s, back, 0xf1f4fa, { p: [0, 0, -.012] }); for (const d of [-1, 1]) { K.put(s, K.tube([-.5, -.25, 0, .25, .5].map(x => [x, .33 * d, wave(x)]), .014, false, 8), 0xffffff); K.put(s, box, 0xffffff, { p: [.5 * d, 0, wave(.5 * d)], s: [.024, .66, .026] }); }
-      for (let i = 0; i < 3; i++) K.put(s, K.tube([-.38, -.2, 0, .14].map(x => [x, .18 - i * .145, wave(x) + .02]), .012, false, 6), 0xb9c3d6, { line: false });
-      word(s, K, "?", .33, .0, wave(.33) + .045, .17, .34, .04, 0xff4f4f);
-      r.anchor("eyes", s, [-.12, .04, wave(-.12) + .02]).userData.size = .085; if (o.eyes) brows(K, s, [-.12, .04, wave(-.12) + .02], .085); return r;
-    },
-    moves: {
-      cae: { dur: 1.7, label: "Caer del Nubarrón", f(a, k, t) { const h = 1 - Math.min(1, k / .75), e = h * (2 - h); a("sheet", "y", .75 * e); a("sheet", "x", .28 * Math.sin(k * 13) * h); a("sheet", "rz", .5 * Math.cos(k * 13) * h); a("sheet", "rx", .5 * h * Math.sin(t * 5)); if (k > .75) { const q = up((k - .75) / .25); a("body", "sy", -.16 * q); } } },
-      aletea: { dur: 1.2, label: "Aletear", f(a, k, t) { const u = up(k); a("sheet", "ry", .5 * u * Math.sin(t * 16)); a("sheet", "sx", -.12 * u * Math.abs(Math.sin(t * 16))); a("sheet", "y", .16 * u); } }
-    }
+    build(W) {
+      const r = W.rig(), s = r.add("sheet", r.body, [0, .44, 0]), w = 1.06, h = .72; s.rotation.z = -.15;
+      const wave = (x, y) => .045 * Math.sin(x * 5.2) + .02 * Math.sin(y * 6 + x * 3), curl = (x, y) => { const q = W.smooth(.28, .62, -x * .7 - y * .8); return [q * q * .16, q * .055]; }, bend = (k, o = 0) => p => { const [z, d] = curl(p[0] * (k < 0 ? -1 : 1), p[1]), x = p[0] * (k < 0 ? -1 : 1); return [(x + d) * (k < 0 ? -1 : 1), p[1] + d, (wave(x, p[1]) + z + o) * k]; };
+      W.print(s, w, h, exam, { nx: 44, ny: 30, bend: bend(1, .003), px: 820 }); W.print(s, w, h, (x, a, b) => C.sheet(x, a, b, { bg: "#f6f2e6", grid: .04, gridC: "#dfe4ee" }), { nx: 44, ny: 30, r: [0, PI, 0], bend: bend(-1, -.003) });
+      /* A second sheet behind, held by a clip. */
+      const g = new T.Group(); g.rotation.z = .07; g.position.set(.02, .015, -.028); s.add(g); W.print(g, w, h, (x, a, b) => C.sheet(x, a, b, { bg: "#fbf6e8", grid: .04 }), { nx: 30, ny: 20, bend: p => [p[0], p[1], wave(p[0], p[1])] }); C.clip(s, { p: [-.34, .34, wave(-.34, .34) + .012], r: [.1, -.12, .06] }, .062); return still(r);
+    }, moves: G.examen
   });
 
-  /* The paper plane. As in the game it flies to the left of the screen. */
-  m3d.define("avion", {
-    kind: "thing", name: "Examen volador", today: "../3d/models/juego/hoy/avion.svg",
-    build(K, o) {
-      const r = K.rig(), f = r.add("fly", r.body, [0, .46, 0]); f.rotation.set(.12, -1.02, 0);
-      /* Folded paper: thin wedges. The nose is at +z. */
-      const wedge = (a, b, c, th) => { const n = new T.Vector3().crossVectors(new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), new T.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2])).normalize().multiplyScalar(th / 2), P = [], q = (p, s) => [p[0] + n.x * s, p[1] + n.y * s, p[2] + n.z * s], A = q(a, 1), B = q(b, 1), C = q(c, 1), D = q(a, -1), E = q(b, -1), F = q(c, -1), tri = (...v) => v.forEach(x => P.push(...x)); tri(A, B, C); tri(D, F, E); for (const [u, v, w, x] of [[A, D, E, B], [B, E, F, C], [C, F, D, A]]) { tri(u, v, w); tri(u, w, x); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; };
-      const N = [0, .02, .62];
+  /* The paper plane, folded from the exam. As in the game, it flies to the left of the screen. */
+  W.define("avion", {
+    kind: "thing", floats: true, name: "Examen volador", today: "../3d/models/juego/hoy/avion.svg",
+    build(W) {
+      const r = W.rig(), f = r.add("fly", r.body, [0, .46, 0]); f.rotation.set(.2, -1.02, 0); const cv = document.createElement("canvas"); cv.width = 1400; cv.height = 960; exam(cv.getContext("2d"), 1400, 960); const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; tex.anisotropy = 8; const mat = W.material("paper", { map: tex });
+      /* A bent patch between four corners, with its place on the sheet: folded paper is flat, but never quite. */
+      const patch = (g, c, uv, camber = 0, n = 10) => { const P = [], U = [], I = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = i / n, v = j / n, m = l => l[0].map((_, k) => W.mix(W.mix(l[0][k], l[1][k], u), W.mix(l[3][k], l[2][k], u), v)), p = m(c), q = m(uv); P.push(p[0], p[1] + camber * Math.sin(PI * u) * v + .004 * Math.sin(v * 7 + u * 4), p[2]); U.push(q[0], q[1]); if (i && j) { const a = (j - 1) * (n + 1) + i - 1, b = a + n + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } } const e = W.geom(P, null, I); e.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); return W.put(g, e, mat, null); };
       for (const d of [-1, 1]) {
-        const w = r.add(d > 0 ? "wingL" : "wingR", f, [0, .1, 0]); const tri = d > 0 ? [N.map((v, i) => i === 1 ? v - .1 : v), [.46, .07, -.5], [.035, 0, -.36]] : [N.map((v, i) => i === 1 ? v - .1 : v), [-.035, 0, -.36], [-.46, .07, -.5]]; K.put(w, wedge(...tri, .026), 0xffffff);
-        /* The lines of the exam on the wing. */
-        for (let i = 0; i < 3; i++) K.put(w, box, 0xb9c3d6, { p: [d * (.13 + i * .055), .032 + i * .009, -.26 - i * .03], r: [0, d * -.36, d * .15], s: [.014, .012, .26 - i * .05], line: false });
-        K.put(f, d > 0 ? wedge(N, [.03, .1, -.36], [0, -.2, -.42], .024) : wedge(N, [0, -.2, -.42], [-.03, .1, -.36], .024), 0xe6ebf5);
+        const w = r.add(d > 0 ? "wingL" : "wingR", f, [0, .1, 0]), N = [0, -.08, .64], a = [.028 * d, 0, -.4], t = [.47 * d, .075, -.5], m = [.44 * d, .072, -.4]; patch(w, [N, a, t, m], d > 0 ? [[.42, .5], [.99, .1], [.99, .92], [.9, .95]] : [[.7, .5], [.02, .72], [.02, .1], [.1, .06]], .03); for (const e of [-.007, -.014]) patch(w, [N, [a[0], e, -.33], [.36 * d, .055 + e, -.36], [.34 * d, .052 + e, -.28]].map((p, i) => i ? p : [0, -.08 + e, .62]), [[.5, .2], [.6, .2], [.6, .3], [.5, .3]], .022);
+        /* The fold on top, that starts at the nose, and the small one at the tip of the wing. */
+        patch(w, [[0, -.074, .63], [a[0], .009, -.12], [.13 * d, .03, -.14], [.115 * d, .028, -.05]], [[.62, .15], [.66, .15], [.66, .25], [.62, .25]], .012); patch(w, [[.4 * d, .067, -.29], [.448 * d, .074, -.505], [.5 * d, .19, -.5], [.455 * d, .15, -.34]], [[.05, .02], [.3, .02], [.3, .12], [.05, .12]]);
+        patch(f, [[0, .02, .64], [.028 * d, .1, -.4], [.004 * d, -.2, -.46], [.002 * d, -.15, -.2]], [[.02, .45], [.45, .45], [.45, .05], [.3, .1]]);
       }
-      const q = new T.Group(); q.position.set(.2, .175, -.16); q.rotation.set(-PI / 2 + .02, 0, -.1); r.joints.wingL.add(q); q.position.y = .062; word(q, K, "?", 0, 0, 0, .1, .19, .028, 0xff4f4f);
-      const l = r.add("wind", f, [0, .08, -.62]); for (const [x, y, n] of [[-.3, .06, .16], [0, -.08, .22], [.3, .06, .16]]) K.rod(l, 0xffffff, [x, y, 0], [x, y, -n], .016, { line: false });
-      r.anchor("eyes", f, [.01, .15, .2]).userData.size = .085; r.anchors.eyes.rotation.set(-.2, .4, 0); return r;
-    },
-    moves: {
-      planea: { dur: 1.8, loop: true, label: "Planear", f(a, k) { const s = Math.sin(k * PI * 2), c = Math.cos(k * PI * 2); a("fly", "y", .1 * s); a("fly", "rx", -.16 * c); a("fly", "rz", .16 * s); a("wingL", "rz", .13 * c); a("wingR", "rz", -.13 * c); a("wind", "sz", .4 * c); } },
-      rizo: { dur: 1.5, label: "Hacer un rizo", f(a, k) { const e = k * k * (3 - 2 * k); a("fly", "rx", -e * PI * 2); a("fly", "y", .3 * (1 - Math.cos(e * PI * 2)) / 2); } }
-    }
+      const l = r.add("wind", f, [0, .08, -.62]); for (const [x, y, n] of [[-.34, .08, .3], [0, -.1, .4], [.34, .08, .3], [.14, .12, .2]]) W.put(l, W.tube([[x, y, 0], [x, y, -n]], t => .015 * Math.sin(PI * Math.min(1, t * .8 + .12)), { rad: 10, seg: 14 }), "cloud", 0xffffff); return still(r);
+    }, moves: G.avion
   });
 })();

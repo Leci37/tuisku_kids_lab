@@ -1,114 +1,110 @@
-/* What falls from the sky and what helps: the storm cloud, the bolt, the three powers and the heart of a life. And the
-   two prizes of the end: the star and the cup. */
+/* What falls from the sky and what helps: the storm cloud, the bolt, the three powers and the heart of a life. And the two
+   prizes of the end: the star and the cup. Of all of them only the storm cloud has a face: he is somebody. */
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const T = window.m3d.T, PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b)), HID = .001, all = (a, j, v) => { for (const x of ["sx", "sy", "sz"]) a(j, x, v); }, show = (a, j, u) => all(a, j, u / HID - 1 + HID);
-  const dot = new T.SphereGeometry(1, 7, 5), orb = new T.SphereGeometry(1, 14, 10), puffy = new T.SphereGeometry(1, 16, 11), box = new T.BoxGeometry(1, 1, 1), globe = new T.SphereGeometry(1, 20, 12);
-  const shape = (pts, s = 1) => { const q = new T.Shape(); pts.forEach((p, i) => { const v = p.map(x => x * s); if (!i) q.moveTo(v[0], v[1]); else if (v.length > 4) q.bezierCurveTo(...v); else if (v.length > 2) q.quadraticCurveTo(...v); else q.lineTo(v[0], v[1]); }); return q; };
-  /* The bolt of today's drawing, one unit tall. */
-  const BOLT = [[.09, .5], [-.32, -.09], [0, -.09], [-.14, -.5], [.32, .09], [0, .09]];
+  const W = window.m3d.shared.taller, C = window.m3d.shared.cosas, G = window.m3d.shared.gestos, T = W.T, PI = Math.PI, HID = G.HID;
 
-  m3d.define("nubarron", {
+  W.define("nubarron", {
     kind: "pet", name: "Nubarrón", today: "../3d/models/juego/hoy/nubarron.svg", only: ["wave", "celebrate", "sleep", "dizzy", "turn"],
-    build(K) {
-      const r = K.rig(), C = [0x8f9dba, 0x6b7a99, 0x55627f], t = r.add("torso", r.body, [0, .86, 0]);
-      [[-.5, -.05, 0, .33], [-.12, .16, 0, .42], [.33, .02, .02, .36], [.66, -.1, 0, .24], [-.12, -.03, .16, .36], [.24, -.12, .16, .27], [-.42, -.12, .16, .23], [.1, .05, -.2, .34]].forEach(([x, y, z, s]) => K.put(t, puffy, s > .3 ? C : 0x6b7a99, { p: [x, y, z], s: [s, s * .92, s * .92], skin: true }));
-      K.put(t, puffy, 0x55627f, { p: [.05, -.2, .02], s: [.66, .17, .32], skin: true });
-      for (const [x, y, z, s] of [[-.3, .42, .22, .05], [-.62, .16, .2, .04], [.42, .28, .24, .04]]) K.put(t, dot, 0xb5c0d6, { p: [x, y, z], s: [s * 1.5, s, s * .5], r: [-.6, 0, .4], line: false });
-      const z = (x, y) => .16 + .36 * .92 * Math.sqrt(Math.max(0, 1 - Math.pow((x) / .36, 2) - Math.pow((y) / .33, 2))), f = r.add("front", t, [-.12, -.03, 0]);
-      K.face(r, f, z, { s: 1, y: .05, mouthY: -.2, lid: 0x55627f, cheek: 0xc58aa8 });
-      const b = r.add("brows", f, [0, 0, 0]); for (const d of [-1, 1]) K.rod(b, K.INK, [.045 * d, .185, z(.045, .185) + .045], [.25 * d, .275, z(.2, .2) + .06], .022, { line: false });
-      /* Two wisps for arms. */
-      for (const [s, d] of [["L", 1], ["R", -1]]) { const a = r.add("arm" + s, r.body, [(d > 0 ? .78 : -.76), .74, .1]); a.rotation.z = .5 * d; K.put(a, orb, 0x6b7a99, { p: [0, -.06, 0], s: [.1, .12, .1], skin: true }); K.put(a, orb, 0x7d8cab, { p: [0, -.2, .02], s: [.115, .115, .11], skin: true }); r.anchors["hand" + s] = r.anchor("hand" + s, a, [0, -.3, 0]); }
-      const l = r.add("bolt", r.body, [.3, .33, .12]); l.scale.setScalar(HID); K.put(l, K.thick(shape(BOLT, .62), .1, .02, 1), 0xffd84d); const fl = r.add("flash", r.body, [.42, .42, .1]); fl.scale.setScalar(HID); K.put(fl, K.thick(shape(BOLT, .46), .08, .015, 1), 0xffd84d);
-      const e = r.add("exam", r.body, [-.1, .62, .1]); e.scale.setScalar(HID); K.put(e, box, 0xffffff, { s: [.42, .28, .025] }); for (let i = 0; i < 3; i++) K.put(e, box, 0xb9c3d6, { p: [-.06, .07 - i * .06, .016], s: [.22, .014, .006], line: false }); K.put(e, K.tube([[.1, .05, .02], [.13, .085, .02], [.17, .05, .02], [.135, 0, .02], [.135, -.03, .02]], .014, false, 8), 0xff4f4f, { line: false }); K.put(e, dot, 0xff4f4f, { p: [.135, -.075, .02], s: .018, line: false });
-      r.anchor("head", t, [-.12, .54, 0]); r.anchor("eyes", f, [0, .05, z(0, .05)]); r.anchor("neck", t, [0, -.25, .1]); r.anchor("chest", f, [0, -.3, .4]); r.anchor("back", t, [.1, .05, -.5]); return r;
+    build(W) {
+      const r = W.rig(), t = r.add("torso", r.body, [0, .86, 0]), q = W.rng(4), c = W.clay(), swirl = (x, y, z) => .02 * W.noise(x * 5, y * 5, z * 5) + .011 * W.noise(x * 11, y * 11 + 4, z * 11), big = [[-.5, -.05, 0, .31], [-.12, .17, 0, .42], [.33, .03, .02, .35], [.66, -.1, 0, .23], [-.12, -.03, .16, .35], [.24, -.12, .16, .26], [-.42, -.12, .16, .22], [.1, .05, -.2, .34], [-.38, .14, -.06, .24], [.54, .1, -.05, .21], [.12, .36, -.04, .23], [-.34, -.02, -.2, .26], [.44, -.05, -.18, .25]];
+      big.forEach(([x, y, z, s]) => c.ball([x, y, z], [s, s * .92, s * .92], { k: .045 })); for (const [x, y, z, s] of [[-.68, .0, .1, .14], [-.3, .38, .14, .14], [.0, .49, .12, .15], [.28, .3, .2, .14], [.5, .14, .2, .13], [.78, -.06, .1, .12], [-.56, .16, .1, .13], [-.12, .52, -.1, .16], [.38, .3, -.12, .15], [-.5, .1, -.18, .14], [.1, .32, -.36, .14], [.62, .1, .1, .11]]) c.ball([x, y, z], [s, s * .92, s * .92], { k: .03 }); c.cap([-.5, -.22, .04], [.62, -.24, .02], .13, .11, { k: .1 }).rough(swirl);
+      const tone = (p, n, a) => { const y = p[1] + .1 * n[1], k = W.smooth(-.32, .5, y), m = W.blend(0x39426b, 0x8f9fc6, k), l = W.lin(0xd5def2), u = W.smooth(.35, 1, n[1]) * .5 * W.smooth(-.1, .4, p[1]), v = W.lin(0x5a4a8c), w = .45 * W.smooth(-.12, -.34, p[1]); return m.map((x, i) => W.mix(W.mix(x, l[i], u), v[i], w)); }; W.put(t, c.mesh({ cell: .026, paint: tone, slack: .03 }), W.material("cloud", { sss: .4 }), null);
+      const f = r.add("front", t, [-.12, -.03, 0]), Z0 = c.relief(-.48, .24, -.36, .34, 36), Z = (x, y) => Z0(x - .12, y - .03), e = W.eyes(r, f, { at: [.125, .055, Z(.125, .055) - .05], dir: [.2, .05, 1], s: .092, flat: .6, tall: 1.16, iris: 0x3d5fd6, size: .72, lid: 0x5b689a, lidMat: "satin", line: 0x2b3158 }), m = W.mouth(r, f, Z, { y: -.165, w: .085 }); W.face(r, e, m); for (const d of [-1, 1]) W.stain(f, (u, v) => [.235 * d + u, -.085 + v, Z(.235 * d + u, -.085 + v) + .004], 0xff7fae, .055, .038, { a: .4 });
+      const b = r.add("brows", f, [0, .235, 0]); for (const d of [-1, 1]) W.put(b, W.clay().limb([[.05 * d, -.045, Z(.05, .19) + .012, .022], [.13 * d, .0, Z(.13, .235) + .012, .032], [.235 * d, .035, Z(.235, .27) + .008, .014]], { k: .012 }).rough((x, y, z) => .004 * W.noise(x * 24, y * 24, z * 24)).mesh({ cell: .009, c: 0x272c52 }), "cloud", null);
+      for (const [s, d] of [["L", 1], ["R", -1]]) { const a = r.add("arm" + s, r.body, [d > 0 ? .78 : -.76, .74, .1]); a.rotation.z = .5 * d; const k = W.clay().ball([0, -.03, 0], .09).ball([.012 * d, -.12, .01], .085, { k: .05 }).ball([0, -.215, .02], [.108, .1, .1], { k: .04 }).ball([.05 * d, -.265, .05], .055, { k: .025 }).ball([-.02 * d, -.285, .055], .058, { k: .025 }).ball([-.075 * d, -.215, .06], .045, { k: .025 }).rough(swirl); W.put(a, k.mesh({ cell: .017, slack: .03, paint: (p, n) => W.blend(0x566290, 0xa3b2d6, W.smooth(-.35, .05, p[1] + n[1] * .08)) }), W.material("cloud", { sss: .4 }), null); r.anchors["hand" + s] = r.anchor("hand" + s, a, [0, -.3, 0]); }
+      /* Drops that hang under it. */
+      const L = []; for (let i = 0; i < 15; i++) { const x = -.52 + i * .083 + q(-.03, .03), h = c.hit([x, -1, q(-.14, .22)], [0, 1, 0]); if (h) { const s = q(.016, .032); L.push({ p: [h.p[0], h.p[1] - s * 1.2, h.p[2]], s: [s, s * 1.5, s] }); } } W.many(t, W.lathe([[0, -1], [.62, -.72], [.92, -.2], [.72, .3], [.3, .78], [0, 1.15]], { curve: 24, seg: 20 }), "gem", 0x6fc3ff, L);
+      const l = r.add("bolt", r.body, [.3, .33, .12]); l.scale.setScalar(HID); C.bolt(l, .62, .12); const fl = r.add("flash", r.body, [.42, .4, .1]); fl.scale.setScalar(HID); C.bolt(fl, .46, .1); const x = r.add("exam", r.body, [-.1, .62, .1]); x.scale.setScalar(HID); W.print(x, .44, .3, C.exam, { nx: 12, ny: 8, px: 420, bend: p => [p[0], p[1], .03 * Math.sin(p[0] * 9)] });
+      r.anchor("head", t, [-.12, .54, 0]); r.anchor("eyes", f, [0, .05, .5]); r.anchor("neck", t, [0, -.25, .1]); r.anchor("chest", f, [0, -.3, .4]); r.anchor("back", t, [.1, .05, -.5]); return r;
     },
     /* It floats, and now and then it flashes, as today. */
-    idle(a, t) { a("root", "y", .05 * Math.sin(t * 1.9)); a("body", "sx", .015 * Math.sin(t * 2.6)); a("armL", "rz", .1 * Math.sin(t * 1.9)); a("armR", "rz", -.1 * Math.sin(t * 1.9)); const q = Math.sin(t * 1.6); if (q > .82) show(a, "flash", Math.min(1, (q - .82) * 14)); },
-    moves: {
-      examen: { dur: 1.9, label: "Soltar un examen", f(a, k, t) { const w = up(k / .3), q = Math.max(0, Math.min(1, (k - .16) / .7)); a("torso", "sy", -.12 * w); a("torso", "sx", .08 * w); a("brows", "y", -.03 * w); if (k > .16 && k < .97) { show(a, "exam", Math.min(1, q * 6) * Math.min(1, (.97 - k) * 12)); a("exam", "y", -.46 * q * q); a("exam", "x", .12 * Math.sin(q * 8)); a("exam", "rz", .6 * Math.sin(q * 8 + 1)); a("exam", "ry", .5 * Math.sin(t * 5)); } } },
-      relampago: { dur: 1.3, label: "Lanzar un rayo", f(a, k, t) { const w = up(k / .35), z = k > .3 ? soft((k - .3) / .7, .08, .4) : 0; a("torso", "sy", -.1 * w); a("root", "x", .025 * w * Math.sin(t * 50)); show(a, "bolt", z * 1.25); a("bolt", "y", -.02 * z); a("armL", "rz", 1.6 * z); a("armR", "rz", -1.6 * z); a("body", "y", .07 * z); } },
-      alegre: { dur: 1.9, label: "Hacer las paces", mood: "cuddle", f(a, k, t) { const u = soft(k, .15, .15); a("brows", "y", .07 * u); a("brows", "sy", -.75 * u); a("armL", "rz", 1.9 * u + .3 * u * Math.sin(t * 11)); a("armR", "rz", -1.9 * u + .3 * u * Math.sin(t * 11)); a("body", "rz", .07 * u * Math.sin(t * 5.5)); } }
+    idle(a, t) { a("root", "y", .05 * Math.sin(t * 1.9)); a("body", "sx", .015 * Math.sin(t * 2.6)); a("armL", "rz", .1 * Math.sin(t * 1.9)); a("armR", "rz", -.1 * Math.sin(t * 1.9)); const q = Math.sin(t * 1.6); if (q > .82) G.show(a, "flash", Math.min(1, (q - .82) * 14)); },
+    moves: G.de.nubarron
+  });
+
+  /* An arc of electricity: a broken line that is never the same twice, with its white heart. */
+  C.arc = (g, a, b, s, seed, c = 0x7fd8ff) => { const r = W.rng(seed), P = [], n = 7; for (let i = 0; i <= n; i++) { const t = i / n, w = Math.sin(PI * t) * s; P.push([W.mix(a[0], b[0], t) + r(-w, w), W.mix(a[1], b[1], t) + r(-w, w), W.mix(a[2], b[2], t) + r(-w, w)]); } W.put(g, W.tube(P, t => .0085 * (1 - Math.abs(t - .5) * 1.4), { straight: true, rad: 8 }), W.light(c, 1.7), null); };
+  W.define("rayo", {
+    kind: "thing", floats: true, name: "Rayo", today: "../3d/models/juego/hoy/rayo.svg",
+    build(W) {
+      const r = W.rig(), b = r.add("bolt", r.body, [0, .5, 0]); C.bolt(b, .98, .24); W.put(b, W.cut(C.boltShape(.66, .03), .262, .02, { seg: 4 }), W.material("candy", { glow: .55, glowC: 0xffc21f }), [0xfffbd0, 0xffe04a, 0xffbf1f]);
+      for (const d of [-1, 1]) W.put(b, W.tube([[-.03, .375, .118 * d], [-.1, .24, .124 * d], [-.205, .05, .122 * d]], t => .017 * Math.sin(PI * (.1 + .85 * t)), { rad: 10 }), W.light(0xfffbe6, 1.25), null); C.arc(b, [-.3, -.02, .08], [-.12, -.42, .1], .05, 3); C.arc(b, [.32, .04, .06], [.13, .42, .08], .05, 8);
+      const s = r.add("spark", b, [0, 0, 0]); s.scale.setScalar(HID); for (let i = 0; i < 10; i++) { const a = i * PI / 5 + .3, l = i % 2 ? .68 : .6; W.put(s, W.tube([[Math.cos(a) * .47, Math.sin(a) * .47, 0], [Math.cos(a) * l, Math.sin(a) * l, 0]], t => .024 * Math.sin(PI * (.12 + .8 * t)), { rad: 10 }), W.light(i % 2 ? 0xffb51f : 0xfff0a0, 1.5), null); if (i % 2) C.arc(s, [Math.cos(a + .3) * .4, Math.sin(a + .3) * .4, .05], [Math.cos(a + .3) * .62, Math.sin(a + .3) * .62, .05], .06, i); } r.anchor("eyes", r.body, [0, .5, .2]); return r;
+    }, moves: G.de.rayo
+  });
+
+  /* The three powers: a coin with its milled edge and its enamel, the figure in relief, and a glass bubble round it all. */
+  C.coin = (c, color, deep, o = {}) => {
+    const lay = g => { g.rotateX(PI / 2); return g; }, metal = o.metal || 0xffd873; W.put(c, lay(W.lathe([[.3, -.055], [.352, -.055, .01], [.366, -.094, .012], [.4, -.1, .014], [.432, -.072, .02], [.432, .072, .02], [.4, .1, .014], [.366, .094, .012], [.352, .055, .01], [.3, .055]], { seg: 90 })), "brass", metal); const L = []; for (let i = 0; i < 72; i++) { const a = i / 72 * PI * 2; L.push({ p: [Math.cos(a) * .432, Math.sin(a) * .432, 0], r: [0, 0, a] }); } W.many(c, W.rbox(.012, .02, .118, .005, 2), "brass", metal, L, { shadow: false });
+    for (const d of [-1, 1]) {
+      /* Enamel with rays cut under it: they are seen through the colour, as in a watch. */
+      const n = 24, P = [], I = [], K = [], m = 144, rows = 16, a0 = W.lin(color), a1 = W.lin(deep); for (let j = 0; j <= rows; j++) for (let i = 0; i <= m; i++) { const a = i / m * PI * 2, l = .356 * j / rows, w = .5 + .5 * Math.cos(a * n); P.push(Math.cos(a) * l * d, Math.sin(a) * l, d * (.052 + .012 * (1 - l * l / .127))); const k = W.clamp(.15 + .5 * l / .356 + .3 * (w - .5) * W.smooth(.05, .2, l), 0, 1); K.push(...a0.map((v, q) => W.mix(v, a1[q], k))); if (i && j) { const A = (j - 1) * (m + 1) + i - 1, B = A + m + 1; I.push(A, B, A + 1, A + 1, B, B + 1); } } W.put(c, W.geom(P, null, I, K), "enamel", null);
+      W.put(c, W.tube([...Array(80)].map((_, i) => [Math.cos(i / 80 * PI * 2) * .325, Math.sin(i / 80 * PI * 2) * .325, .058 * d]), .0055, { closed: true, rad: 8, seg: 160 }), "brass", metal); const B = []; for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * PI * 2; B.push({ p: [Math.cos(a) * .343, Math.sin(a) * .343, .06 * d], s: .0085 }); } W.many(c, W.sphere(12, 8), "brass", 0xffe9a8, B, { shadow: false });
     }
+  };
+  C.bubble = (r, y = .56, s = .55) => { const b = r.add("bubble", r.body, [0, y, 0]); W.ball(b, W.glassy(0xbfe8ff, { a: .1, edge: .3, back: true }), null, [0, 0, 0], s * .995); W.ball(b, W.glassy(0xe4f6ff, { a: .03, edge: .55, r: .015 }), null, [0, 0, 0], s); for (const [x, yy, k] of [[-.62, .5, .05], [.7, -.42, .036], [.52, .62, .03], [-.72, -.3, .026]]) { const z = Math.sqrt(Math.max(0, 1 - x * x - yy * yy)); W.put(b, C.starGeo(1, .3, .3), W.light(0xffffff, 1.25), null, { p: [x * s, yy * s, z * s + .01], s: [k, k, k], shadow: false }); } return b; };
+  const power = (color, deep, figure, moves) => ({ kind: "thing", floats: true, build(W) { const r = W.rig(), c = r.add("coin", r.body, [0, .56, 0]); C.coin(c, color, deep); figure(W, r, c); C.bubble(r); r.anchor("eyes", r.body, [0, .56, .3]); return r; }, moves });
+  /* A shield with its steel edge, two enamels, studs and the bolt of the game. */
+  C.shield = (g, k, d, o = {}) => { const S = s => W.shape([[0, .245, .03], [.1, .205, .05], [.2, .19, .035], [.2, .02, .12], [.13, -.15, .12], [0, -.255, .035], [-.13, -.15, .12], [-.2, .02, .12], [-.2, .19, .035], [-.1, .205, .05]].map(p => [p[0] * s, p[1] * s, p[2] * s])); W.put(g, W.cut(S(k), d, d * .24, { seg: 5 }), "chrome", o.edge || 0xeef2fa); for (const f of o.sides || [-1, 1]) { const z = f * d * .5, half = W.shape([[0, .2, .01], [.09, .165, .04], [.163, .152, .03], [.163, .01, .1], [.105, -.125, .1], [0, -.21, .01]].map(p => [p[0] * k, p[1] * k, p[2] * k])); for (const s of [1, -1]) W.put(g, W.cut(half, .02 * k, .008 * k), "enamel", s > 0 ? o.c1 || 0x57c1ff : o.c2 || 0x1f7fe8, { p: [0, 0, z], s: [s, 1, 1] }); W.put(g, W.cut(C.boltShape(.24 * k, .03), .026 * k, .009 * k), "brass", 0xffdc6a, { p: [0, -.012 * k, z + f * .014 * k], r: [0, f < 0 ? PI : 0, 0] }); C.screws(g, [[.0, .216], [.172, .172], [-.172, .172], [.183, .0], [-.183, 0], [.118, -.15], [-.118, -.15], [0, -.23]].map(([x, y]) => [[x * k, y * k, z - f * .004 * k], [0, 0, f]]), .0125 * k, { mat: "brass", c: 0xffdc6a }); } };
+  W.define("escudo", { name: "Escudo", today: "../3d/models/juego/hoy/escudo.svg", ...power(0x5cc6ff, 0x0f5fc4, (W, r, c) => { const g = r.add("fig", c, [0, 0, 0]); C.shield(g, 1.02, .24); }, G.de.escudo) });
+  /* The rocket: white hull with its rivets, round window, fins and bell; the flame is another joint. */
+  C.rocket = (g, k = 1) => { const q = new T.Group(); q.scale.setScalar(k); g.add(q); W.put(q, W.lathe([[0, -.165], [.062, -.165], [.07, -.155, .01], [.094, -.09, .06], [.1, 0, .08], [.092, .09, .08], [.066, .17, .08], [.03, .228, .05], [0, .25]], { seg: 56 }), "enamel", 0xffffff); W.put(q, W.lathe([[.0835, .118], [.0825, .131, .003], [.068, .17, .08], [.0315, .2295, .05], [.0, .254]], { seg: 56 }), "enamel", 0xf0303c); W.put(q, W.lathe([[.0975, -.085], [.1005, -.08], [.1005, -.062], [.0995, -.057]], { seg: 56 }), "enamel", 0xf0303c); W.put(q, W.lathe([[.03, -.162], [.048, -.17], [.07, -.205, .02], [.074, -.216, .003], [.066, -.216, .003], [.04, -.175], [0, -.17]], { seg: 44 }), "iron", 0x6d7285); W.ball(q, W.light(0xffffff, 1.4), null, [0, .262, 0], .009);
+    for (let i = 0; i < 3; i++) { const h = new T.Group(); h.rotation.y = i * PI * 2 / 3 + PI / 2; q.add(h); W.put(h, W.cut(W.shape([[0, .06, .02], [.075, -.035, .06], [.105, -.17, .03], [.06, -.175, .02], [.02, -.13, .03], [0, -.12, .01]]), .024, .009), "enamel", 0xf0303c, { p: [.08, -.05, 0] }); } const R = []; for (const y of [-.12, .1]) for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2, l = y > 0 ? .0895 : .083; R.push([[Math.sin(a) * l, y, Math.cos(a) * l], [Math.sin(a), 0, Math.cos(a)]]); } C.screws(q, R, .0046, { c: 0xc5cbd9 });
+    for (const d of [1, -1]) { W.put(q, W.lathe([[.026, 0], [.042, 0, .004], [.042, .014, .007], [.03, .016, .004], [.027, .006]], { seg: 40 }), "brass", 0xffd873, { p: [0, .042, .088 * d], r: [d * PI / 2, 0, 0] }); W.ball(q, "gem", 0x3fb4ff, [0, .042, .092 * d], [.03, .03, .012]); W.put(q, W.tube([[-.012, .056, .1035 * d], [.004, .061, .1035 * d]], .0025, { rad: 6 }), W.light(0xffffff, 1.2), null); } return q; };
+  C.flame = (g, k = 1) => { const f = (r, h, col, p) => W.put(g, W.warp(W.lathe([[0, 0], [r * .8, -h * .06], [r, -h * .22], [r * .72, -h * .55], [r * .25, -h * .86], [0, -h]].reverse(), { curve: 26, seg: 30, wave: (a, y) => 1 + .13 * Math.sin(a * 5 + y * 40 / h) * W.smooth(0, -h * .3, y) }), q => [q[0], q[1], q[2]]), W.light(col, p), null); f(.062 * k, .3 * k, 0xff4a0f, .95); f(.044 * k, .215 * k, 0xffa01f, 1.35); f(.026 * k, .13 * k, 0xfff3b0, 1.7); };
+  W.define("cohete", { name: "Cohete", today: "../3d/models/juego/hoy/cohete.svg", ...power(0xffb13d, 0xd35a00, (W, r, c) => { const g = r.add("fig", c, [0, 0, 0]); g.scale.setScalar(1.12); C.rocket(g); const f = r.add("flame", g, [0, -.205, 0]); C.flame(f, .55); }, G.de.cohete) });
+  W.define("reloj", { name: "Cámara lenta", today: "../3d/models/juego/hoy/reloj.svg", ...power(0xb98dff, 0x5a2fd0, (W, r, c) => {
+    const lay = g => { g.rotateX(PI / 2); return g; }; for (const d of [-1, 1]) {
+      W.put(c, lay(W.lathe([[0, .052 * d], [.268, .052 * d], [.268, .073 * d, .004], [0, .076 * d]].sort((a, b) => (a[1] - b[1]) * 1).map(p => p), { seg: 64 })), "enamel", 0xfffaf0, { shadow: false }); W.put(c, lay(W.lathe([[.258, -.01], [.285, -.012, .008], [.292, .02, .012], [.274, .036, .01], [.258, .024]], { seg: 72 })), "chrome", 0xf0f3fb, { p: [0, 0, .066 * d], r: [d < 0 ? PI : 0, 0, 0] });
+      const A = [], B = []; for (let i = 0; i < 60; i++) { const a = i / 60 * PI * 2, big = i % 5 === 0; if (big) A.push({ p: [Math.sin(a) * .216, Math.cos(a) * .216, .08 * d], r: [0, 0, -a], s: i % 15 ? 1 : [1.5, 1.25, 1] }); else B.push({ p: [Math.sin(a) * .235, Math.cos(a) * .235, .0775 * d], r: [0, 0, -a] }); } W.many(c, W.rbox(.013, .036, .009, .003, 2), "enamel", 0x4a2fb0, A, { shadow: false }); W.many(c, W.rbox(.004, .014, .003, .001, 1), "enamel", 0x9b86d8, B, { shadow: false }); W.put(c, W.lathe([[0, 0], [.02, 0, .004], [.018, .018, .006], [0, .02]], { seg: 30 }), "brass", 0xffd873, { p: [0, 0, .094 * d], r: [d * PI / 2, 0, 0] });
+      W.print(c, .12, .045, (x, w, h) => C.write(x, "CHISPA", w / 2, h / 2, h * .5, "#7a5fd8", { w: 1.1 }), { p: [0, .09 , .0785 * d], r: [0, d < 0 ? PI : 0, 0], clear: true, mat: "card", px: 260 });
+      const hand = (l, w) => W.cut(W.shape([[-w * .5, -.045, .006], [w * .5, -.045, .006], [w * .32, l * .3, .01], [w * .75, l * .62, .01], [0, l, .003], [-w * .75, l * .62, .01], [-w * .32, l * .3, .01]]), .011, .004); const M = r.joints.minute || r.add("minute", c, [0, 0, 0]), H = r.joints.hour || r.add("hour", c, [0, 0, 0]); W.put(M, hand(.195, .024), "enamel", 0x4a2fb0, { p: [0, 0, .1 * d] }); W.put(H, hand(.13, .032), "enamel", 0xf0407a, { p: [0, 0, .088 * d] });
+    } r.joints.hour.rotation.z = -2.03;
+    /* The two bells with their hammer and the feet of an alarm clock. */
+    for (const d of [-1, 1]) { const b = new T.Group(); b.position.set(.2 * d, .425, 0); b.rotation.z = -.42 * d; c.add(b); W.put(b, W.lathe([[.098, -.03], [.106, -.036, .006], [.106, -.022, .006], [.095, .02, .05], [.055, .06, .04], [0, .07]], { seg: 48 }), "brass", 0xffd873); W.ball(b, "chrome", 0xf0f3fb, [0, .075, 0], .017); W.rod(b, "chrome", 0xc9cfdd, [0, -.09, 0], [0, -.02, 0], .012); W.put(c, W.tube([[.23 * d, -.37, 0], [.3 * d, -.47, 0]], [.026, .02], { rad: 16 }), "chrome", 0xe4e8f2); W.ball(c, "rubber", 0x4a2fb0, [.305 * d, -.478, 0], [.03, .026, .03]); }
+    W.rod(c, "chrome", 0xc9cfdd, [0, .42, 0], [0, .5, 0], .01); W.put(c, W.lathe([[0, -.02], [.026, -.02, .008], [.026, .02, .008], [0, .02]], { seg: 24 }), "enamel", 0xf0407a, { p: [0, .505, 0], r: [0, 0, PI / 2] });
+  }, G.de.reloj) });
+
+  /* A life: a heart of blown candy. It is whole until its movement changes it for its two halves. */
+  C.heart = (o = {}) => { const c = W.clay().cap([.2, .655, 0], [.0, .1, 0], .265, .045, { k: .03 }).cap([-.2, .655, 0], [.0, .1, 0], .265, .045, { k: .06 }).own((x, y, z) => Math.abs(z) - .19 - .03 * Math.cos(x * 3), [0, 0, 0], .1, { op: "add2" }); return c; };
+  W.define("corazon", {
+    kind: "thing", floats: true, name: "Corazón (una vida)", today: "../3d/models/juego/hoy/corazon.svg",
+    build(W) {
+      const r = W.rig(), c = r.add("heart", r.body, [0, .46, 0]), RED = 0xff2f55, zig = y => .05 * (Math.abs(((y * 6.2) % 1 + 1) % 1 - .5) * 4 - 1), make = () => W.clay().cap([.195, .655, 0], [0, .1, 0], .262, .05, { k: .02 }).cap([-.195, .655, 0], [0, .1, 0], .262, .05, { k: .055 }), tint = (p, n, q) => { const k = W.smooth(.1, .95, p[1]), a = W.blend(0xc4103c, 0xff5a78, k); return a.map((v, i) => W.mix(v, q[i], .25)); }, thin = [1, 1, .82];
+      for (const d of [-1, 1]) { const h = r.add(d > 0 ? "halfL" : "halfR", c, [0, -.4, 0]), m = make().own((x, y, z) => d * (x - zig(y)) * .55 - .004, [0, 0, 0], .1, { op: "cut", k: .008, c: 0xffb3c2, soft: .012 }); h.scale.setScalar(HID); const g = W.clay(); W.put(h, m.own((x, y, z) => d * (x - zig(y)) * -.55 + .004 > 0 ? -.2 : .2, [0, 0, 0], .1, { op: "tint", c: RED, soft: .001 }).mesh({ cell: .017, c: RED, cut: (x, y) => d * (zig(y) - x) * .55 + .004, paint: (p, n, q) => (Math.abs(p[0] - zig(p[1])) < .013 && n[0] * d < -.4 ? W.lin(0xffa9ba) : tint(p, n, W.lin(RED))) }), "candy", null, { s: thin }); }
+      const w = r.add("whole", c, [0, -.4, 0]), m = make(); W.put(w, m.mesh({ cell: .0165, c: RED, paint: tint }), "candy", null, { s: thin }); const on = (x, y, u) => { const h = m.hit([x, y, 1], [0, 0, -1]); return [x, y, h.p[2] * .82 + u]; }; W.put(w, W.tube([on(-.33, .6, .002), on(-.335, .72, .002), on(-.26, .82, .002)], t => .028 * Math.sin(PI * (.12 + .78 * t)), { rad: 14, flat: .4 }), W.light(0xffe3ea, 1.0), null); W.ball(w, W.light(0xffe3ea, 1.0), null, on(-.305, .5, .002), [.021, .024, .008]);
+      r.anchor("eyes", r.body, [0, .5, .3]); return r;
+    }, moves: G.de.corazon
   });
 
-  m3d.define("rayo", {
-    kind: "thing", name: "Rayo", today: "../3d/models/juego/hoy/rayo.svg",
-    build(K) { const r = K.rig(), b = r.add("bolt", r.body, [0, .5, 0]); K.put(b, K.thick(shape(BOLT, .98), .2, .04, 1), [0xffec8a, 0xffd84d, 0xf5b81f]); K.rod(b, 0xfff6c9, [-.02, .33, .105], [-.17, .08, .105], .022, { line: false }); const s = r.add("spark", b, [0, 0, 0]); s.scale.setScalar(HID); for (let i = 0; i < 8; i++) { const a = i * PI / 4 + .4; K.rod(s, 0xffc83d, [Math.cos(a) * .5, Math.sin(a) * .5, 0], [Math.cos(a) * .62, Math.sin(a) * .62, 0], .026, { line: false }); } r.anchor("eyes", b, [0, -.005, .11]).userData.size = .062; return r; },
-    moves: {
-      chispea: { dur: 1.2, label: "Echar chispas", f(a, k, t) { const u = up(k); show(a, "spark", u); a("spark", "rz", k * .8); a("bolt", "rz", .16 * u * Math.sin(t * 24)); all(a, "bolt", .1 * u); } },
-      recoge: { dur: 1, label: "Recogerlo", f(a, k) { a("bolt", "ry", k * k * PI * 4); a("bolt", "y", .5 * up(k)); const u = k > .65 && k < .98 ? up((k - .65) / .33) : 0; all(a, "bolt", -.95 * u); show(a, "spark", u * 2); } }
-    }
+  /* An inflated star, as the balloons: soft arms that melt in the middle. */
+  C.puffStar = (R, k = 1) => { const c = W.clay().ball([0, 0, 0], [R * .5, R * .5, R * .34 * k]); for (let i = 0; i < 5; i++) { const a = i * PI * 2 / 5; c.cap([Math.sin(a) * R * .12, Math.cos(a) * R * .12, 0], [Math.sin(a) * R * .82, Math.cos(a) * R * .82, 0], R * .29 * k, R * .125 * k, { k: R * .16 }); } return c; };
+  W.define("estrella", {
+    kind: "thing", floats: true, name: "Estrella del final", today: "../3d/models/juego/hoy/estrella.svg",
+    build(W) {
+      const r = W.rig(), s = r.add("star", r.body, [0, .5, 0]), c = C.puffStar(.5); W.put(s, c.mesh({ cell: .0165, paint: (p, n) => W.blend(0xf59a0c, 0xffe04a, W.smooth(-.42, .4, p[1] + n[1] * .1)) }), W.material("enamel", { m: .25, r: .24, glow: .1, glowC: 0xff9a00 }), null);
+      /* The seams of the balloon: from the middle to each valley, and one towards each point. */
+      for (const d of [-1, 1]) for (let i = 0; i < 5; i++) { const a = i * PI * 2 / 5, P = []; for (let k = 0; k <= 9; k++) { const l = .07 + k / 9 * .33, h = c.hit([Math.sin(a) * l, Math.cos(a) * l, d], [0, 0, -d]); if (h) P.push([h.p[0], h.p[1], h.p[2] + .0015 * d]); } W.put(s, W.tube(P, t => .0075 * Math.sin(PI * (.1 + .85 * t)), { rad: 8 }), "enamel", 0xfff0a0, { shadow: false }); } const on = (x, y) => { const h = c.hit([x, y, 1], [0, 0, -1]); return [x, y, h.p[2] + .002]; }; W.put(s, W.tube([on(-.2, .07), on(-.13, .13), on(-.075, .22)], t => .02 * Math.sin(PI * (.12 + .78 * t)), { rad: 12, flat: .4 }), W.light(0xfffbe0, 1.05), null);
+      for (let i = 0; i < 6; i++) { const q = r.add("bit" + i, s, [0, 0, 0]); q.scale.setScalar(HID); C.star(q, .105, .06, "candy", [0xff5fa2, 0x3fb4ff, 0x5fe08a][i % 3]); } r.anchor("eyes", r.body, [0, .5, .2]); return r;
+    }, moves: G.de.estrella
   });
 
-  /* The three powers: a coin inside a glass bubble, with its figure in relief on both sides. */
-  const power = (color, dark, figure, moves, eyes) => ({
-    kind: "thing",
-    build(K) {
-      const r = K.rig(), c = r.add("coin", r.body, [0, .56, 0]); K.put(c, K.lathe([[0, -.07], [.33, -.07], [.345, -.05], [.36, -.085], [.42, -.085], [.435, -.05], [.435, .05], [.42, .085], [.36, .085], [.345, .05], [.33, .07], [0, .07]], 26), dark, { r: [PI / 2, 0, 0] });
-      for (const d of [-1, 1]) K.put(c, new T.CircleGeometry(.335, 24), color, { p: [0, 0, .073 * d], r: [0, d < 0 ? PI : 0, 0], line: false });
-      figure(K, r, c); const b = r.add("bubble", r.body, [0, .56, 0]); K.put(b, globe, K.glass(0xffffff, .2), { s: .55 }); K.put(b, K.tube([[-.36, .2, .36], [-.29, .32, .34], [-.17, .41, .32]], .022, false, 6), 0xffffff, { line: false }); K.put(b, dot, 0xffffff, { p: [-.39, .08, .37], s: .025, line: false });
-      r.anchor("eyes", eyes[3] ? r.joints[eyes[3]] : c, eyes.slice(0, 3)).userData.size = .058; return r;
-    }, moves
-  });
-  const pop = (a, k) => { all(a, "bubble", k < .25 ? .35 * k / .25 : -.999); };
-  m3d.define("escudo", { name: "Escudo", today: "../3d/models/juego/hoy/escudo.svg", ...power(0x4cb2ff, 0x1d7fd1, (K, r, c) => { const g = r.add("fig", c, [0, 0, 0]), s = shape([[0, .22], [.19, .15], [.19, -.1, 0, -.24], [-.19, -.1, -.19, .15]]); K.put(g, K.thick(s, .26, .03, 4), 0xffffff); for (const d of [-1, 1]) K.put(g, K.thick(shape([[0, .13], [0, -.15], [-.115, -.05, -.115, .09]]), .012, .003, 4), 0xcfe8ff, { p: [0, 0, .132 * d], r: [0, d < 0 ? PI : 0, 0], line: false }); }, {
-    usa: { dur: 1.7, label: "Usarlo", f(a, k, t) { pop(a, k); const u = soft(Math.max(0, (k - .2) / .8), .2, .2); all(a, "fig", .75 * u); a("fig", "z", .12 * u); a("coin", "ry", .3 * Math.sin(t * 6) * u); } },
-    aguanta: { dur: 1, label: "Aguantar un golpe", f(a, k, t) { const u = up(k) * (1 - k); a("body", "x", .16 * u * Math.sin(t * 45)); a("fig", "sx", .25 * u); a("fig", "sy", .25 * u); all(a, "bubble", .16 * u); } }
-  }, [0, .03, .14, "fig"]) });
-  m3d.define("cohete", { name: "Cohete", today: "../3d/models/juego/hoy/cohete.svg", ...power(0xff9f1c, 0xc77300, (K, r, c) => {
-    const g = r.add("fig", c, [0, 0, 0]); g.scale.setScalar(1.12); K.put(g, K.lathe([[0, -.17], [.075, -.17], [.1, -.1], [.1, .06], [.07, .17], [.02, .245], [0, .25]], 14), 0xffffff, { s: [1, 1, 1.5] }); K.put(g, K.lathe([[.086, .125], [.07, .172], [.02, .247], [0, .252]], 14), 0xff4f4f, { s: [1.04, 1.01, 1.55], line: false });
-    for (const d of [-1, 1]) K.put(g, K.thick(shape([[0, .08], [.11, -.04], [.11, -.14], [0, -.08]].map(p => [p[0] * d, p[1]])), .21, .01, 1), 0xff4f4f, { p: [.09 * d, -.06, 0] });
-    const f = r.add("flame", g, [0, -.17, 0]); K.put(f, K.DROP, 0xffe066, { r: [PI, 0, 0], s: [.55, .42, 1], line: false }); K.put(f, K.DROP, 0xff7a1f, { r: [PI, 0, 0], s: [.75, .56, .8], line: false });
-  }, {
-    usa: { dur: 2.1, label: "Despegar", f(a, k, t) { pop(a, k); const q = Math.max(0, Math.min(1, (k - .22) / .5)), h = k > .8 ? 0 : q * q; a("fig", "x", (k < .3 ? .012 : 0) * Math.sin(t * 60)); a("fig", "z", .2 * Math.min(1, q * 4) * (k < .8)); a("fig", "y", .62 * h); a("flame", "sy", 1.6 * q * (k < .8) + .3 * Math.sin(t * 40)); if (k > .72) all(a, "fig", k < .8 ? -.999 * (k - .72) / .08 : (k - .8) / .2 - 1); } },
-    ruge: { dur: 1.1, loop: true, label: "Encender el motor", f(a, k, t) { a("flame", "sy", .7 + .45 * Math.sin(k * PI * 10)); a("flame", "sx", .15 * Math.sin(k * PI * 6)); a("fig", "y", .012 * Math.sin(k * PI * 12)); a("coin", "rz", .05 * Math.sin(k * PI * 2)); } }
-  }, [0, .06, .145, "fig"]) });
-  m3d.define("reloj", { name: "Cámara lenta", today: "../3d/models/juego/hoy/reloj.svg", ...power(0xa77bff, 0x7a4fe0, (K, r, c) => {
-    for (const d of [-1, 1]) { K.put(c, new T.TorusGeometry(.235, .026, 4, 20), 0xffffff, { p: [0, 0, .085 * d], line: false }); for (let i = 0; i < 12; i += 3) { const a = i * PI / 6; K.put(c, dot, 0xffffff, { p: [Math.sin(a) * .185, Math.cos(a) * .185, .078 * d], s: [.018, .018, .01], line: false }); } K.put(c, dot, 0xffffff, { p: [0, 0, .09 * d], s: [.03, .03, .02], line: false }); }
-    const h = (n, l, w) => { const j = r.add(n, c, [0, 0, 0]); for (const d of [-1, 1]) K.put(j, box, 0xffffff, { p: [0, l / 2, .088 * d], s: [w, l, .02], line: false }); return j; }; h("minute", .19, .03); h("hour", .125, .036).rotation.z = -2.03;
-    for (const d of [-1, 1]) { K.put(c, dot, 0x7a4fe0, { p: [.25 * d, .41, 0], s: [.1, .07, .07], r: [0, 0, -.55 * d] }); } K.put(c, new T.CylinderGeometry(1, 1, 1, 10), 0x7a4fe0, { p: [0, .455, 0], s: [.05, .07, .05] });
-  }, {
-    usa: { dur: 2.6, label: "Cámara lenta", f(a, k) { const e = k < .3 ? k * 2.6 : .78 + (k - .3) * .45; pop(a, k); a("minute", "rz", -PI * 4 * e); a("hour", "rz", -PI * .5 * e); a("coin", "sy", .06 * Math.sin(k * 9)); } },
-    suena: { dur: 1, label: "Sonar", f(a, k, t) { const u = up(k); a("coin", "rz", .16 * u * Math.sin(t * 48)); a("body", "y", .05 * u); a("minute", "rz", -PI * 2 * k); } }
-  }, [0, -.085, .1]) });
-
-  /* A life. It is whole until its movement changes it for its two halves. */
-  m3d.define("corazon", {
-    kind: "thing", name: "Corazón (una vida)", today: "../3d/models/juego/hoy/corazon.svg",
-    build(K) { const r = K.rig(), c = r.add("heart", r.body, [0, .46, 0]); for (const d of [-1, 1]) { const h = r.add(d > 0 ? "halfL" : "halfR", c, [0, -.4, 0]), s = shape([[0, 0], [.62 * d, .36, .5 * d, .98, .2 * d, .9], [.07 * d, .86, 0, .76, 0, .66], [.05, .5], [-.045, .34], [.03, .17]]); K.put(h, K.thick(s, .3, .05, 7), [0xff8299, 0xff4f6d, 0xe23553]); h.scale.setScalar(HID); }
-      const w = r.add("whole", c, [0, -.4, 0]); K.put(w, K.thick(shape([[0, 0], [.62, .36, .5, .98, .2, .9], [.07, .86, 0, .76, 0, .68], [0, .76, -.07, .86, -.2, .9], [-.5, .98, -.62, .36, 0, 0]]), .32, .08, 7), [0xff8299, 0xff4f6d, 0xe23553]); K.put(w, orb, 0xffffff, { p: [-.24, .7, .155], s: [.075, .045, .02], r: [0, 0, .6], line: false }); r.anchor("eyes", c, [0, .08, .16]).userData.size = .085; return r; },
-    moves: {
-      late: { dur: 1, loop: true, label: "Latir", f(a, k) { const b = up(k / .22) + .6 * up((k - .28) / .22); all(a, "heart", .14 * b); } },
-      rompe: { dur: 1.9, label: "Perder una vida", f(a, k, t) { const u = soft(k, .16, .16), e = u * u * (3 - 2 * u); if (u > .02) { all(a, "whole", -.999); show(a, "halfL", 1); show(a, "halfR", 1); } a("halfL", "rz", -.5 * e); a("halfR", "rz", .5 * e); a("halfL", "x", .05 * e); a("halfR", "x", -.05 * e); a("heart", "x", (k < .2 ? .03 : 0) * Math.sin(t * 60)); a("heart", "sy", -.08 * e); } }
-    }
-  });
-
-  const starOf = (R, q) => { const s = []; for (let i = 0; i < 10; i++) { const a = i * PI / 5, l = i % 2 ? R * q : R; s.push([Math.sin(a) * l, Math.cos(a) * l]); } return shape(s); };
-  m3d.define("estrella", {
-    kind: "thing", name: "Estrella del final", today: "../3d/models/juego/hoy/estrella.svg",
-    build(K) { const r = K.rig(), s = r.add("star", r.body, [0, .5, 0]); K.put(s, K.thick(starOf(.47, .56), .22, .07, 1), [0xffec8a, 0xffd23d, 0xf2ab1c]); K.put(s, orb, 0xfffbe0, { p: [-.13, .2, .115], s: [.07, .03, .014], r: [0, 0, .9], line: false }); for (let i = 0; i < 6; i++) { const a = i * PI / 3 + .3, q = r.add("bit" + i, s, [0, 0, 0]); q.scale.setScalar(HID); K.put(q, K.thick(starOf(.1, .5), .05, .012, 1), i % 2 ? 0xff7eb6 : 0x4cb2ff); q.userData.a = a; } r.anchor("eyes", s, [0, .02, .115]).userData.size = .078; return r; },
-    moves: {
-      gana: { dur: 1.5, label: "Ganarla", f(a, k) { const q = Math.min(1, k / .4), e = 1 - Math.pow(1 - q, 3); all(a, "star", 1.6 * (1 - e) + (k > .4 ? .12 * up((k - .4) / .2) : 0)); a("star", "ry", -PI * 2 * (1 - e)); a("star", "y", .5 * (1 - e)); for (let i = 0; i < 6; i++) { const u = k > .4 ? up((k - .4) / .6) : 0, g = Math.max(0, (k - .4) / .6), n = i * PI / 3 + .3; show(a, "bit" + i, u); a("bit" + i, "x", Math.cos(n) * (.3 + .5 * g)); a("bit" + i, "y", Math.sin(n) * (.3 + .5 * g)); a("bit" + i, "rz", g * 4); } } },
-      gira: { dur: 1.2, label: "Girar", f(a, k) { a("star", "rz", -PI * 2 / 5 * (1 - Math.pow(1 - k, 3)) * 2); a("star", "y", .12 * up(k)); } }
-    }
-  });
-
-  m3d.define("copa", {
+  W.define("copa", {
     kind: "thing", name: "Copa de los récords", today: "../3d/models/juego/hoy/copa.svg",
-    build(K) {
-      const r = K.rig(), c = r.add("cup", r.body, [0, 0, 0]), G = [0xffe27a, 0xffc83d, 0xe59a1a];
-      K.put(c, K.lathe([[0, 0], [.27, 0], [.27, .1], [.2, .13], [0, .13]], 18), 0x6d4a2a); K.put(c, K.lathe([[0, .13], [.16, .13], [.13, .18], [.055, .24], [.05, .36], [.1, .42], [.24, .52], [.32, .7], [.345, .95], [.375, .965], [.365, 1], [.33, .99], [.3, .72], [.2, .56], [0, .5]], 22), G);
-      for (const d of [-1, 1]) K.put(c, new T.TubeGeometry(new T.CatmullRomCurve3([[.31, .86], [.48, .88], [.5, .7], [.38, .56], [.25, .55]].map(p => new T.Vector3(p[0] * d, p[1], 0))), 12, .036, 6, false), 0xffc83d);
-      K.put(c, box, 0xfff6c9, { p: [0, .065, .272], s: [.24, .05, .01], line: false }); K.put(c, K.thick(starOf(.075, .5), .03, .008, 1), 0xff7a1f, { p: [0, .565, .245], r: [.62, 0, 0], line: false });
-      const s = r.add("bolt", c, [0, .72, 0]); K.put(s, K.thick(shape(BOLT, .62), .12, .025, 1), 0xffec8a); s.scale.setScalar(HID);
-      r.anchor("eyes", c, [0, .775, .325]).userData.size = .078; return r;
-    },
-    moves: {
-      alza: { dur: 1.6, label: "Levantarla", f(a, k, t) { const u = soft(k, .2, .2), e = u * u * (3 - 2 * u); a("cup", "y", .34 * e); a("cup", "rz", .16 * e * Math.sin(t * 8)); a("cup", "ry", .5 * e * Math.sin(t * 4)); } },
-      sorpresa: { dur: 1.8, label: "Sale un rayo", f(a, k) { const u = soft(Math.max(0, (k - .15) / .85), .2, .2), e = u * u * (3 - 2 * u); a("cup", "sy", -.12 * up(k / .2)); show(a, "bolt", e); a("bolt", "y", .52 * e); a("bolt", "ry", k * 9); } }
-    }
+    build(W) {
+      const r = W.rig(), c = r.add("cup", r.body, [0, 0, 0]), GOLD = 0xffcb52, gold = W.material("brass", { r: .16 });
+      /* The base: polished wood in two steps, with its plate and screws. */
+      W.put(c, W.rbox(.6, .1, .6, .022, 4), W.material("wood", { coat: .9, coatR: .08 }), 0x7a4526, { p: [0, .05, 0], grain: (x, y, z) => [y + 3, x, z] }); W.put(c, W.rbox(.48, .1, .48, .02, 4), W.material("wood", { coat: .9, coatR: .08 }), 0x8c5230, { p: [0, .145, 0], grain: (x, y, z) => [y + 1, x, z] }); W.put(c, W.rbox(.5, .012, .5, .005), gold, GOLD, { p: [0, .1, 0] });
+      W.put(c, W.rbox(.27, .062, .012, .012, 3), gold, 0xffe08a, { p: [0, .147, .242] }); W.print(c, .22, .044, (x, w, h) => C.write(x, "RÉCORD", w / 2, h * .54, h * .62, "#6b3a12", { w: 1.2 }), { p: [0, .147, .2485], clear: true, mat: "card", px: 420 }); C.screws(c, [[[-.12, .147, .248], [0, 0, 1]], [[.12, .147, .248], [0, 0, 1]]], .0075, { mat: "brass", c: 0xfff0c0 });
+      W.put(c, W.lathe([[0, .195], [.17, .195, .01], [.17, .212, .01], [.15, .222, .01], [.12, .235, .03], [.062, .27, .03], [.045, .33, .03], [.052, .345, .004], [.078, .36, .014], [.078, .378, .014], [.05, .395, .01], [.055, .42, .02], [.12, .455, .05], [.235, .54, .09], [.3, .68, .1], [.325, .86, .1], [.338, .95, .03], [.368, .965, .008], [.375, .985, .01], [.362, 1.0, .008], [.338, .995, .006], [.322, .95, .03], [.306, .86, .1], [.28, .69, .1], [.21, .56, .09], [.0, .5]], { seg: 96, crease: 30 }), gold, GOLD);
+      /* Gadroons at the bottom of the bowl, a beaded band and the two handles with their scrolls. */
+      const L = []; for (let i = 0; i < 26; i++) { const a = i / 26 * PI * 2; L.push({ p: [Math.sin(a) * .2, .515, Math.cos(a) * .2], q: new T.Quaternion().setFromEuler(new T.Euler(0, a, 0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(.86, 0, 0))), s: [.0215, .085, .02] }); } W.many(c, W.sphere(18, 12), gold, 0xffd873, L); const B = []; for (let i = 0; i < 60; i++) { const a = i / 60 * PI * 2; B.push({ p: [Math.sin(a) * .3335, .905, Math.cos(a) * .3335], s: .0105 }); } W.many(c, W.sphere(12, 8), gold, 0xffe9a8, B, { shadow: false }); for (const y of [.89, .92]) W.put(c, W.tube([...Array(64)].map((_, i) => { const a = i / 64 * PI * 2, l = y < .9 ? .33 : .334; return [Math.sin(a) * l, y, Math.cos(a) * l]; }), .005, { closed: true, rad: 8, seg: 128 }), gold, GOLD);
+      for (const d of [-1, 1]) { W.put(c, W.tube([[.325, .85], [.4, .905], [.49, .88], [.515, .78], [.47, .67], [.385, .61], [.3, .615], [.275, .655], [.305, .685], [.335, .665]].map(p => [p[0] * d, p[1], 0]), t => .027 * (1 - .45 * t) + .012 * Math.exp(-Math.pow((t - .3) / .06, 2)), { rad: 18, seg: 110 }), gold, GOLD); W.ball(c, gold, 0xffe08a, [.335 * d, .665, 0], .022); W.put(c, C.leaf(.13, .032, { bend: .05, cup: .5, rib: .1, n: 10, m: 3 }), gold, GOLD, { p: [.47 * d, .86, 0], r: [0, d * PI / 2, -.5 * d] }); }
+      /* The front: a star between two branches of laurel. */
+      const wall = (x, y) => { const l = y > .86 ? .329 : y > .68 ? W.mix(.303, .327, (y - .68) / .18) : W.mix(.24, .303, (y - .54) / .14); return [x, y, Math.sqrt(Math.max(0, l * l - x * x))]; }; for (const f of [1, -1]) { const g = new T.Group(); g.rotation.y = f > 0 ? 0 : PI; c.add(g); const p = wall(0, .77); W.put(g, C.starGeo(.085, .04), "candy", 0xff4f4f, { p: [0, p[1], p[2] + .004], r: [-.12, 0, 0] }); for (const d of [-1, 1]) { const V = []; for (let i = 0; i <= 8; i++) { const a = -PI / 2 + d * (.25 + i / 8 * 2.05); V.push([Math.cos(a) * .145, .775 + Math.sin(a) * .125]); } W.put(g, W.tube(V.map(q => { const w = wall(q[0], q[1]); w[2] += .003; return w; }), .005, { rad: 8 }), gold, 0xffe08a); V.slice(1).forEach((q, i) => { const w = wall(q[0], q[1]), a = Math.atan2(q[1] - V[i][1], q[0] - V[i][0]); for (const e of [-1, 1]) W.put(g, C.leaf(.055, .013, { bend: .01, cup: .3, n: 6, m: 2 }), gold, 0xffe9a8, { p: [w[0], w[1], w[2] + .005], r: [0, Math.asin(W.clamp(w[0] / .33, -1, 1)), a - PI / 2 + e * .65] }); }); } }
+      const s = r.add("bolt", c, [0, .72, 0]); C.bolt(s, .62, .14); s.scale.setScalar(HID); r.anchor("eyes", r.body, [0, .775, .325]); return r;
+    }, moves: G.de.copa
   });
 })();

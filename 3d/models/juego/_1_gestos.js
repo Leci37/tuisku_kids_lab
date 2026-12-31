@@ -64,7 +64,7 @@
       bota: { dur: 1.1, label: "Botar", f(a, k) { const q = k * 2 % 1, n = k < .5 ? 1 : .55, h = up(q), c = q < .12 ? 1 - q / .12 : q > .88 ? (q - .88) / .12 : 0; a("body", "y", .42 * h * n); a("body", "sy", -.16 * c * n); a("body", "sx", .1 * c * n); a("roll", "rz", k * PI * 2); } }
     },
     "roca": {
-      bosteza: { dur: 1.9, label: "Abrir la boca", f(a, k) { const u = soft(k, .3, .2), e = u * u * (3 - 2 * u); a("mouth", "sy", 2.4 * e); a("mouth", "sx", .15 * e); a("rock", "sy", .1 * e); a("rock", "sx", -.04 * e); } },
+      bosteza: { dur: 1.9, label: "Se abre la grieta", f(a, k, t) { const u = soft(k, .3, .2), e = u * u * (3 - 2 * u); a("mouth", "sx", 1.5 * e); a("mouth", "sy", .22 * e); a("rock", "sx", .05 * e); a("rock", "x", .01 * u * Math.sin(t * 50)); } },
       flota: { dur: 2.1, label: "Dar un salto lunar", f(a, k) { const h = up((k - .12) / .76), c = k < .12 ? up(k / .12) : k > .88 ? up((k - .88) / .12) : 0; a("body", "y", .42 * h); a("rock", "rz", .3 * Math.sin(k * PI * 2)); a("rock", "sy", -.13 * c); a("rock", "sx", .07 * c); } }
     },
     "crater": {
