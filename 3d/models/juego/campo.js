@@ -1,80 +1,72 @@
-/* What gets in Chispa's way in the field: one cactus, two of them, the broccoli and the car in a hurry. */
+/* What gets in Chispa's way in the field: one cactus, two of them, the broccoli and the car in a hurry. Things and plants:
+   none of them has a face (the owner, 31 Dec 2026). */
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const PI = Math.PI, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b));
-  /* The grumpy brows of today's drawings; they go with the eyes, so they come and go with them. */
-  const brows = (K, g, [x, y, z], s) => { for (const d of [-1, 1]) K.rod(g, K.INK, [x + d * s * .45, y + s * 1.02, z + s * .55], [x + d * s * 2.2, y + s * 1.85, z + s * .3], s * .24, { line: false }); };
-  /* Small round pieces with few triangles: a phone draws several of these at once. */
-  const T = window.m3d.T, dot = new T.SphereGeometry(1, 7, 5), orb = new T.SphereGeometry(1, 14, 10), tip = new T.SphereGeometry(1, 9, 6), bit = new T.SphereGeometry(1, 5, 4), spike = new T.ConeGeometry(1, 1, 5, 1, true), box = new T.BoxGeometry(1, 1, 1);
-  const flat = (K, w, h, d, r) => K.thick(K.round(w, h, r), d, .012, 2);
-  const GREEN = [0x63d184, 0x3fb563, 0x2b9450], THORN = 0xfff3c4;
+  const W = window.m3d.shared.taller, C = window.m3d.shared.cosas, G = window.m3d.shared.gestos.de, T = W.T, PI = Math.PI;
 
-  /* One cactus on its joints: ``n`` tells the pair apart. */
-  function cactus(K, r, n, x, k, flip) {
-    const c = r.add("cactus" + n, r.body, [x, 0, 0]), S = v => v * k; if (flip) c.rotation.y = -.35; else c.rotation.y = .2;
-    K.put(c, K.lathe([[0, 0], [.17, 0], [.2, .06], [.205, .5], [.2, .86], [.165, 1], [.09, 1.08], [0, 1.1]].map(p => p.map(S)), 14), GREEN);
-    /* The ribs: thin darker strips laid on the body, and the thorns between them. */
-    for (let i = 0; i < 7; i++) { const a = (i + .5) * PI * 2 / 7 + .45, s = Math.sin(a), q = Math.cos(a); K.put(c, bit, 0x23824a, { p: [S(.198 * s), S(.5), S(.198 * q)], s: [S(.022), S(.42), S(.022)], line: false }); }
-    for (let i = 0; i < 9; i++) { const a = i * 2.4 + .9, y = .16 + i * .095; if (Math.cos(a) > .55 && y > .5 && y < .9) continue; K.put(c, spike, THORN, { p: [S(.23 * Math.sin(a)), S(y), S(.23 * Math.cos(a))], r: [Math.cos(a) * PI / 2, 0, -Math.sin(a) * PI / 2], s: [S(.018), S(.075), S(.018)], line: false }); }
-    [["L", 1, .34], ["R", -1, .54]].forEach(([s, d, y]) => { const a = r.add("arm" + s + n, c, [S(.17 * d), S(y), 0]); K.put(a, K.tube([[0, 0, 0], [S(.13 * d), S(.005), 0], [S(.2 * d), S(.07), 0], [S(.215 * d), S(.2), 0], [S(.215 * d), S(.27), 0]], S(.075), false, 6), GREEN[1]); K.put(a, tip, 0x63d184, { p: [S(.215 * d), S(.28), 0], s: S(.076) }); for (const [px, py, pz] of [[.215 * d, .37, 0], [.31 * d, .2, 0], [.215 * d, .15, .09]]) K.put(a, spike, THORN, { p: [S(px), S(py), S(pz)], r: [pz ? PI / 2 : 0, 0, px * d > .3 ? -PI / 2 * d : 0], s: [S(.016), S(.06), S(.016)], line: false }); });
-    /* The pink flower. */
-    for (let i = 0; i < 5; i++) { const a = i * PI * 2 / 5; K.put(c, bit, 0xff7eb6, { p: [S(.06 * Math.sin(a)), S(1.12), S(.06 * Math.cos(a))], s: [S(.052), S(.035), S(.052)] }); } K.put(c, bit, 0xffe066, { p: [0, S(1.145), 0], s: S(.034), line: false });
-    return c;
+  /* One cactus on its joints: twelve ribs, an areole with its spines every so often on each, two arms and the flower. */
+  function cactus(r, n, x, z, k, turn, o = {}) {
+    const c = r.add("cactus" + n, r.body, [x, 0, z]); c.rotation.y = turn; c.scale.setScalar(k); const RIB = 13, rnd = W.rng(o.seed || 3), H = o.h || 1.1, prof = t => .205 * Math.pow(Math.min(1, .82 + t * .9), 1) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (t - .8) / .2), 2.2))), rows = []; for (let i = 0; i <= 70; i++) { const t = i / 70; rows.push([Math.max(.0008, prof(t) * (1 + .018 * Math.sin(t * 17))), H * t]); }
+    const wave = (a, y) => 1 + .085 * Math.cos(a * RIB) * W.smooth(H, H * .9, y) * W.smooth(-.02, .06, y), hue = (p, n2, a) => { const v = .5 + .5 * Math.cos(a * RIB), t = p[1] / H; return W.blend(W2(0x1f7a48, 0x2f9c57, v), W2(0x57c77a, 0x8fe08a, v), .25 + .55 * v * W.smooth(.1, 1, t)); };
+    function W2(a, b, t) { const q = W.blend(a, b, t); return (Math.round(Math.pow(q[0], 1 / 2.2) * 255) << 16) + (Math.round(Math.pow(q[1], 1 / 2.2) * 255) << 8) + Math.round(Math.pow(q[2], 1 / 2.2) * 255); }
+    W.put(c, W.lathe(rows, { seg: RIB * 12, wave, crease: 80 }), "wax", null, { paint: (p, q) => hue(p, q, Math.atan2(p[0], p[2])) });
+    let S = [], cush = []; const spine = new T.ConeGeometry(1, 1, 6, 1, true); spine.translate(0, .5, 0); const tuft = (P, N, up, l) => { cush.push({ p: P, q: W.toward([0, 0, 1], N), s: [.011, .013, .007] }); for (let j = 0; j < 5; j++) { const a = j * 1.2566 + rnd(0, 1), v = new T.Vector3(...N), u = new T.Vector3(...up), w = new T.Vector3().crossVectors(v, u); v.addScaledVector(u, Math.cos(a) * .85).addScaledVector(w, Math.sin(a) * .85).normalize(); S.push({ p: P, q: W.toward([0, 1, 0], v.toArray()), s: [.0034, l * rnd(.7, 1.2), .0034], c: W.blend(0xfff3c4, 0xd9a95a, rnd(0, .5)) }); } S.push({ p: P, q: W.toward([0, 1, 0], N), s: [.0042, l * 1.4, .0042], c: 0xfff6d8 }); };
+    const prick = g => { W.many(g, W.sphere(8, 6), "cloth", 0xfff0cf, cush, { shadow: false }); W.many(g, spine, "stalk", null, S); S = []; cush = []; };
+    for (let i = 0; i < RIB; i++) for (let j = 0; j < 10; j++) { const a = i / RIB * PI * 2, y = H * (.07 + j * .092 + (i % 2) * .046); if (y > H * .95) continue; const R = prof(y / H) * wave(a, y) * 1.0, s = Math.sin(a), q = Math.cos(a); tuft([s * R, y, q * R], [s, .15, q], [0, 1, 0], .05); }
+    prick(c);
+    for (const [s, d, y, up] of o.arms || [["L", 1, .34, .3], ["R", -1, .52, .27]]) {
+      const a = r.add("arm" + s + n, c, [.15 * d, y, 0]), pts = [[-.02 * d, -.03, 0], [.08 * d, -.022, 0], [.17 * d, .01, 0], [.225 * d, .09, 0], [.232 * d, .2, .004], [.226 * d, up + .06, .006]]; W.put(a, W.tube(pts, t => .082 * (1 - .06 * Math.sin(t * 9)) * (t > .93 ? .97 : 1), { rad: 72, seg: 40, rib: [9, .085] }), "wax", null, { paint: (p, q, c0) => W.blend(0x2f9c57, 0x86dc86, W.smooth(-.05, up + .1, p[1])) });
+      const cv = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)), false, "centripetal"); for (let i = 1; i < 8; i++) { const P = cv.getPoint(.3 + i * .09), t = cv.getTangent(.3 + i * .09); for (let j = 0; j < 7; j++) { const b = j * .8976 + i * .45, v = new T.Vector3(Math.cos(b), 0, Math.sin(b)); v.addScaledVector(t, -v.dot(t)).normalize(); tuft([P.x + v.x * .087, P.y + v.y * .087, P.z + v.z * .087], v.toArray(), t.toArray(), .036); } } prick(a);
+      if (o.buds !== false) C.flower(a, [.226 * d, up + .135, .006], [.12 * d, 1, .25], .055, d > 0 ? 0xffa1cb : 0xff7eb6, { n: 6 });
+    }
+    C.flower(c, [0, H * .985, 0], [.05, 1, .22], .125, 0xff6fae, { n: 9 }); if (o.two) C.flower(c, [.1, H * .93, .07], [.7, 1, .5], .07, 0xff9ac6, { n: 7 }); return c;
   }
-  const arms = (a, n, u, t) => { a("armR" + n, "rz", -.35 * u - .5 * u * Math.sin(t * 9)); a("armL" + n, "rz", .15 * u + .12 * u * Math.sin(t * 9)); a("cactus" + n, "rz", .07 * u * Math.sin(t * 4.5)); };
-  const prick = (a, n, k) => { const u = up(k * 3 % 1) * (k < .67 ? 1 : 0); a("cactus" + n, "sy", .14 * u); a("cactus" + n, "sx", .1 * u); a("cactus" + n, "sz", .1 * u); a("cactus" + n, "y", .1 * u); a("armL" + n, "rz", .4 * u); a("armR" + n, "rz", -.4 * u); };
+  const sand = (r, k, seed) => { const g = r.add("ground", r.body, [0, 0, 0]), q = W.rng(seed), L = []; for (let i = 0; i < 26; i++) { const a = q(0, 6.28), l = q(.2, .46) * k; L.push([Math.cos(a) * l, Math.sin(a) * l * .7 + .02, q(.012, .034)]); } C.pebbles(g, L, 0xc9a27a, { seed, c2: 0xf6e3c4, vary: .7 }); C.grass(g, [[-.27 * k, .13, .8], [.3 * k, .1, .95], [.2 * k, -.17, .7], [-.12 * k, .24, .5]], { seed, c1: 0x4f8f3c, c2: 0xb9d865 }); return g; };
+  const still = r => { r.anchor("eyes", r.body, [0, .7, .3]); return r; };
 
-  m3d.define("cactus", {
-    kind: "thing", name: "Cactus", today: "../3d/models/juego/hoy/cactus.svg",
-    build(K, o) { const r = K.rig(), c = cactus(K, r, "", 0, 1); c.rotation.y = 0; r.anchor("eyes", c, [0, .74, .2]).userData.size = .075; if (o.eyes) brows(K, c, [0, .74, .2], .075); return r; },
-    moves: { saluda: { dur: 1.8, label: "Saludar", f(a, k, t) { arms(a, "", soft(k, .15, .15), t); } }, pincha: { dur: 1.2, label: "Pinchar", f(a, k) { prick(a, "", k); } } }
-  });
-  m3d.define("cactus2", {
-    kind: "thing", name: "Dos cactus", today: "../3d/models/juego/hoy/cactus2.svg",
-    build(K, o) { const r = K.rig(), c = cactus(K, r, "A", -.33, .82), d = cactus(K, r, "B", .3, .98, true); r.anchor("eyes", c, [0, .61, .165]).userData.size = .062; if (o.eyes) { brows(K, c, [0, .61, .165], .062); const e = [0, .73, .197], s = .072; brows(K, d, e, s); for (const q of [-1, 1]) { K.ball(d, K.INK, [q * s * 1.15, e[1], e[2]], [s + .014, s * 1.2 + .014, s * .3], { line: false }); K.ball(d, 0xffffff, [q * s * 1.15, e[1], e[2]], [s, s * 1.2, s * .5], { line: false }); K.ball(d, K.INK, [q * s * 1.15 - .02, e[1], e[2] + s * .32], [s * .56, s * .68, s * .28], { line: false }); } } return r; },
-    moves: { saluda: { dur: 1.8, label: "Saludar", f(a, k, t) { const u = soft(k, .15, .15); arms(a, "A", u, t); arms(a, "B", u, t + .35); } }, pincha: { dur: 1.2, label: "Pinchar", f(a, k) { prick(a, "A", k); prick(a, "B", Math.max(0, k - .12)); } } }
-  });
+  W.define("cactus", { kind: "thing", name: "Cactus", today: "../3d/models/juego/hoy/cactus.svg", build(W, o) { const r = W.rig(); cactus(r, "", 0, 0, 1, 0, {}); sand(r, 1, 4); return still(r); }, moves: G.cactus });
+  W.define("cactus2", { kind: "thing", name: "Dos cactus", today: "../3d/models/juego/hoy/cactus2.svg", build(W, o) { const r = W.rig(); cactus(r, "A", -.34, .04, .8, .2, { seed: 5, h: 1.06, arms: [["L", 1, .3, .24], ["R", -1, .46, .3]] }); cactus(r, "B", .31, -.04, .98, PI - .35, { seed: 8, two: true, arms: [["L", 1, .5, .24], ["R", -1, .33, .34]] }); sand(r, 1.5, 11); return still(r); }, moves: G.cactus2 });
 
-  m3d.define("brocoli", {
-    kind: "thing", name: "Brócoli", today: "../3d/models/juego/hoy/brocoli.svg",
-    build(K, o) {
-      const r = K.rig(), t = r.add("stem", r.body, [0, 0, 0]), DARK = 0x3c9d4e, LITE = 0x55b864;
-      K.put(t, K.lathe([[0, 0], [.13, 0], [.16, .05], [.135, .22], [.14, .4], [.2, .56], [0, .56]], 16), [0xb6ec97, 0x9be27a, 0x82cd62]);
-      for (const d of [-1, 1]) K.put(t, K.tube([[.06 * d, .3, 0], [.17 * d, .42, .02], [.27 * d, .56, .02]], .062, false, 4), 0x9be27a);
-      for (const [x, y, z, a] of [[-.05, .18, .13, .2], [.06, .3, .125, -.2]]) K.put(t, dot, 0x7cc65c, { p: [x, y, z], s: [.018, .07, .012], line: false, r: [0, 0, a] });
-      const h = r.add("top", t, [0, .5, 0]);
-      [[0, .3, 0, .29], [-.27, .14, .02, .22], [.27, .14, .02, .22], [0, .13, .19, .22], [0, .15, -.2, .22]].forEach(([x, y, z, s]) => K.put(h, orb, y > .2 ? [LITE, DARK, DARK] : DARK, { p: [x, y, z], s: [s, s * .93, s] }));
-      /* The little florets that make it a broccoli and not a tree. */
-      [[-.3, .3, .12], [.3, .3, .1], [-.13, .52, .16], [.15, .53, .13], [0, .6, -.02], [-.41, .1, .12], [.41, .1, .12], [-.2, .42, -.2], [.2, .42, -.2], [0, .27, -.38], [-.38, .2, -.1], [.38, .2, -.1], [-.17, .05, .34], [.17, .05, .34]].forEach(([x, y, z], i) => K.put(h, dot, i % 2 ? 0x6fcb74 : LITE, { p: [x, y, z], s: [.068, .06, .068], line: false }));
-      r.anchor("eyes", h, [0, .17, .385]).userData.size = .08; if (o.eyes) brows(K, h, [0, .17, .385], .08); return r;
-    },
-    moves: { sacude: { dur: 1.3, label: "Sacudirse", f(a, k, t) { const u = up(k); a("top", "ry", .5 * u * Math.sin(t * 15)); a("top", "sy", .08 * u); a("stem", "rz", .09 * u * Math.sin(t * 15 + 1)); } }, bota: { dur: 1, label: "Dar un bote", f(a, k) { const h = up((k - .2) / .55), c = k < .2 ? up(k / .2) : k > .75 ? up((k - .75) / .25) : 0; a("body", "y", .4 * h); a("stem", "sy", -.24 * c + .1 * h); a("stem", "sx", .14 * c); a("stem", "sz", .14 * c); a("top", "y", .06 * h); a("body", "rz", .12 * h); } } }
-  });
+  /* The broccoli: a stalk that opens in branches and five clouds of little buds. */
+  C.broccoli = (r, t, h) => {
+    const c = W.clay().cap([0, .02, 0], [.004, .34, 0], .148, .125, { k: .05 }); c.ball([0, 0, 0], [.165, .05, .165], { k: .06 }); for (const [x, y, z, q] of [[.26, .56, .03, .07], [-.26, .55, .04, .07], [.02, .62, .2, .075], [0, .62, -.2, .075], [.13, .66, -.05, .08], [-.13, .67, .02, .08], [.17, .57, .17, .05], [-.18, .56, -.15, .05]]) c.cap([x * .16, .28, z * .16], [x, y, z], .085, q, { k: .07 }); c.rough((x, y, z) => .006 * Math.sin(Math.atan2(x, z) * 9 + y * 3) * W.smooth(0, .1, y) + .004 * W.noise(x * 9, y * 4, z * 9));
+    W.put(t, c.mesh({ cell: .016, cut: (x, y) => -y }), "wax", null, { paint: (p, n) => { const y = p[1], v = .5 + .5 * Math.sin(Math.atan2(p[0], p[2]) * 9 + y * 3), a = W.blend(0xd9f5b4, 0x9ad86c, W.smooth(0, .34, y)), b = W.lin(0x4f9e4a), k = W.smooth(.36, .6, y); return a.map((q, i) => W.mix(q * (.86 + .16 * v), b[i], k)); } });
+    /* A leaf that stayed on. */
+    for (const [a, y, s] of [[.9, .2, 1], [-1.9, .26, .8]]) W.put(t, C.leaf(.3 * s, .085 * s, { bend: .16 * s, cup: .6, rib: .1, n: 12, m: 4, f: q => Math.pow(Math.sin(PI * Math.pow(q, .6)), .7) * (1 + .12 * Math.sin(q * 26)) }), "leaf", 0x5fb84e, { p: [Math.sin(a) * .115, y, Math.cos(a) * .115], r: [.45, a, 0] });
+    const r2 = W.rng(21), L = [], small = [], D = [[0, .33, 0, .3], [-.31, .12, .02, .235], [.31, .13, .02, .235], [.0, .1, .25, .215], [0, .15, -.25, .23], [-.2, .2, -.19, .17], [.2, .2, -.19, .17]];
+    D.forEach(([x, y, z, s]) => { const n = Math.round(s * s * 1750); W.ball(h, "floret", 0x2f8443, [x, y, z], [s * .93, s * .84, s * .93]); for (let i = 0; i < n; i++) { const v = 1 - (i + .5) / n * 1.62, a = i * 2.39996, q = Math.sqrt(Math.max(0, 1 - v * v)), N = [Math.cos(a) * q, v, Math.sin(a) * q], P = [x + N[0] * s, y + N[1] * s * .92, z + N[2] * s]; if (D.some(e => e[3] !== s && Math.hypot(P[0] - e[0], (P[1] - e[1]) / .92, P[2] - e[2]) < e[3] * .9)) continue; const k = r2(.8, 1.2); L.push({ p: P, q: W.toward([0, 1, 0], N), s: [.043 * k, .036 * k, .043 * k], c: W.blend(0x2f8a45, 0x5fbe5c, r2(.0, .8) * W.smooth(-.7, .9, v)) }); for (let j = 0; j < 6; j++) { const b = j * 2.1 + i, d = new T.Vector3(...N).add(new T.Vector3(r2(-.8, .8), r2(-.4, .8), r2(-.8, .8))).normalize(); small.push({ p: [P[0] + d.x * .04 * k, P[1] + d.y * .034 * k, P[2] + d.z * .04 * k], s: r2(.01, .0165), c: W.blend(0x3d9c4c, 0x9be07c, r2(.0, .8) * W.smooth(-.8, .8, v)) }); } } });
+    W.many(h, W.sphere(14, 9), "floret", null, L); W.many(h, W.sphere(7, 5), "leaf", null, small, { shadow: false });
+  };
+  W.define("brocoli", { kind: "thing", name: "Brócoli", today: "../3d/models/juego/hoy/brocoli.svg", build(W) { const r = W.rig(), t = r.add("stem", r.body, [0, 0, 0]), h = r.add("top", t, [0, .5, 0]); C.broccoli(r, t, h); return still(r); }, moves: G.brocoli });
 
   /* The car. In the game it comes from the right, so at rest its front already looks to the left of the screen. */
-  m3d.define("coche", {
-    kind: "thing", name: "Coche con prisa", today: "../3d/models/juego/hoy/coche.svg",
-    build(K, o) {
-      const r = K.rig(), c = r.add("car", r.body, [0, .19, 0]), RED = 0xff4f4f; r.body.rotation.y = -.62;
-      /* The side profile, with thickness across. */
-      const side = (pts, w, col, x = 0) => { const s = new K.T.Shape(); pts.forEach((p, i) => { if (!i) s.moveTo(p[0], p[1]); else if (p.length > 2) s.quadraticCurveTo(p[0], p[1], p[2], p[3]); else s.lineTo(p[0], p[1]); }); const g = K.thick(s, w, .035, 3); g.rotateY(-PI / 2); return K.put(c, g, col, { p: [x, 0, 0] }); };
-      side([[-.78, .06], [-.8, .34, -.66, .36], [.55, .36], [.82, .34, .8, .08], [.8, .02], [-.74, .02]], .74, RED);
-      side([[-.46, .33], [-.42, .68, -.22, .7], [.12, .7], [.3, .68, .4, .33]], .64, RED);
-      /* The glass, a little out of the bodywork on the four sides. */
-      side([[-.36, .39], [-.32, .62, -.2, .63], [-.07, .63], [-.07, .39]], .67, 0xbfe9ff).userData.line = false; side([[-.01, .39], [-.01, .63], [.1, .63], [.21, .61, .27, .39]], .67, 0xbfe9ff).userData.line = false;
-      K.put(c, flat(K, .5, .25, .03, .07), 0xbfe9ff, { p: [0, .52, .325], r: [-.3, 0, 0], line: false }); K.put(c, flat(K, .48, .22, .03, .07), 0xbfe9ff, { p: [0, .52, -.42], r: [.24, 0, 0], line: false });
-      for (const d of [-1, 1]) { K.put(c, orb, 0xffe066, { p: [.26 * d, .23, .785], s: [.085, .085, .05] }); K.put(c, dot, 0xc62839, { p: [.27 * d, .24, -.77], s: [.06, .05, .035], line: false }); }
-      K.put(c, flat(K, .72, .1, .1, .05), 0xc3c8d4, { p: [0, .07, .79] }); K.put(c, flat(K, .72, .1, .1, .05), 0xc3c8d4, { p: [0, .07, -.78] }); K.put(c, K.onSkin(() => .8, [[-.09, .22], [0, .185], [.09, .22]], .014), K.INK, { line: false });
-      const w = (n, zz) => { const j = r.add(n, r.body, [0, .19, zz]); for (const d of [-1, 1]) { K.put(j, K.CYL, 0x2f2c5c, { p: [.35 * d, 0, 0], r: [0, 0, PI / 2], s: [.19, .13, .19] }); K.put(j, K.CYL, 0xc3c8d4, { p: [.41 * d, 0, 0], r: [0, 0, PI / 2], s: [.1, .03, .1], line: false }); K.put(j, box, 0x7d8296, { p: [.425 * d, 0, 0], s: [.03, .17, .03], line: false }); K.put(j, box, 0x7d8296, { p: [.425 * d, 0, 0], s: [.03, .17, .03], r: [PI / 2, 0, 0], line: false }); } };
-      w("wheelF", .46); w("wheelB", -.46);
-      const f = r.add("wind", r.body, [0, .45, -1]); f.scale.setScalar(.001); for (const [x, y, l] of [[-.25, .14, .3], [.2, 0, .4], [-.1, -.16, .26]]) K.rod(f, 0xffffff, [x, y, 0], [x, y, -l], .022, { line: false });
-      r.anchor("eyes", c, [0, .515, .35]).userData.size = .088; if (o.eyes) brows(K, c, [0, .515, .35], .088); return r;
-    },
-    moves: {
-      corre: { dur: .8, loop: true, label: "Con prisa", f(a, k, t) { a("wheelF", "rx", k * PI * 4); a("wheelB", "rx", k * PI * 4); a("car", "y", .018 * Math.sin(k * PI * 8)); a("car", "rx", .05); for (const x of ["sx", "sy", "sz"]) a("wind", x, 998 + 180 * Math.sin(k * PI * 6)); } },
-      frena: { dur: 1.3, label: "Frenar en seco", f(a, k) { const u = k < .3 ? k / .3 : Math.max(0, 1 - (k - .3) / .5), q = u * u * (3 - 2 * u); a("car", "rx", .17 * q); a("car", "y", .05 * q); a("body", "x", -.14 * q); a("wheelF", "rx", k * 2); if (k > .55) a("car", "rx", -.06 * up((k - .55) / .3)); } },
-      pita: { dur: .9, label: "Pitar", f(a, k) { const u = up(k * 2 % 1); a("car", "sx", .06 * u); a("car", "sy", .09 * u); a("car", "y", .06 * u); a("wheelF", "sy", -.08 * u); } }
+  C.car = r => {
+    const c = r.add("car", r.body, [0, .19, 0]), RED = 0xf23a3a, cab = grow => (x, y, z) => { const t = W.clamp((y - .3) / .42, 0, 1), hx = W.mix(.352, .262, t) + grow, hz = W.mix(.5, .3, Math.pow(t, 1.15)) + grow, a = Math.abs(x) - hx + .09, b = Math.abs(y - .47) - (.245 + grow) + .09, q = Math.abs(z + .07 + .03 * t) - hz + .09, u = Math.max(a, 0), v = Math.max(b, 0), w = Math.max(q, 0); return Math.sqrt(u * u + v * v + w * w) + Math.min(0, Math.max(a, b, q)) - .09; };
+    const wheelCut = zz => (x, y, z) => Math.max(Math.hypot(y - .0, z - zz) - .222, .2 - Math.abs(x)), soft = (d, k = .035) => { let m = -1e9; d.forEach(v => { const h = Math.max(k - Math.abs(m - v), 0) / k; m = Math.max(m, v) + h * h * k * .25; }); return m; };
+    const body = W.clay().box([0, .185, 0], [.372, .155, .8], .11, { k: .01 }).box([0, .24, .42], [.335, .115, .36], .1, { k: .06 }).own(cab(0), [0, .47, -.08], [.36, .26, .52], { k: .06 }).ball([.31, .2, .5], [.085, .14, .26], { k: .06 }).ball([-.31, .2, .5], [.085, .14, .26], { k: .06 }).ball([.31, .2, -.46], [.085, .15, .26], { k: .06 }).ball([-.31, .2, -.46], [.085, .15, .26], { k: .06 });
+    for (const z of [.46, -.46]) body.own(wheelCut(z), [0, 0, 0], .1, { op: "cut", k: .02, c: 0x9c1520, soft: .012 });
+    body.own(cab(-.035), [0, 0, 0], .1, { op: "cut", k: .001, c: 0x3a3550 }).own((x, y, z) => soft([.375 - y, y - .645, z + .055 - 0, -.44 + (y - .375) * .42 - z, .12 - Math.abs(x)]), [0, 0, 0], .1, { op: "cut", k: .006 }).own((x, y, z) => soft([.375 - y, y - .645, -.0 - z, z - .395 + (y - .375) * .56, .12 - Math.abs(x)]), [0, 0, 0], .1, { op: "cut", k: .006 }).own((x, y, z) => soft([.4 - y, y - .655, Math.abs(x) - .285 + (y - .4) * .2, .12 - Math.abs(z + .05)]), [0, 0, 0], .1, { op: "cut", k: .006 });
+    W.put(c, body.mesh({ cell: .0135, c: RED, cut: (x, y) => .012 - y }), "paint", null); W.put(c, W.clay().own(cab(-.014), [0, .47, -.08], [.36, .26, .52]).mesh({ cell: .022 }), W.glassy(0x9fdcff, { a: .24, edge: .72 }), 0xffffff);
+    /* Inside: seats, dashboard and the wheel. */
+    for (const x of [-.14, .14]) { W.put(c, W.rbox(.2, .09, .24, .04), "cloth", 0x4b4470, { p: [x, .31, -.02] }); W.put(c, W.rbox(.2, .28, .08, .04), "cloth", 0x5a5288, { p: [x, .45, -.17], r: [-.16, 0, 0] }); W.put(c, W.rbox(.12, .08, .05, .025), "cloth", 0x6b62a0, { p: [x, .6, -.195], r: [-.16, 0, 0] }); } W.put(c, W.rbox(.5, .1, .1, .04), "rubber", 0x2b2740, { p: [0, .37, .25] }); W.put(c, new T.TorusGeometry(.07, .012, 12, 32), "rubber", 0x1d1a2e, { p: [.14, .43, .17], r: [-.5, 0, 0] }); W.put(c, W.rbox(.58, .02, .8, .01), "cloth", 0x2b2740, { p: [0, .25, -.08] });
+    /* The front: straight grille, square lights in their chrome, bumper and number plate. Each lies on the bodywork. */
+    const lay = (x, y, s, out = 0) => { const h = body.hit([x, y, 2 * s], [0, 0, -s]), g = new T.Group(); g.position.set(h.p[0] + h.n[0] * out, h.p[1] + h.n[1] * out, h.p[2] + h.n[2] * out); g.quaternion.copy(W.toward([0, 0, 1], [h.n[0], h.n[1] * .4, h.n[2]])); c.add(g); return g; }, gr = lay(0, .225, 1);
+    W.put(gr, W.rbox(.34, .1, .03, .03, 4), "rubber", 0x1c1a2b, { p: [0, 0, .0] }); for (let i = 0; i < 4; i++) W.put(gr, W.rbox(.31, .011, .02, .005), "chrome", 0xe4e8f0, { p: [0, -.034 + i * .023, .016] });
+    for (const d of [-1, 1]) {
+      const l = lay(.265 * d, .245, 1), b = lay(.27 * d, .24, -1), t1 = lay(.29 * d, .155, 1); W.put(l, W.rbox(.13, .105, .05, .03, 5), "chrome", 0xe9edf5); W.put(l, W.rbox(.104, .08, .03, .024, 5), W.light(0xfff0b8, 1.35), null, { p: [0, 0, .018] }); W.put(l, W.rbox(.112, .088, .035, .026, 5), W.glassy(0xffffff, { a: .1, edge: .5 }), null, { p: [0, 0, .025] }); for (let i = -2; i <= 2; i++) W.put(l, W.rbox(.003, .076, .004, .001), "plastic", 0xffffff, { p: [i * .019, 0, .036], shadow: false }); W.put(t1, W.rbox(.07, .024, .03, .011, 4), "gem", 0xff9a2a);
+      W.put(b, W.rbox(.12, .08, .035, .025, 4), "gem", 0xe0202e); W.put(b, W.rbox(.034, .06, .04, .014, 4), "gem", 0xffb04a, { p: [.03 * d, 0, .003] });
+      /* Door: its groove, the handle, the sill and the mirror. */
+      const X = .3745, line = (pts, t = .0035) => W.put(c, W.tube(pts.map(p => [p[2] === undefined ? X * d : p[2] * d, p[1], p[0]]), t, { rad: 6, seg: 40 }), "rubber", 0x7a0f18, { shadow: false }); line([[.21, .32, .372], [.225, .24, .382], [.2, .1, .378], [.12, .06, .374], [-.12, .06, .374], [-.2, .1, .376], [-.25, .2, .38], [-.25, .32, .372]]); W.put(c, W.rbox(.022, .02, .085, .01), "chrome", 0xeef1f7, { p: [.386 * d, .285, -.13] }); W.put(c, W.tube([[.368 * d, .155, -.2], [.378 * d, .157, 0], [.37 * d, .155, .2]], .008, { rad: 10 }), "chrome", 0xeef1f7);
+      W.put(c, W.tube([[.33 * d, .38, .28], [.4 * d, .4, .27]], .011, { rad: 8 }), "rubber", 0x24213a); W.put(c, W.clay().ball([.425 * d, .425, .265], [.042, .036, .026]).mesh({ cell: .008 }), "paint", RED); W.put(c, W.rbox(.062, .046, .008, .014), "chrome", 0xdfeaff, { p: [.427 * d, .425, .243] });
+      W.put(c, W.rbox(.02, .012, .2, .005), "chrome", 0xe9edf5, { p: [.2 * d, .735, -.1] }); for (const z of [-.18, -.02]) W.put(c, W.rbox(.018, .03, .018, .006), "chrome", 0xe9edf5, { p: [.2 * d, .72, z] });
+      W.put(c, W.tube([[.05 * d, .385, .39], [.07 * d, .5, .335], [.16 * d, .56, .3]], .005, { rad: 6 }), "rubber", 0x15131f);
     }
-  });
+    for (const s of [1, -1]) { W.put(c, W.tube([[-.375, .09, .66 * s], [-.33, .085, .8 * s], [-.15, .083, .845 * s], [.15, .083, .845 * s], [.33, .085, .8 * s], [.375, .09, .66 * s]], .034, { rad: 16, seg: 50, flat: 1.15 }), "chrome", 0xe3e8f2); for (const x of [-.17, .17]) W.put(c, W.rbox(.035, .09, .03, .012), "chrome", 0xe3e8f2, { p: [x, .09, .872 * s] }); }
+    const plate = s => { W.put(c, W.rbox(.24, .075, .014, .012), "plastic", 0xffffff, { p: [0, .092, .888 * s] }); W.print(c, .22, .06, (x, w, h) => { x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.fillStyle = "#2f63d8"; x.fillRect(0, 0, w * .1, h); C.write(x, "PRISA", w * .55, h * .5, h * .6, "#1d1a2e", { w: 1 }); }, { p: [0, .092, .8957 * s], r: [0, s < 0 ? PI : 0, 0], mat: "card" }); }; plate(1); plate(-1);
+    W.put(c, W.tube([[.2, .02, -.7], [.2, .02, -.86]], .026, { rad: 18, open: true }), "chrome", 0xbfc5d3); W.ball(c, "matte", 0x15131f, [.2, .02, -.85], [.021, .021, .006]); W.put(c, W.tube([[-.2, .7, -.3], [-.21, .84, -.36], [-.225, .97, -.45]], [.0055, .003], { rad: 6 }), "steel", 0x8d94a6); W.ball(c, "candy", 0xffc21f, [-.226, .975, -.453], .018);
+    const w = (n, zz) => { const j = r.add(n, r.body, [0, .19, zz]); for (const d of [-1, 1]) C.wheel(j, .305 * d, .19, .135, d, { spokes: 6, rim: .6 }); W.rod(j, "iron", 0x4d5368, [-.26, 0, 0], [.26, 0, 0], .022); return j; }; w("wheelF", .46); w("wheelB", -.46);
+    const f = r.add("wind", r.body, [0, .45, -1]); f.scale.setScalar(.001); for (const [x, y, l] of [[-.25, .14, .34], [.2, 0, .5], [-.1, -.16, .3], [.3, .24, .22]]) W.put(f, W.tube([[x, y, 0], [x, y + .01, -l]], t => .02 * Math.sin(PI * Math.min(1, t * .8 + .12)), { rad: 10, seg: 14 }), "cloud", 0xffffff); return c;
+  };
+  W.define("coche", { kind: "thing", name: "Coche con prisa", today: "../3d/models/juego/hoy/coche.svg", build(W) { const r = W.rig(); r.body.rotation.y = -.62; C.car(r); return still(r); }, moves: G.coche });
 })();

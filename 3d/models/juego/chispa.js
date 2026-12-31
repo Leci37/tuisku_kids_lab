@@ -1,69 +1,89 @@
-/* Chispa, the bulb of «¡Salta, Chispa!», in its five colours. Real glass: a lit wall behind, the filament in the
-   middle and a clear shell in front, so that switching it on is seen from every side. */
+/* Chispa, the bulb of «¡Salta, Chispa!», in its five colours. Blown glass with a real filament inside, wound and lit, a
+   brass screw base with its thread, arms and legs of ribbed cable, gloves and sneakers. */
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const T = window.m3d.T, GREY = 0xa7b0c2, LIMB = 0x45428a, R = .41;
-  /* [body, wall, filament lid] of each colour; the first one is the ``body`` of SKINS in juego.js. */
-  const SKIN = { Chispa: [0xffd84d, 0xffe27a, 0xe0a92a], Menta: [0x6fe3a6, 0x93f0bf, 0x3fae78], Uva: [0xc4a3ff, 0xd6bfff, 0x8f6bd6], Fresa: [0xff9fc2, 0xffbfd6, 0xd9668f], Hielo: [0x9fe6ff, 0xc3f0ff, 0x5fb4d6] };
+  const W = window.m3d.shared.taller, T = W.T, PI = Math.PI, LIMB = 0x4a46a0, DARK = 0x2f2b6b;
+  /* [glass, wall, deep, iris, laces] of each colour; the first one is the ``body`` of SKINS in juego.js. */
+  const SKIN = { Chispa: [0xffcf2e, 0xffd43a, 0xf29408, 0xa85a12, 0xffc21f], Menta: [0x5fe39c, 0x8af5bd, 0x12a672, 0x0f7a55, 0x5fe39c], Uva: [0xb88fff, 0xd2b6ff, 0x7443d8, 0x6a2fd0, 0xc4a3ff], Fresa: [0xff8ab6, 0xffb4d0, 0xe23d80, 0xc2205f, 0xff9fc2], Hielo: [0x86dcff, 0xb9ecff, 0x2394dc, 0x1572b8, 0x9fe6ff] };
   /* Half the outline of the bulb, from the neck to the top; the same curve as ``BULB`` in juego.js. */
-  const SIDE = [[.19, -.5], [.196, -.45], [.222, -.38], [.268, -.312], [.32, -.245], [.366, -.17], [.396, -.09], [.41, 0], [.4, .092], [.368, .184], [.313, .266], [.24, .333], [.152, .381], [.06, .406], [0, .41]];
-  const wide = y => { for (let i = 1; i < SIDE.length; i++) if (y <= SIDE[i][1]) { const a = SIDE[i - 1], b = SIDE[i]; return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); } return 0; };
-  const z = (x, y) => Math.sqrt(Math.max(0, Math.pow(wide(y), 2) - x * x));
-  /* The same surface seen from inside. */
-  function inside(g) { g = g.clone(); const i = g.index.array, n = g.attributes.normal.array; for (let k = 0; k < i.length; k += 3) { const q = i[k]; i[k] = i[k + 1]; i[k + 1] = q; } for (let k = 0; k < n.length; k++) n[k] = -n[k]; return g; }
-  const up = k => Math.sin(Math.max(0, Math.min(1, k)) * Math.PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b)), all = (a, j, v) => { a(j, "sx", v); a(j, "sy", v); a(j, "sz", v); };
+  const SIDE = [[.185, -.515], [.192, -.45], [.222, -.38], [.268, -.312], [.32, -.245], [.366, -.17], [.398, -.09], [.412, 0], [.4, .096], [.366, .188], [.311, .268], [.238, .334], [.152, .381], [.07, .404], [0, .41]];
+  const CURVE = new T.SplineCurve(SIDE.map(p => new T.Vector2(p[0], p[1]))).getPoints(90);
+  const wide = y => { for (let i = 1; i < CURVE.length; i++) if (y <= CURVE[i].y) { const a = CURVE[i - 1], b = CURVE[i]; return a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y || 1); } return 0; };
+  const z = (x, y) => Math.sqrt(Math.max(0, Math.pow(wide(y), 2) - x * x)), at = (cx, cy) => (x, y) => [cx + x, cy + y, z(cx + x, cy + y) + .003];
+  const up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b)), all = (a, j, v) => { a(j, "sx", v); a(j, "sy", v); a(j, "sz", v); };
   const HID = .001, show = (a, j, u) => all(a, j, u / HID - 1 + HID);
 
-  m3d.define("chispa", {
+  /* A glove: palm, three fingers and thumb in one skin, with its rolled cuff. Fingers hang down. */
+  function glove(W, g, d) {
+    const c = W.clay().ball([0, -.05, .005], [.062, .062, .045], { k: .02 }); for (let i = 0; i < 3; i++) { const x = (i - 1) * .038; c.limb([[x * .8, -.075, .008, .027], [x * 1.15, -.115, .016, .0265], [x * 1.12, -.145, .034, .024]], { k: .012 }); } c.limb([[-.045 * d, -.035, .014, .024], [-.078 * d, -.062, .034, .0245], [-.08 * d, -.09, .052, .021]], { k: .02 });
+    W.put(g, c.mesh({ cell: .0085, c: 0xffffff }), "satin", null); for (let i = -1; i <= 1; i++) W.put(g, W.tube([[i * .019, -.02, -.041], [i * .024, -.062, -.043]], .0038, { rad: 6 }), "satin", 0xcfd2ea, { shadow: false });
+    W.put(g, W.lathe([[.034, -.012, .008], [.05, -.014, .01], [.055, .004, .01], [.05, .022, .01], [.034, .02, .008]], { seg: 36 }), "satin", 0xffffff);
+  }
+  /* A sneaker: sole with its groove, toe cap, tongue, laces and heel tab. The ankle is at the origin. */
+  function shoe(W, g, d, lace) {
+    const out = (k, h) => { const s = [], n = 40; for (let i = 0; i < n; i++) { const a = i / n * PI * 2, y = Math.cos(a), x = Math.sin(a), w = (.074 + .012 * y) * k; s.push([x * w * (1 - .12 * Math.max(0, -y)) + .004 * d * y, y * (.132 * k)]); } return s; };
+    const sole = (k, h, b, y, col, mat) => { const q = W.cut(W.shape(out(k)), h, b, { crease: 50 }); q.rotateX(-PI / 2); q.scale(1, 1, -1); const f = W.crease(flip(q), 50); W.put(g, f, mat, col, { p: [0, y, .045] }); };
+    sole(1.06, .034, .012, -.083, 0xffffff, "plastic"); sole(1.075, .011, .005, -.084, lace, "plastic"); sole(1.0, .012, .003, -.103, 0x34305e, "rubber");
+    const c = W.clay().ball([0, -.035, .095], [.07, .046, .083], { k: .03, c: LIMB }).ball([0, -.02, .01], [.062, .062, .07], { k: .05, c: LIMB }).cap([0, .02, -.008], [0, .035, -.01], .046, .046, { k: .03, c: LIMB }).ball([0, .062, -.01], [.034, .03, .034], { op: "cut", k: .008 }).ball([0, -.045, .155], [.075, .05, .05], { op: "tint", c: 0xffffff, soft: .004 }).ball([0, -.02, -.066], [.03, .05, .02], { op: "tint", c: lace, soft: .004 });
+    W.put(g, c.mesh({ cell: .0085, cut: (x, y) => -y - .072 }), "satin", null); W.put(g, W.tube([[-.04, -.052, .135], [-.02, -.018, .142], [0, -.007, .144], [.02, -.018, .142], [.04, -.052, .135]], .0045, { rad: 6 }), "satin", DARK, { shadow: false });
+    for (let i = 0; i < 3; i++) { const zz = .04 + i * .03, y = .021 - i * .0125; W.put(g, W.tube([[-.038, y - .017, zz], [-.018, y + .001, zz + .008], [.018, y + .001, zz - .004 + .008], [.038, y - .017, zz]], .0065, { rad: 8 }), "cloth", 0xffffff, { shadow: false }); }
+    for (const q of [-1, 1]) W.put(g, W.tube([[0, .028, .035], [.03 * q, .046, .045], [.04 * q, .03, .055], [.006 * q, .024, .042]], .0055, { rad: 7 }), "cloth", 0xffffff, { shadow: false });
+    W.put(g, W.lathe([[.04, .03, .006], [.052, .03, .008], [.054, .042, .008], [.048, .052, .007], [.038, .05, .006]], { seg: 32 }), "satin", DARK, { p: [0, 0, -.01] });
+  }
+  /* The same surface looking the other way. */
+  function flip(g) { g = g.index ? g.toNonIndexed() : g.clone(); const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 9) for (let j = 0; j < 3; j++) { const q = p[i + 3 + j]; p[i + 3 + j] = p[i + 6 + j]; p[i + 6 + j] = q; } g.deleteAttribute("normal"); return g; }
+  /* Ribbed cable, as the one of a lamp. */
+  const cable = (pts, r, n) => W.tube(pts, t => r * (1 + .13 * Math.sin(t * n * PI * 2)), { seg: n * 8, rad: 16 });
+
+  W.define("chispa", {
     kind: "pet", name: "Chispa", today: "../3d/models/juego/hoy/chispa-{stage}.svg", stages: ["Chispa", "Menta", "Uva", "Fresa", "Hielo"], only: ["wave", "walk", "jump", "celebrate", "sleep", "turn"],
-    build(K, o) {
-      const r = K.rig(), [body, wall, lid] = SKIN[o.stage], y = .93, t = r.add("torso", r.body, [0, y, 0]), g = K.lathe(SIDE, 28);
-      if (o.paint === "normal") {
-        r.wall = new T.MeshPhongMaterial({ color: wall, emissive: body, emissiveIntensity: .16, shininess: 20 });
-        K.put(t, inside(g), r.wall, { s: .985 });
-        /* The dark outline alone: a solid piece would hide the inside. ``tick`` swaps it for the line of the kit. */
-        r.ink = K.put(t, g, new T.MeshBasicMaterial({ color: K.INK, side: T.BackSide })); r.ink.userData.isLine = true;
-        const clear = K.glass(body, .3); K.put(t, g, clear);
-      } else K.put(t, g, body, { skin: true });
-      /* The filament: two wires from the base and a coil that ends in a little peak, above the face. */
-      for (const d of [-1, 1]) K.put(t, K.tube([[.05 * d, -.5, -.03], [.07 * d, -.2, -.06], [.17 * d, .16, -.06]], .011, false, 8), 0x8d7a5a, { line: false });
-      K.put(t, K.tube([[-.17, .16, -.06], [-.1, .27, -.06], [-.055, .17, -.05], [0, .3, -.05], [.055, .17, -.05], [.1, .27, -.06], [.17, .16, -.06]], .02, false, 30), 0xf0791c, { line: false });
-      const glow = r.add("glow", t, [0, .1, -.04]); if (o.paint === "normal") { const warm = K.glass(0xfff6c9, .5); warm.emissive.setHex(0xffe9a0); K.ball(glow, warm, [0, 0, 0], .1); }
-      /* The shine of today's drawing, on the side of the light. */
-      K.put(t, K.onSkin(z, [[-.285, .12], [-.262, .19], [-.215, .25], [-.15, .295]], .02), 0xffffff, { line: false }); K.ball(t, 0xffffff, [-.3, .055, z(-.3, .055)], [.018, .024, .014], { line: false, r: [0, -.7, 0] });
-      /* The screw base. */
-      K.put(t, K.lathe([[0, -.7], [.09, -.7], [.13, -.665], [.2, -.65], [.208, -.625], [.18, -.605], [.208, -.58], [.208, -.56], [.18, -.545], [.214, -.52], [.214, -.485], [.17, -.47], [0, -.47]], 24), [0xc9d0de, GREY, 0x8b94a8]);
-      const f = K.face(r, t, z, { s: .92, y: .035, mouthY: -.17, lid, cheek: 0xff7d8e });
-      /* Its eyes are two dark ovals, as in the icon of the app: the white stays for the other moods. */
-      f.eyes.forEach(v => { v.open.children.filter(c => c.isMesh).forEach(c => v.open.remove(c)); v.pupil.scale.set(1.02, 1.18, 1.1); v.pupil.position.z = -.018; });
-      /* The shoulder rests on the glass: a little further in, it would be seen inside the bulb. */
+    build(W, o) {
+      const K = W, r = K.rig(), [body, wall, deep, iris, lace] = SKIN[o.stage], y = .93, t = r.add("torso", r.body, [0, y, 0]), bulb = W.lathe(CURVE.map(p => [Math.max(0, p.x), p.y]), { seg: 96, crease: 80 });
+      /* The far side of the glass, lit from inside: hot by the filament, deep in colour towards the edge. */
+      r.wall = W.material("matte", { glow: .34, selfC: 1, r: .5, wall: 1 }); r.wall.side = T.BackSide; r.wall.shadowSide = T.BackSide;
+      W.put(t, bulb, r.wall, null, { s: .985, shadow: true, paint: p => { const l = Math.hypot(p[0], p[1] - .1, p[2] * .6), k = W.smooth(.1, .5, l), b = W.smooth(-.18, -.5, p[1]); const c = W.lin(wall), e = W.lin(deep), h = W.blend(wall, 0xffffff, .22); return [0, 1, 2].map(i => W.mix(W.mix(W.mix(h[i], c[i], W.smooth(0, .6, k)), W.mix(c[i], e[i], .75), W.smooth(.5, 1, k)), e[i], b * .7)); } }).receiveShadow = false;
+      const front = W.glassy(body, { a: .13, edge: .82, glow: .1 }); W.put(t, bulb, front, null); r.front = front;
+      /* The mount: a little glass foot, its bead, two wires that carry the current and two that hold the coil. */
+      W.put(t, W.lathe([[.1, -.5], [.085, -.44, .03], [.035, -.38, .03], [.028, -.26, .02], [.04, -.235, .02], [.028, -.21, .012], [0, -.205]], { seg: 36 }), W.glassy(0xffffff, { a: .22, edge: .85 }), null);
+      for (const d of [-1, 1]) { W.put(t, W.tube([[.02 * d, -.5, -.03], [.022 * d, -.3, -.035], [.05 * d, -.18, -.06], [.16 * d, .1, -.09], [.172 * d, .155, -.09]], .0085, { rad: 10 }), "steel", 0xb98a4e); W.put(t, W.tube([[.006 * d, -.23, -.03], [.03 * d, -.02, -.085], [.058 * d, .19, -.09], [.066 * d, .235, -.088]], .005, { rad: 8 }), "steel", 0xd8dbe4); W.ball(t, "steel", 0xd8dbe4, [.172 * d, .158, -.09], .015); }
+      /* The coil: a wire wound around a line that goes up and down. */
+      const base = new T.CatmullRomCurve3([[-.172, .158], [-.115, .27], [-.062, .205], [0, .3], [.062, .205], [.115, .27], [.172, .158]].map(p => new T.Vector3(p[0], p[1], -.09))), coil = []; for (let i = 0; i <= 420; i++) { const u = i / 420, p = base.getPoint(u), g = base.getTangent(u), n = new T.Vector3(-g.y, g.x, 0), a = u * PI * 2 * 40; coil.push([p.x + n.x * Math.cos(a) * .0175, p.y + n.y * Math.cos(a) * .0175, p.z + Math.sin(a) * .0175]); }
+      r.coil = W.light(0xff7a10, 1.6); W.put(t, W.tube(coil, .0055, { rad: 6, seg: 840 }), r.coil, null);
+      const glow = r.add("glow", t, [0, .2, -.09]); { const n = 24, h = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { c: { value: new T.Color(0xffc65a).convertSRGBToLinear() }, k: { value: .5 } }, vertexShader: "varying vec2 v;void main(){v=position.xy;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);float s=length(vec3(modelMatrix[0]));p.xy+=position.xy*s;gl_Position=projectionMatrix*p;}", fragmentShader: "varying vec2 v;uniform vec3 c;uniform float k;void main(){float l=length(v*vec2(.8,1.));gl_FragColor=vec4(c*k*pow(max(0.,1.-l),2.2),0.);}" }); h.userData = { solo: true, glass: true }; r.halo = h; W.put(glow, new T.PlaneGeometry(2, 2), h, null, { s: .34 }); }
+      /* What the window of the studio leaves on the glass. */
+      const shine = (pts, w, a) => { const m = W.light(0xffffff, 1.15); m.transparent = true; m.opacity = a; m.depthWrite = false; W.put(t, W.tube(pts.map(p => [p[0], p[1], z(p[0], p[1]) + .001]), u => w * Math.pow(Math.sin(PI * W.clamp(u, .04, .96)), .6), { rad: 10, flat: .35, seg: 30 }), m, null, { shadow: false }); }; shine([[-.312, .07], [-.29, .15], [-.245, .222], [-.185, .28], [-.115, .32]], .021, .92); shine([[-.332, .0], [-.33, .028]], .017, .85); shine([[.352, -.1], [.36, -.02], [.35, .06], [.325, .125]], .0085, .4);
+      /* The collar and the screw base: brass, with a thread that really climbs. */
+      const rows = []; for (let i = 0; i <= 88; i++) rows.push([.196, -.655 + i * .145 / 88]); const PITCH = .036;
+      W.put(t, W.lathe(rows, { seg: 84, crease: 80, wave: (a, yy) => { const e = Math.min(1, (yy + .655) / .02, (-.51 - yy) / .02), q = Math.cos((yy / PITCH) * PI * 2 + a); return 1 + .062 * (q > 0 ? Math.pow(q, .8) : -Math.pow(-q, .8)) * Math.max(0, e); } }), "brass", 0xd9c08a);
+      W.put(t, W.lathe([[.165, -.522, .01], [.212, -.522, .012], [.223, -.505, .012], [.22, -.478, .012], [.206, -.462, .01], [.188, -.468]], { seg: 84 }), "steel", 0xcfd6e4); for (let i = 0; i < 16; i++) { const a = i * PI / 8; W.ball(t, "steel", 0x8e97aa, [Math.sin(a) * .2205, -.49, Math.cos(a) * .2205], [.008, .008, .008], { shadow: false }); }
+      W.put(t, W.lathe([[0, -.735], [.05, -.735, .015], [.075, -.72, .012], [.098, -.7, .012], [.17, -.672, .02], [.19, -.655, .01], [.17, -.645], [0, -.645]], { seg: 64 }), "enamel", 0x25223f); W.put(t, W.lathe([[0, -.752], [.034, -.75, .014], [.046, -.732, .01], [.04, -.72], [0, -.72]], { seg: 36 }), "steel", 0xd6d9e2);
+      /* The face. */
+      const F = W.K.T && new T.Group(); F.userData.joint = "face"; t.add(F); W.face(r, W.beads(r, F, z, { x: .132, y: .035, s: .062, tall: 1.42, iris, turn: .34 }), W.mouth(r, F, (x, yy) => z(x, yy) + .004, { y: -.115, w: .074 }));
+      for (const d of [-1, 1]) W.stain(t, at(.235 * d, -.075), 0xff5a6e, .066, .046, { a: .78 });
+      /* Arms and legs. The shoulder rests on the glass: further in it would be seen inside the bulb. */
       for (const [s, d] of [["L", 1], ["R", -1]]) {
-        const a = r.add("arm" + s, r.body, [.386 * d, y - .2, 0]); a.rotation.z = .42 * d; K.rod(a, LIMB, [0, 0, 0], [0, -.2, 0], .034); K.ball(a, LIMB, [0, 0, 0], .038); K.ball(a, LIMB, [0, -.245, .01], [.07, .078, .066]); K.ball(a, LIMB, [-.055 * d, -.225, .035], [.03, .042, .03]); r.anchors["hand" + s] = r.anchor("hand" + s, a, [0, -.28, 0]);
-        const l = r.add("leg" + s, r.root, [.105 * d, .3, 0]); K.rod(l, LIMB, [0, .02, 0], [0, -.23, 0], .038); K.ball(l, LIMB, [0, -.235, .05], [.082, .062, .125]);
+        const a = r.add("arm" + s, r.body, [.39 * d, y - .2, 0]); a.rotation.z = .42 * d; W.put(a, W.lathe([[0, -.03], [.038, -.026, .012], [.05, 0, .02], [.038, .026, .012], [0, .03]], { seg: 32 }), "rubber", DARK, { r: [0, 0, PI / 2] }); W.put(a, cable([[0, 0, 0], [.006 * d, -.08, .004], [0, -.2, 0]], .028, 13), "rubber", LIMB); const h = new T.Group(); h.position.set(0, -.21, 0); a.add(h); glove(W, h, d); r.anchors["hand" + s] = r.anchor("hand" + s, a, [0, -.3, .02]);
+        const l = r.add("leg" + s, r.root, [.105 * d, .3, 0]); W.put(l, cable([[0, .06, 0], [.004 * d, -.06, .006], [0, -.18, 0]], .031, 14), "rubber", LIMB); W.put(l, W.lathe([[.024, -.004], [.044, 0, .01], [.047, .02, .01], [.03, .034]], { seg: 32 }), "rubber", DARK, { p: [0, .0, 0] }); const f = new T.Group(); f.position.set(0, -.19, 0); f.rotation.y = .16 * d; l.add(f); shoe(W, f, d, lace);
       }
       /* What only shows in its movement: the rocket, the shield, the stars of a knock and the rays of the light. */
-      const m = r.add("rocket", r.body, [0, .72, -.47]); m.scale.setScalar(HID); K.put(m, K.lathe([[0, -.27], [.1, -.27], [.135, -.2], [.14, .1], [.11, .24], [.05, .33], [0, .35]], 16), 0xff9f1c); K.ball(m, 0xffffff, [0, .08, -.135], [.055, .055, .02]); K.put(m, K.CONE, 0xff4f4f, { p: [0, .3, 0], s: [.085, .13, .085] }); for (const d of [-1, 1]) K.put(m, K.slab(.1, .16, .03, .03, .01), 0xff4f4f, { p: [.15 * d, -.2, 0], r: [0, 0, .35 * d] });
-      const fl = r.add("flame", m, [0, -.26, 0]); K.put(fl, K.DROP, 0xff8a1f, { r: [Math.PI, 0, 0], s: 1.05 }); K.put(fl, K.DROP, 0xffe066, { r: [Math.PI, 0, 0], p: [0, 0, -.05], s: [.6, .7, .6], line: false });
-      const b = r.add("shield", r.body, [0, .7, 0]); b.scale.setScalar(HID); K.ball(b, K.glass(0x4cb2ff, .3), [0, 0, 0], .86); K.put(b, K.tube([[-.5, .42, .56], [-.36, .58, .53], [-.18, .69, .49]], .022, false, 8), 0xffffff, { line: false });
-      const st = r.add("stars", r.body, [0, 1.46, 0]); st.scale.setScalar(HID); for (let i = 0; i < 3; i++) { const q = i * 2.094; K.put(st, K.thick(star(.095), .05, .012), 0xffd23d, { p: [Math.cos(q) * .33, 0, Math.sin(q) * .33], r: [0, -q + 1.57, 0] }); }
-      const ray = r.add("rays", t, [0, 0, 0]); ray.scale.setScalar(HID); for (let i = 0; i < 9; i++) { const q = (i - 4) * .47, s = Math.sin(q), c = Math.cos(q), w = i % 2 ? .13 : .19; K.rod(ray, 0xffc83d, [s * .54, c * .54, 0], [s * (.54 + w), c * (.54 + w), 0], .026, { line: false }); }
-      r.anchor("head", t, [0, .38, 0]); r.anchor("eyes", t, [0, .035, z(0, .035)]); r.anchor("neck", t, [0, -.43, 0]); r.anchor("chest", t, [0, -.34, z(0, -.34)]); r.anchor("back", t, [0, -.2, -.36]);
-      return r;
+      const m = r.add("rocket", r.body, [0, .7, -.5]); m.scale.setScalar(HID); W.put(m, W.lathe([[0, -.25], [.085, -.25, .02], [.125, -.2, .03], [.142, -.05, .1], [.138, .1, .06], [.112, .2]], { seg: 48 }), "enamel", 0xff9f1c); W.put(m, W.lathe([[.115, .195, .01], [.1, .24, .04], [.06, .32, .04], [.012, .372, .012], [0, .375]], { seg: 48 }), "enamel", 0xf4434a); W.put(m, W.lathe([[.112, .185, .006], [.122, .19, .006], [.122, .206, .006], [.108, .212]], { seg: 48 }), "steel", 0xdfe4ee); W.put(m, W.lathe([[.06, -.24], [.075, -.29, .01], [.1, -.33, .006], [.09, -.33, .004], [.06, -.28]], { seg: 40 }), "steel", 0x8d94a6);
+      W.put(m, W.K.T && new T.TorusGeometry(.05, .012, 14, 40), "steel", 0xdfe4ee, { p: [0, .06, -.138] }); W.ball(m, "gem", 0x7fd4ff, [0, .06, -.132], [.048, .048, .022]); for (let i = 0; i < 10; i++) { const a = i * PI / 5; W.ball(m, "steel", 0xfff2d8, [Math.sin(a) * .14, -.12, Math.cos(a) * .14], .009); }
+      for (const a of [0, 2.094, 4.189]) { const g = new T.Group(); g.rotation.y = a + PI / 2; m.add(g); W.put(g, W.cut(W.shape([[.1, -.02, .02], [.13, -.06, .05], [.235, -.2, .05], [.24, -.3, .02], [.2, -.29, .03], [.11, -.23, .02]]), .034, .012), "enamel", 0xf4434a); } for (const d of [-1, 1]) W.put(m, W.tube([[.09 * d, .12, .1], [.16 * d, .16, .26], [.26 * d, .02, .4], [.22 * d, -.14, .36]], .016, { rad: 10, flat: .4 }), "cloth", DARK);
+      const fl = r.add("flame", m, [0, -.32, 0]); const drop = (k, c, p) => W.put(fl, W.lathe([[0, 0], [.07, -.02], [.092, -.09], [.075, -.19], [.035, -.31], [0, -.4]].map(q => [q[0] * k, q[1] * k]).reverse(), { curve: 30, seg: 28, crease: 80 }), W.light(c, p), null); drop(1, 0xff7a1a, 1.5); const hot = W.light(0xffe58a, 2.2); W.put(fl, W.lathe([[0, 0], [.07, -.02], [.092, -.09], [.075, -.19], [.035, -.31], [0, -.4]].map(q => [q[0] * .62, q[1] * .62]).reverse(), { curve: 30, seg: 28, crease: 80 }), hot, null, { p: [0, .01, -.045] });
+      const b = r.add("shield", r.body, [0, .7, 0]); b.scale.setScalar(HID); W.put(b, W.sphere(80, 56), W.glassy(0x3aa9ff, { a: .1, edge: .8, glow: .25 }), null, { s: .87 }); W.put(b, W.sphere(80, 56), W.glassy(0x3aa9ff, { a: .06, edge: .5, back: true }), null, { s: .87 }); const arc = (p, w) => W.put(b, W.tube(p, u => w * Math.pow(Math.sin(PI * W.clamp(u, .04, .96)), .6), { rad: 10, flat: .4 }), W.light(0xffffff, 1.2), null); arc([[-.56, .4, .54], [-.42, .57, .51], [-.22, .7, .47]], .024); arc([[-.64, .24, .54], [-.61, .31, .54]], .02); for (let i = 0; i < 9; i++) { const a = i * 2.4, q = -.75 + i * .19, l = Math.sqrt(1 - q * q) * .885; W.put(b, W.cut(W.starPts(.035, .32, 4), .012, .004), W.light(0xd9f2ff, 1.6), null, { p: [Math.sin(a) * l, q * .885, Math.cos(a) * l], r: [0, a, .3] }); }
+      const st = r.add("stars", r.body, [0, 1.5, 0]); st.scale.setScalar(HID); for (let i = 0; i < 5; i++) { const q = i * 1.2566; W.put(st, W.cut(W.starPts(i % 2 ? .06 : .1, .5), .05, .02), "candy", i % 2 ? 0xffffff : 0xffc21f, { p: [Math.cos(q) * .36, i % 2 * .05, Math.sin(q) * .36], r: [0, -q + 1.57, .2] }); }
+      const ray = r.add("rays", t, [0, 0, 0]); ray.scale.setScalar(HID); for (let i = 0; i < 11; i++) { const q = (i - 5) * .4, s = Math.sin(q), c = Math.cos(q), w = i % 2 ? .1 : .19; W.put(ray, W.tube([[s * .53, c * .53, 0], [s * (.53 + w), c * (.53 + w), 0]], u => .012 + .014 * Math.sin(PI * u), { rad: 12, seg: 12 }), W.light(0xffbf3a, 1.7), null); }
+      r.anchor("head", t, [0, .38, 0]); r.anchor("eyes", t, [0, .035, z(0, .035)]); r.anchor("neck", t, [0, -.43, 0]); r.anchor("chest", t, [0, -.34, z(0, -.34)]); r.anchor("back", t, [0, -.2, -.36]); return r;
     },
-    tick(r) {
-      if (r.ink) { r.root.traverse(q => { if (r.ink && q.userData.isLine && q !== r.ink) { r.ink.material = q.material; r.ink = null; } }); }
-      if (r.wall) r.wall.emissiveIntensity = Math.min(.75, .06 + r.joints.glow.scale.x * .1);
-    },
+    tick(r) { const g = r.joints.glow.scale.x; r.wall.emissiveIntensity = Math.min(1.2, .04 + .3 * g); r.halo.uniforms.k.value = .22 + .4 * g; r.coil.color.set(0xff7a10).convertSRGBToLinear().multiplyScalar(.5 + 1.15 * g); },
     moves: {
-      corre: { dur: .52, loop: true, label: "Correr", f(a, k) { const s = Math.sin(k * Math.PI * 2), h = Math.abs(Math.cos(k * Math.PI * 2)); a("body", "rx", .2); a("body", "y", .02 + .09 * h); a("body", "rz", .05 * s); a("body", "ry", .1 * s); a("legL", "rx", -1.15 * s); a("legR", "rx", 1.15 * s); a("legL", "y", .02 + .11 * Math.max(0, Math.cos(k * Math.PI * 2))); a("legR", "y", .02 + .11 * Math.max(0, -Math.cos(k * Math.PI * 2))); a("armL", "rx", 1.25 * s - .5); a("armR", "rx", -1.25 * s - .5); a("armL", "rz", -.1); a("armR", "rz", .1); } },
+      corre: { dur: .52, loop: true, label: "Correr", f(a, k) { const s = Math.sin(k * PI * 2), h = Math.abs(Math.cos(k * PI * 2)); a("body", "rx", .2); a("body", "y", .02 + .09 * h); a("body", "rz", .05 * s); a("body", "ry", .1 * s); a("legL", "rx", -1.15 * s); a("legR", "rx", 1.15 * s); a("legL", "y", .02 + .11 * Math.max(0, Math.cos(k * PI * 2))); a("legR", "y", .02 + .11 * Math.max(0, -Math.cos(k * PI * 2))); a("armL", "rx", 1.25 * s - .5); a("armR", "rx", -1.25 * s - .5); a("armL", "rz", -.1); a("armR", "rz", .1); } },
       agacha: { dur: 1.3, label: "Agacharse", f(a, k) { const u = soft(k, .16, .2), q = up((k - .2) / .55); a("body", "sy", -.41 * u); a("body", "sx", .18 * u); a("body", "sz", .18 * u); a("body", "x", .02 * u * Math.sin(k * 40)); for (const [l, d] of [["legL", 1], ["legR", -1]]) { a(l, "y", -.12 * u); a(l, "sy", -.42 * u); a(l, "x", .07 * d * u); } a("armL", "rz", .75 * u + .2 * q); a("armR", "rz", -.75 * u - .2 * q); } },
       hit: { dur: 1.8, label: "Chocar", mood: "dizzy", f(a, k, t) { const u = soft(k, .1, .22), b = k < .3 ? up(k / .3) : 0; a("body", "rx", -.34 * u); a("root", "z", -.2 * u); a("root", "y", .2 * b); a("body", "rz", .1 * u * Math.sin(t * 7)); for (const l of ["legL", "legR"]) a(l, "z", -.09 * u); a("legL", "rx", -.7 * b - .12 * u); a("legR", "rx", -.45 * b - .12 * u); a("armL", "rz", 1.5 * b + .5 * u); a("armR", "rz", -1.5 * b - .5 * u); show(a, "stars", u); a("stars", "ry", t * 4); a("stars", "z", -.38 * u); a("glow", "sx", -.6 * u); a("glow", "sy", -.6 * u); } },
-      enciende: { dur: 2.2, label: "Encenderse", mood: "celebrate", f(a, k, t) { const f = k < .16 ? (k * 25 % 2 < 1 ? .5 : 0) : 1, u = soft(k, .02, .15) * f, w = 1 + .05 * Math.sin(t * 9); all(a, "glow", 2.1 * u * w); show(a, "rays", soft(k - .16, .12, .15) * w); a("rays", "rz", .12 * Math.sin(t * 3)); a("body", "sy", .07 * u); a("body", "y", .05 * u); a("armL", "rz", 1.9 * u); a("armR", "rz", -1.9 * u); } },
+      enciende: { dur: 2.2, label: "Encenderse", mood: "celebrate", f(a, k, t) { const f = k < .16 ? (k * 25 % 2 < 1 ? .5 : 0) : 1, u = soft(k, .02, .15) * f, w = 1 + .05 * Math.sin(t * 9); all(a, "glow", 1.1 * u * w); show(a, "rays", soft(k - .16, .12, .15) * w); a("rays", "rz", .12 * Math.sin(t * 3)); a("body", "sy", .07 * u); a("body", "y", .05 * u); a("armL", "rz", 1.9 * u); a("armR", "rz", -1.9 * u); } },
       cohete: { dur: 2.6, label: "Volar con el cohete", mood: "celebrate", f(a, k, t) { const u = soft(k, .1, .08), h = Math.min(1, Math.max(0, (k - .14) / .2)) * Math.min(1, Math.max(0, (.9 - k) / .2)), e = h * h * (3 - 2 * h); show(a, "rocket", u); a("flame", "sy", -.6 + 1.5 * e + .25 * Math.sin(t * 50)); a("root", "y", .46 * e + .05 * e * Math.sin(t * 6)); a("body", "rx", .5 * e); a("legL", "rx", .85 * e + .15 * Math.sin(t * 9) * e); a("legR", "rx", .6 * e - .15 * Math.sin(t * 9) * e); a("legL", "z", -.2 * e); a("legR", "z", -.2 * e); a("armL", "rx", -2.5 * e); a("armR", "rx", .9 * e); } },
       escudo: { dur: 2.2, label: "Ponerse el escudo", f(a, k, t) { const u = soft(k, .14, .1), e = k < .14 ? u * (1 + .25 * up(k / .14)) : u; show(a, "shield", e * (1 + .03 * Math.sin(t * 6))); a("shield", "ry", t * .8); const q = up((k - .45) / .14); a("shield", "x", .05 * q * Math.sin(t * 60)); a("body", "x", .04 * q); a("armL", "rz", .9 * u); a("armR", "rz", -.9 * u); a("body", "y", .04 * u * Math.abs(Math.sin(t * 5))); } }
     }
   });
-  /* A star of five points and round corners. */
-  function star(s) { const q = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, l = i % 2 ? s * .5 : s; q[i ? "lineTo" : "moveTo"](Math.sin(a) * l, Math.cos(a) * l); } return q; }
 })();
