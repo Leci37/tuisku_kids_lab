@@ -71,7 +71,7 @@ def main(args):
             pg.route("**/three.min.js", lambda r: r.fulfill(path=str(M3D / "vendor/three.min.js"), content_type="text/javascript"))
             pg.goto(page_file.as_uri())
             try:
-                pg.wait_for_function("window.visor&&visor.ready", timeout=60000)
+                pg.wait_for_function("window.visor&&visor.ready", timeout=180000 if "--page" in args else 60000)
                 for one, stage in dict.fromkeys((s["id"], s.get("stage")) for _, shots, _ in jobs for s in shots):
                     s = pg.evaluate("([i,s])=>({...visor.stats(i,s),kind:m3d.defs[i].kind})", [one, stage])
                     print(f"{one}:{stage or ''} {s['kind']} triangles={s['tris']}{' OVER' if s['tris'] > LIMIT[s['kind']] else ''} meshes={s['calls']} made in {s['ms']} ms")

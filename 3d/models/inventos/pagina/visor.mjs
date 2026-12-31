@@ -11,13 +11,13 @@ const DAY={sky:['#a9cdf5','#f4f8ff'],floor:'#e9eefb'};
 let m=null,fit=null,stage='',yaw=.45,up=.14,near=1,vy=0,drag=null,seen=true,clock=0,last=0,dirty=true;
 const today=(d,s)=>d.today&&PAGINA.svg[d.today.replace('{stage}',s)],first=d=>(d.stages||['adulta'])[0];
 function box(o){const b=new T.Box3(),q=new T.Box3();o.updateMatrixWorld(true);o.traverse(c=>{if(!c.isMesh)return;let v=c;while(v){if(!v.visible)return;v=v.parent}if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();b.union(q.copy(c.geometry.boundingBox).applyMatrix4(c.matrixWorld))});const s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());return{h:s.y,r:Math.max(...[b.max.x,-b.min.x,b.max.z,-b.min.z]),y:c.y,s}}
-/* The whole thing in view, whatever the shape of the window. ``at``: a point to look at, to see something close. */
-function aim(f,a,e,asp,room=1.35,at){const h=Math.max(f.h*room,f.r*2*room/asp),d=h/2/Math.tan(13*Math.PI/180)+f.r*.4,c=at||[0,f.y+(asp<.9?f.h*.04:0),0];cam.aspect=asp;cam.near=Math.max(.05,d-f.r*3-2);cam.far=d+f.r*4+8;cam.updateProjectionMatrix();cam.position.set(c[0]+Math.sin(a)*Math.cos(e)*d,c[1]+Math.sin(e)*d,c[2]+Math.cos(a)*Math.cos(e)*d);cam.lookAt(...c)}
+/* The whole thing in view, whatever the shape of the window: seen from above, how deep it is also takes height. ``at``: a point to look at, to see something close. */
+function aim(f,a,e,asp,room=1.35,at){const h=Math.max(f.h*room,(f.h*Math.cos(e)+f.r*2*Math.sin(Math.abs(e)))*1.1,f.r*2*room/asp),d=h/2/Math.tan(13*Math.PI/180)+f.r*.4,c=at||[0,f.y+(asp<.9?f.h*.04:0),0];cam.aspect=asp;cam.near=Math.max(.05,d-f.r*3-2);cam.far=d+f.r*4+8;cam.updateProjectionMatrix();cam.position.set(c[0]+Math.sin(a)*Math.cos(e)*d,c[1]+Math.sin(e)*d,c[2]+Math.cos(a)*Math.cos(e)*d);cam.lookAt(...c)}
 function use(id,o){if(m)m.dispose();m=K.make(id,o);scene.add(m.root);fit=box(m.root);const d=K.defs[id],l={...DAY,...(d.look||{})};st.look({...l,size:Math.max(fit.h,fit.r*1.5)});dirty=true;return m}
 const btn=(k,v,t,on)=>`<button type="button" data-${k}="${v}" aria-pressed="${!!on}">${t}</button>`;
 function show(id,play){const d=K.defs[id],l=d.look||{};if(!d.stages||!d.stages.includes(stage))stage=first(d);use(id,{stage});const mv=m.moves;near=1;yaw=l.yaw===undefined?.45:l.yaw;up=l.up===undefined?.16:l.up;
   $('nombre').textContent=d.name||id;$('escena').style.setProperty('--tx',l.night?'#fff':'');
-  $('movs').innerHTML=mv.map(n=>btn('mov',n,(d.moves[n]&&d.moves[n].label)||LABEL[n]||n)).join('');$('caras').hidden=!m.moods.length;$('caras').innerHTML=m.moods.map(n=>btn('cara',n,MOOD[n]||n,n==='happy')).join('');
+  $('movs').innerHTML=mv.map(n=>btn('mov',n,(d.moves[n]&&d.moves[n].label)||LABEL[n]||n)).join('');const moods=d.kind==='scene'?[]:m.moods;$('caras').hidden=!moods.length;$('caras').innerHTML=moods.map(n=>btn('cara',n,MOOD[n]||n,n==='happy')).join('');
   $('etapa').hidden=!d.stages;$('etapa').innerHTML=(d.stages||[]).map(s=>`<option value="${s}"${s===stage?' selected':''}>${s}</option>`).join('');
   const h=today(d,stage);$('hoy').hidden=!h;if(h)$('hoy').firstElementChild.src=h;if(play&&mv.length&&!l.still)m.play(mv[0])}
 /* A slow phone gets fewer points and no shadow in the corners, before it stutters. */

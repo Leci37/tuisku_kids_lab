@@ -123,7 +123,7 @@
   /* The metal net over each capsule: seen through, as the real one. */
   const net = () => once("net", () => W.picture(256, 256, x => { x.clearRect(0, 0, 256, 256); x.fillStyle = "#fff"; x.fillRect(0, 0, 256, 256); x.globalCompositeOperation = "destination-out"; for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { x.beginPath(); for (let k = 0; k < 6; k++) { const a = k * PI / 3 + PI / 6; x.lineTo((i + .5 * (j % 2) + .25) * 32 + cos(a) * 14.4, (j + .5) * 32 + sin(a) * 14.4); } x.fill(); if (i === 7 && j % 2) { x.beginPath(); for (let k = 0; k < 6; k++) { const a = k * PI / 3 + PI / 6; x.lineTo(-8 + cos(a) * 14.4, (j + .5) * 32 + sin(a) * 14.4); } x.fill(); } } }));
   const grid = (R, n = 5) => once("grid" + R + n, () => { const g = new T.CircleGeometry(R, 40), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / R * n / 2, p.getY(i) / R * n / 2); return g; });
-  const wire = () => { const m = net(); m.wrapS = m.wrapT = T.RepeatWrapping; return material("steel", { map: m, alphaTest: .5 }); };
+  const wire = (of = "steel") => { const m = net(); m.wrapS = m.wrapT = T.RepeatWrapping; return material(of, { map: m, alphaTest: .5 }); };
   function sonar(g) {
     const front = board("sonar", 17.7, 8, "#1360b8", p => {
       for (let i = 0; i < 24; i++) { const x = -8 + hash(i, 1) * 16, y = -3.2 + hash(i, 2) * 6.4, l = 1 + hash(i, 3) * 3, s = hash(i, 4) > .5 ? 1 : -1; p.trace([[x, y], [x + l, y], [x + l + .5, y + .5 * s], [x + l + .5, y + 1.6 * s]], .12); p.via(x, y, .12); }

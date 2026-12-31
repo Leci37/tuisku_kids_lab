@@ -45,7 +45,7 @@ def build(out, ids=None, still=False):
         html = html.replace(key, value)
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "index.html").write_text(html, encoding="utf-8", newline="\n")
+    (out / "index.html").write_bytes(html.encode("utf-8"))
     return out / "index.html"
 
 

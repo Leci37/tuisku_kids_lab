@@ -53,7 +53,7 @@
     void main(){vec4 c=texture2D(tC,vUv);float ao=texture2D(tA,vUv).r;vec2 e=(vUv-vec2(.5,horizon))*vec2(asp,1.);
       vec3 bg=mix(low,top,smoothstep(0.,1.,vUv.y));bg+=glow*exp(-dot(e,e)*5.5);
       vec3 col=c.rgb;float m=max(col.r,max(col.g,col.b));vec3 a=vec3(ao);a=mix(a,vec3(1.),smoothstep(1.2,3.,m));vec3 k=clamp(col/max(m,.001),0.,1.);a=pow(a,1.12-.42*k);
-      col=bg*(1.-c.a)+col*a;col+=(texture2D(tB0,vUv).rgb*.4+texture2D(tB1,vUv).rgb*.32+texture2D(tB2,vUv).rgb*.24+texture2D(tB3,vUv).rgb*.2)*bloom;
+      col=bg*(1.-clamp(c.a,0.,1.))+max(col,vec3(0.))*a;col+=(texture2D(tB0,vUv).rgb*.4+texture2D(tB1,vUv).rgb*.32+texture2D(tB2,vUv).rgb*.24+texture2D(tB3,vUv).rgb*.2)*bloom;
       vec2 v=vUv-.5;col*=1.-dot(v,v)*.22;col=tone(col);col=mix(col,col*col*(3.-2.*col),.14);
       col=mix(col*12.92,1.055*pow(max(col,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,col));
       col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(col,1.);}`;
