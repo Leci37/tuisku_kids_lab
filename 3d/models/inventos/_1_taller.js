@@ -20,8 +20,10 @@
   /* ---------- the grain: one small tile of noise that every material reads at its own size ---------- */
   const GRAIN = once("grain", () => {
     const n = 128, H = new Float32Array(n * n), data = new Uint8Array(n * n * 4);
-    const noise = (x, y, f, s) => { const i = Math.floor(x * f), j = Math.floor(y * f), u = x * f - i, v = y * f - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), h = (p, q) => hash((p + f) % f + s * 17, (q + f) % f + s * 5); return mix(mix(h(i, j), h(i + 1, j), a), mix(h(i, j + 1), h(i + 1, j + 1), a), b); };
-    const low = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x / n, Y = y / n; H[y * n + x] = noise(X, Y, 16, 1) * .45 + noise(X, Y, 32, 2) * .32 + noise(X, Y, 64, 3) * .23; low[y * n + x] = noise(X, Y, 3, 4) * .6 + noise(X, Y, 7, 5) * .4; }
+    /* Each corner of the noise is worked out once: for every point of it, this was the slowest part of opening the page on a phone. */
+    const table = (f, s) => ({ f, C: Float64Array.from({ length: f * f }, (_, k) => hash(k % f + s * 17, Math.floor(k / f) + s * 5)) });
+    const noise = (x, y, { f, C }) => { const i = Math.floor(x * f), j = Math.floor(y * f), u = x * f - i, v = y * f - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), I = (i + 1) % f, J = (j + 1) % f; return mix(mix(C[j * f + i], C[j * f + I], a), mix(C[J * f + i], C[J * f + I], a), b); };
+    const A = table(16, 1), B = table(32, 2), D = table(64, 3), E = table(3, 4), F = table(7, 5), low = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x / n, Y = y / n; H[y * n + x] = noise(X, Y, A) * .45 + noise(X, Y, B) * .32 + noise(X, Y, D) * .23; low[y * n + x] = noise(X, Y, E) * .6 + noise(X, Y, F) * .4; }
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, dx = H[y * n + (x + 1) % n] - H[y * n + (x + n - 1) % n], dy = H[(y + 1) % n * n + x] - H[(y + n - 1) % n * n + x]; data.set([clamp(dx * .9 + .5) * 255, clamp(dy * .9 + .5) * 255, clamp(H[i]) * 255, clamp(low[i]) * 255], i * 4); }
     const t = new T.DataTexture(data, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
   });

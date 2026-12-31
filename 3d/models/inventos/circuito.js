@@ -22,13 +22,14 @@
      free, in the columns a and j, and that is where the cables go. */
   const FIRST = 15, pinHole = (side, i) => (side === "L" ? "a" : "j") + (FIRST + i);
   /* The circuit. ``join``: which hole or which pin of a piece each end is in; ``pin``: the pin of the NodeMCU it is for.
-     Colours: the ones of today's diagram. Each step is one movement of the scene. */
+     Colours: the ones of today's diagram. The paths (``via``) are measured from where the scene is seen:
+     none of them covers the name of a pin in use, a light or the plug of another cable, as the first ones did. Each step is one movement of the scene. */
   const CIRCUIT = {
     leds: [
-      { id: "red", label: "El LED rojo, a D5", pin: "R7", tag: "D5", parts: [{ cable: 0xff4f4f, a: "j22", b: "i2", via: [[7, -1, 4.6], [5.3, 6, 5]] }, { resistor: "220 Ω", a: "g2", b: "g5" }, { led: RED, name: "red", a: "j5", b: "-5" }] },
-      { id: "yellow", label: "El LED amarillo, a D6", pin: "R8", tag: "D6", parts: [{ cable: 0xe0a800, a: "j23", b: "i4", via: [[5.9, -2, 5.2], [4.3, 5, 5.2]] }, { resistor: "220 Ω", a: "f4", b: "f8" }, { led: YELLOW, name: "yellow", a: "j8", b: "-8" }] },
-      { id: "green", label: "El LED verde, a D7", pin: "R9", tag: "D7", parts: [{ cable: 0x22d47b, a: "j24", b: "i7", via: [[4.8, -3, 5.6], [3.6, 3.5, 5]] }, { resistor: "220 Ω", a: "g7", b: "g11" }, { led: GREEN, name: "green", a: "j11", b: "-11" }] },
-      { id: "gnd", label: "La fila azul, a GND", pin: "R6", tag: "GND", parts: [{ cable: INK, a: "j21", b: "-20", rise: 3.4 }] }
+      { id: "red", label: "El LED rojo, a D5", pin: "R7", tag: "D5", parts: [{ cable: 0xff4f4f, a: "j22", b: "i2", via: [[8.1, -5.6, 3.6], [8.9, -1.8, 4.8], [7.3, 2.8, 5.8], [6.8, 7, 5.8], [6.5, 10.8, 5.2]] }, { resistor: "220 Ω", a: "g2", b: "g5" }, { led: RED, name: "red", a: "j5", b: "-5" }] },
+      { id: "yellow", label: "El LED amarillo, a D6", pin: "R8", tag: "D6", parts: [{ cable: 0xe0a800, a: "j23", b: "i4", via: [[7.3, -6, 4.6], [7.6, -1.5, 5], [6.25, 3.2, 5.2], [5.95, 8, 5]] }, { resistor: "220 Ω", a: "f4", b: "f8" }, { led: YELLOW, name: "yellow", a: "j8", b: "-8" }] },
+      { id: "green", label: "El LED verde, a D7", pin: "R9", tag: "D7", parts: [{ cable: 0x22d47b, a: "j24", b: "i7", via: [[5.5, -6.5, 5], [5.5, -1, 5], [5.2, 3.5, 4.6]] }, { resistor: "220 Ω", a: "g7", b: "g11" }, { led: GREEN, name: "green", a: "j11", b: "-11" }] },
+      { id: "gnd", label: "La fila azul, a GND", pin: "R6", tag: "GND", parts: [{ cable: INK, a: "j21", b: "-20", via: [[7.3, -4.7, 2.6]] }] }
     ],
     buzzer: [{ id: "buzzer", label: "El zumbador, a D8", pin: "R10", tag: "D8", parts: [{ buzzer: true, a: "j25", b: "-27" }] }],
     mic: [
@@ -38,10 +39,10 @@
     ],
     sonar: [
       { id: "vcc", label: "VCC, a VIN (5 V)", pin: "L14", tag: "VIN", parts: [{ cable: 0xe53935, a: "a29", b: "sonar.VCC", via: [[-10, -12, 4.4], [-12.2, 0, 3.6], [-9.5, 14.5, 3.2]] }] },
-      { id: "sgnd", label: "GND, a la fila azul", pin: "R6", tag: "GND", parts: [{ cable: INK, a: "-3", b: "sonar.GND", via: [[7.8, 16.6, 4]] }] },
-      /* These two go round the outside: beside the cables of the lights, nobody could follow them to their pin. */
-      { id: "trig", label: "TRIG, a D1", pin: "R1", tag: "D1", parts: [{ cable: 0xfb8c00, a: "j16", b: "sonar.TRIG", via: [[9.6, 2.6, 4.8], [10.4, 12, 5.2], [5, 18.2, 4.4]] }] },
-      { id: "echo", label: "ECHO, con la de 1 kΩ, a D2", pin: "R2", tag: "D2", parts: [{ cable: 0x8e24aa, a: "c1", b: "sonar.ECHO", rise: 3 }, { resistor: "1 kΩ", a: "d1", b: "g1" }, { cable: 0x8e24aa, a: "j17", b: "h1", via: [[11.4, 1, 5.4], [11.9, 11, 6.4], [7, 15.8, 6.8]] }] },
+      { id: "sgnd", label: "GND, a la fila azul", pin: "R6", tag: "GND", parts: [{ cable: INK, a: "-3", b: "sonar.GND", via: [[7.1, 14.4, 2.4]] }] },
+      /* These two leave on the left: beside the cables of the lights, nobody could follow them to their pin. */
+      { id: "trig", label: "TRIG, a D1", pin: "R1", tag: "D1", parts: [{ cable: 0xfb8c00, a: "j16", b: "sonar.TRIG", via: [[3.7, 1.7, 3.2], [1.3, 5, 3], [0.8, 9.5, 3], [1.4, 14.5, 2]] }] },
+      { id: "echo", label: "ECHO, con la de 1 kΩ, a D2", pin: "R2", tag: "D2", parts: [{ cable: 0x8e24aa, a: "c1", b: "sonar.ECHO", via: [[0, 15.6, 3.4]] }, { resistor: "1 kΩ", a: "d1", b: "g1" }, { cable: 0x8e24aa, a: "j17", b: "h1", via: [[6.4, -0.9, 2.8], [5.7, 1.6, 3], [3.6, 4.8, 2.7], [3.6, 10, 2.7]] }] },
       { id: "divider", label: "La de 2 kΩ, de D2 a GND", pin: "R2", tag: "2 kΩ", parts: [{ resistor: "2 kΩ", a: "j1", b: "-1" }] }
     ]
   };
@@ -184,7 +185,7 @@
     const x0 = ear ? -27 : -13, x1 = 13, y1 = sound ? 32 : 18.4, y0 = -19.6, tilt = group(r.body, [-(x0 + x1) / 2 * P, 2.95, 0], P, [-.17, 0, 0]);
     stand(tilt, x0, x1, y0, y1); breadboard(tilt); if (sound) { sonar(group(tilt, SONAR_AT)); for (const [x, y] of [[-8.2, 3.4], [8.2, 3.4], [-7.4, -3.5], [7.4, -3.5]]) spacer(tilt, SONAR_AT[0] + x, SONAR_AT[1] + y, -3.6, -1.92); }
     if (ear) { mic(group(tilt, MIC_AT)); for (const y of [-2.3, 2.3]) spacer(tilt, MIC_AT[0] - 3.9, MIC_AT[1] + y, -3.6, -2.52); }
-    const chip = r.add("board", tilt, L.BOARD_AT); nodemcu(chip, all.map(s => s.pin), undefined, Object.fromEntries(all.map(s => [s.pin, (s.parts.find(q => q.cable !== undefined) || {}).cable]))); done.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach(q => part(tilt, q)));
+    const chip = r.add("board", tilt, L.BOARD_AT); nodemcu(chip, all.map(s => s.pin), undefined, Object.fromEntries(all.flatMap(s => s.parts.filter(q => q.cable !== undefined).map(q => [s.pin, q.cable])))); done.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach(q => part(tilt, q)));
     steps.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach((q, i) => { const a = end(q.a).p, b = end(q.b).p, c = a.map((v, j) => (v + b[j]) / 2), j = r.add(s.id + i, tilt, c); part(group(j, c.map(v => -v)), q); }));
     all.forEach(s => s.parts.forEach(q => { if (!q.led) return; const a = end(q.a).p, b = end(q.b).p, j = tiny(r.add("lit-" + q.name, tilt, [(a[0] + b[0]) / 2, a[1], 1.5])); shine(group(j, [0, 0, 0], 1, [PI / 2, 0, 0]), q.led, 1, { halo: .22 }); W.lamp(r, j, q.led, .5, 1.3, [0, .4, 2.6]); }));
     /* What points at the two ends of the cable, and the sign with the name of the pin over the metal lid. */
