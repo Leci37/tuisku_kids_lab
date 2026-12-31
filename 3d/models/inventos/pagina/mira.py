@@ -2,14 +2,16 @@
 
     python 3d/models/inventos/pagina/mira.py <out.png> <shot> [<shot> ...] [--px 520] [--h 400] [--cols 3] [--page]
 
+    python 3d/models/inventos/pagina/mira.py --fotos <folder>       (the small pictures of every piece, for montar.py)
+
 A shot is ``id[:stage][@yaw,up,room[,x,y,z]][+move,k][/t]``; ``room`` under 1 comes closer and x, y, z is where to look at.
 Several sheets with one turn: put ``::`` between them. It asks for a turn with the shared ``turno.py``, uses the graphics card (not the processor) and always gives the turn back.
 """
-import base64, pathlib, re, subprocess, sys, tempfile, time
+import base64, json, pathlib, re, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from montar import M3D, build  # noqa: E402
+from montar import GROUPS, M3D, build, mark  # noqa: E402
 
 TURN = M3D.parent.parent / "pruebas/2026-12-30_antes_despues/turno.py"
 LIMIT = {"pet": 105000, "thing": 105000, "scene": 380000}
@@ -47,14 +49,24 @@ def job(args):
     return out, shots, [px, opt("--h", px), opt("--cols", min(3, len(shots)))]
 
 
+def photos(pg, folder):
+    """Every piece small, for the list of the page."""
+    ids = [i for _, l in GROUPS for i in l]
+    d = {i: pg.evaluate("i=>visor.shot({id:i},360).toDataURL('image/webp',.84)", i) for i in ids}
+    f = pathlib.Path(folder) / "fotos.json"
+    f.write_bytes(json.dumps({"mark": mark(), "fotos": d}).encode())
+    print(f, f.stat().st_size // 1024, "KB")
+
+
 def main(args):
     from playwright.sync_api import sync_playwright
 
     who = args[args.index("--who") + 1] if "--who" in args else "3D inventos"
     cuts = [-1, *(i for i, a in enumerate(args) if a == "::"), len(args)]
-    jobs = [job(args[a + 1 : b]) for a, b in zip(cuts, cuts[1:])]
-    ids = list(dict.fromkeys(s["id"] for _, shots, _ in jobs for s in shots))
-    out = jobs[0][0]
+    folder = args[1] if args[0] == "--fotos" else None
+    jobs = [] if folder else [job(args[a + 1 : b]) for a, b in zip(cuts, cuts[1:])]
+    ids = list(dict.fromkeys(s["id"] for _, shots, _ in jobs for s in shots)) or None
+    out = jobs[0][0] if jobs else None
     for _ in range(15):
         if turn("pedir", who):
             break
@@ -78,6 +90,8 @@ def main(args):
                 for to, shots, size in jobs:
                     data = pg.evaluate("([l,w,h,c])=>visor.sheet(l,w,h,c)", [shots, *size])
                     to.write_bytes(base64.b64decode(data.split(",")[1]))
+                if folder:
+                    photos(pg, folder)
                 if "--page" in args:
                     pg.wait_for_timeout(700)
                     pg.screenshot(path=str(out.with_name(out.stem + "_pc.png")))

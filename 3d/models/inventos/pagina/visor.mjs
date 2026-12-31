@@ -20,6 +20,10 @@ function show(id,play){const d=K.defs[id],l=d.look||{};if(!d.stages||!d.stages.i
   $('movs').innerHTML=mv.map(n=>btn('mov',n,(d.moves[n]&&d.moves[n].label)||LABEL[n]||n)).join('');const moods=d.kind==='scene'?[]:m.moods;$('caras').hidden=!moods.length;$('caras').innerHTML=moods.map(n=>btn('cara',n,MOOD[n]||n,n==='happy')).join('');
   $('etapa').hidden=!d.stages;$('etapa').innerHTML=(d.stages||[]).map(s=>`<option value="${s}"${s===stage?' selected':''}>${s}</option>`).join('');
   const h=today(d,stage);$('hoy').hidden=!h;if(h)$('hoy').firstElementChild.src=h;if(play&&mv.length&&!l.still)m.play(mv[0])}
+/* A slow phone takes seconds to make a piece: its picture is there at once, and the piece takes its place. */
+const FOTOS=PAGINA.fotos||{};let turn=0;
+function wait(id){const p=FOTOS[id];$('nombre').textContent=K.defs[id].name||id;$('espera').style.backgroundImage=p?`url(${p})`:'';$('espera').hidden=false}
+function see(id,then){const n=++turn;wait(id);setTimeout(()=>{if(n!==turn)return;show(id,true);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(n===turn)$('espera').hidden=true;if(then)then()}))},60)}
 /* A slow phone gets fewer points and no shadow in the corners, before it stutters. */
 let slow=0,count=0,ratio=Math.min(devicePixelRatio||1,2);
 function pace(ms){if(ms>200)return;slow+=ms;if(++count<40)return;const mean=slow/count;slow=count=0;if(mean>30&&st.level<4){st.level++;ratio=Math.max(.75,Math.min(ratio,[2,1.5,1.25,1,.75][st.level]))}}
@@ -27,7 +31,7 @@ function frame(ms){requestAnimationFrame(frame);const dt=ms-last;last=ms;if(!see
 /* One picture: ``s`` = {id, stage, view, up, room, at, move, k, mood, t}. */
 function shot(s,w,h=w,px=1){use(s.id,{stage:s.stage||first(K.defs[s.id])});const l=K.defs[s.id].look||{};if(s.mood)m.setMood(s.mood);m.tick(s.t===undefined?.4:s.t);if(s.move){m.play(s.move);m.tick(1);const q=K.defs[s.id].moves[s.move]||K.MOVES[s.move];m.tick(1+q.dur*s.k)}aim(fit,s.view===undefined?(l.yaw===undefined?.45:l.yaw):s.view,s.up===undefined?(l.up===undefined?.16:l.up):s.up,w/h,s.room||(l.room||1.62)*.86,s.at);st.render(w,h,px);return $('lienzo')}
 async function sheet(list,w,h,cols){const c=document.createElement('canvas'),rows=Math.ceil(list.length/cols);c.width=w*cols;c.height=(h+16)*rows;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.font='12px sans-serif';for(let i=0;i<list.length;i++){const X=i%cols*w,Y=Math.floor(i/cols)*(h+16);x.fillStyle='#222';x.fillText(list[i].label||'',X+4,Y+12);x.drawImage(shot(list[i],w,h),X,Y+16)}dirty=true;show(ids[0]);return c.toDataURL('image/png')}
-window.visor={sheet,shot,ids,st,stats:(id,s)=>{const t=performance.now(),q=K.make(id,{stage:s||first(K.defs[id])}),a=q.stats();q.dispose();return{...a,ms:Math.round(performance.now()-t)}}};
+window.visor={first:false,sheet,shot,ids,st,stats:(id,s)=>{const t=performance.now(),q=K.make(id,{stage:s||first(K.defs[id])}),a=q.stats();q.dispose();return{...a,ms:Math.round(performance.now()-t)}}};
 /* What the owner says. ``base``: what the database holds; ``owed``: only what was touched here and is not in it yet, and it
    stays in the browser until the database answers. What is seen is always the first with the second on top: so no mark is
    lost if the connection fails, and nothing that another device marked later is undone. */
@@ -46,7 +50,7 @@ $('todos').innerHTML=PAGINA.groups.map(([t,l])=>`<h3>${t}</h3><div class="g">`+l
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.mov){m.play(d.mov);document.querySelectorAll('[data-mov]').forEach(q=>q.setAttribute('aria-pressed',q===b))}
   else if(d.cara){m.stop().setMood(d.cara);dirty=true;document.querySelectorAll('[data-cara]').forEach(q=>q.setAttribute('aria-pressed',q===b))}
-  else if(d.ver){show(d.id,true);$('escena').scrollIntoView({behavior:quiet?'auto':'smooth'})}
+  else if(d.ver){see(d.id);$('escena').scrollIntoView({behavior:quiet?'auto':'smooth'})}
   else if(d.v){owed.votos[d.id]=say.votos[d.id]===d.v?null:d.v;save()}
   else if(b.id==='mas'){near=Math.min(4,near*1.35);dirty=true}else if(b.id==='menos'){near=Math.max(.8,near/1.35);dirty=true}});
 $('etapa').onchange=e=>{stage=e.target.value;show(m.id,true)};$('nota').oninput=e=>{owed.nota=e.target.value.slice(0,3000);save()};
@@ -55,8 +59,12 @@ cv.onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){vy+=e.key==='ArrowLeft'?-
 new ResizeObserver(()=>{dirty=true}).observe($('escena'));new IntersectionObserver(e=>seen=e[0].isIntersecting).observe($('escena'));
 /* ``old``: marks of the page of before, which did not say what was owed; they are only sent if the database holds nothing. */
 let old=null;try{const was=JSON.parse(localStorage.getItem(KEY)),o=JSON.parse(localStorage.getItem(OWED));if(o&&o.votos){for(const i of ids){const v=o.votos[i];if(v===null||v==='vale'||v==='cambiar')owed.votos[i]=v}if(typeof o.nota==='string')owed.nota=o.nota}if(was){base=clean(was);if(!o)old=base}say=both()}catch(e){}paint();
-/* The first piece at once; the small pictures, one by one, so that the page answers from the beginning. */
-const start=()=>{if(ids.length)show(ids[0],!PAGINA.still);if(PAGINA.still){window.visor.ready=true;return}requestAnimationFrame(frame);const left=[...ids];(function one(){const i=left.shift();if(!i){window.visor.ready=true;return}const was=m.id,now=m.now,sg=stage;const url=shot({id:i},360).toDataURL('image/webp',.9);$('foto-'+i).src=url;const y=yaw,u=up,n=near;stage=sg;use(was,{stage:sg});if(now)m.play(now.n);yaw=y;up=u;near=n;setTimeout(one,30)})()};
+/* A small picture that did not come in the page: the big piece steps aside for a moment and comes back as it was, without making it again. */
+function photo(i){const k=[m,fit,stage,yaw,up,near];if(m)scene.remove(m.root);m=null;$('foto-'+i).src=shot({id:i},360).toDataURL('image/webp',.84);m.dispose();[m,fit,stage,yaw,up,near]=k;if(m){scene.add(m.root);st.look({...DAY,...(K.defs[m.id].look||{}),size:Math.max(fit.h,fit.r*1.5)})}dirty=true}
+/* The first piece at once; the small pictures that are missing, one by one, so that the page answers from the beginning. */
+const start=()=>{if(!ids.length)return;if(PAGINA.still){show(ids[0]);window.visor.ready=true;return}const left=ids.filter(i=>!FOTOS[i]);
+  see(ids[0],()=>{window.visor.first=true;(function one(){const i=left.shift();if(!i){window.visor.ready=true;return}photo(i);setTimeout(one,30)})()});requestAnimationFrame(frame)};
+for(const i of ids)if(FOTOS[i])$('foto-'+i).src=FOTOS[i];if(ids.length&&!PAGINA.still)wait(ids[0]);
 (document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('700 20px Ubuntu'),document.fonts.load('500 20px Ubuntu')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(start,start);
 (async()=>{try{db=window.claude?.use?await window.claude.use('db'):false}catch(e){db=false}if(!db){db=false;return}
   db.doc(DOC).onSnapshot(s=>{if(s.metadata?.fromCache)return;const first=!ready;ready=true;if(s.exists)base=clean(s.data());else if(first&&old&&!owes()){Object.assign(owed.votos,old.votos);if(old.nota)owed.nota=old.nota}

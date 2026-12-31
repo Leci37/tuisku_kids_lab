@@ -39,8 +39,9 @@
     sonar: [
       { id: "vcc", label: "VCC, a VIN (5 V)", pin: "L14", tag: "VIN", parts: [{ cable: 0xe53935, a: "a29", b: "sonar.VCC", via: [[-10, -12, 4.4], [-12.2, 0, 3.6], [-9.5, 14.5, 3.2]] }] },
       { id: "sgnd", label: "GND, a la fila azul", pin: "R6", tag: "GND", parts: [{ cable: INK, a: "-3", b: "sonar.GND", via: [[7.8, 16.6, 4]] }] },
-      { id: "trig", label: "TRIG, a D1", pin: "R1", tag: "D1", parts: [{ cable: 0xfb8c00, a: "j16", b: "sonar.TRIG", via: [[6, 5, 7.8], [3.4, 14, 7]] }] },
-      { id: "echo", label: "ECHO, con la de 1 kΩ, a D2", pin: "R2", tag: "D2", parts: [{ cable: 0x8e24aa, a: "c1", b: "sonar.ECHO", rise: 3 }, { resistor: "1 kΩ", a: "d1", b: "g1" }, { cable: 0x8e24aa, a: "j17", b: "h1", via: [[5.2, 3, 6.8], [3.4, 9.6, 6.6]] }] },
+      /* These two go round the outside: beside the cables of the lights, nobody could follow them to their pin. */
+      { id: "trig", label: "TRIG, a D1", pin: "R1", tag: "D1", parts: [{ cable: 0xfb8c00, a: "j16", b: "sonar.TRIG", via: [[9.6, 2.6, 4.8], [10.4, 12, 5.2], [5, 18.2, 4.4]] }] },
+      { id: "echo", label: "ECHO, con la de 1 kΩ, a D2", pin: "R2", tag: "D2", parts: [{ cable: 0x8e24aa, a: "c1", b: "sonar.ECHO", rise: 3 }, { resistor: "1 kΩ", a: "d1", b: "g1" }, { cable: 0x8e24aa, a: "j17", b: "h1", via: [[11.4, 1, 5.4], [11.9, 11, 6.4], [7, 15.8, 6.8]] }] },
       { id: "divider", label: "La de 2 kΩ, de D2 a GND", pin: "R2", tag: "2 kΩ", parts: [{ resistor: "2 kΩ", a: "j1", b: "-1" }] }
     ]
   };
@@ -183,7 +184,7 @@
     const x0 = ear ? -27 : -13, x1 = 13, y1 = sound ? 32 : 18.4, y0 = -19.6, tilt = group(r.body, [-(x0 + x1) / 2 * P, 2.95, 0], P, [-.17, 0, 0]);
     stand(tilt, x0, x1, y0, y1); breadboard(tilt); if (sound) { sonar(group(tilt, SONAR_AT)); for (const [x, y] of [[-8.2, 3.4], [8.2, 3.4], [-7.4, -3.5], [7.4, -3.5]]) spacer(tilt, SONAR_AT[0] + x, SONAR_AT[1] + y, -3.6, -1.92); }
     if (ear) { mic(group(tilt, MIC_AT)); for (const y of [-2.3, 2.3]) spacer(tilt, MIC_AT[0] - 3.9, MIC_AT[1] + y, -3.6, -2.52); }
-    const chip = r.add("board", tilt, L.BOARD_AT); nodemcu(chip, all.map(s => s.pin)); done.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach(q => part(tilt, q)));
+    const chip = r.add("board", tilt, L.BOARD_AT); nodemcu(chip, all.map(s => s.pin), undefined, Object.fromEntries(all.map(s => [s.pin, (s.parts.find(q => q.cable !== undefined) || {}).cable]))); done.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach(q => part(tilt, q)));
     steps.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach((q, i) => { const a = end(q.a).p, b = end(q.b).p, c = a.map((v, j) => (v + b[j]) / 2), j = r.add(s.id + i, tilt, c); part(group(j, c.map(v => -v)), q); }));
     all.forEach(s => s.parts.forEach(q => { if (!q.led) return; const a = end(q.a).p, b = end(q.b).p, j = tiny(r.add("lit-" + q.name, tilt, [(a[0] + b[0]) / 2, a[1], 1.5])); shine(group(j, [0, 0, 0], 1, [PI / 2, 0, 0]), q.led, 1, { halo: .22 }); W.lamp(r, j, q.led, .5, 1.3, [0, .4, 2.6]); }));
     /* What points at the two ends of the cable, and the sign with the name of the pin over the metal lid. */

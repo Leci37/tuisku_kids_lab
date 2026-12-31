@@ -51,16 +51,17 @@
   const LEFT = ["A0", "RSV", "RSV", "SD3", "SD2", "SD1", "CMD", "SD0", "CLK", "GND", "3V3", "EN", "RST", "GND", "VIN"];
   const RIGHT = ["D0", "D1", "D2", "D3", "D4", "3V3", "GND", "D5", "D6", "D7", "D8", "RX", "TX", "GND", "3V3"];
   const HOLES = [-4.2, 4.2].flatMap(x => [-8.75, 8.75].map(y => [x, y, .55]));
-  /* ``used``: the pins in yellow, as today («L0» is the first one on the left). ``at(name)``: where to hang what moves. */
-  function nodemcu(g, used = [], at = () => g) {
-    const names = used.slice().sort().join(), mask = "#1b2333";
+  /* ``used``: the pins that light up, as today («L0» is the first one on the left). ``tint``: each in the colour of its cable, which is what tells
+     two neighbours apart (all of them yellow, D6 and D7 were mixed up); a black cable or none: white, that is seen on the dark board. ``at(name)``: where to hang what moves. */
+  function nodemcu(g, used = [], at = () => g, tint) {
+    const color = n => !tint ? PIN : !tint[n] || tint[n] === INK ? 0xf4f6fb : tint[n], pale = n => { const c = new T.Color(color(n)); return c.r * .3 + c.g * .59 + c.b * .11 > .45; }, names = used.slice().sort().map(n => n + color(n)).join(), mask = "#1b2333";
     const front = board("mcu front " + names, 10.08, 19.2, mask, p => {
       for (let i = 0; i < 15; i++) for (const s of [-1, 1]) { const y = 7 - i, k = hash(i, s), x1 = 2.55 - k * .5; p.trace([[s * 4.5, y], [s * 3.9, y], [s * (3.9 - .25), y + (i < 8 ? -.25 : .25)], [s * x1, y + (i < 8 ? -.25 : .25)]], .1); if (k > .55) p.via(s * x1, y + (i < 8 ? -.25 : .25), .1); }
       for (let i = 0; i < 9; i++) { const x = -2.1 + i * .52, y = -2.7 - hash(i, 9) * .5; p.trace([[x, 0], [x, -.8 - hash(i, 3) * .4], [x + (hash(i, 4) - .5) * .9, -1.6 - hash(i, 3) * .4], [x + (hash(i, 4) - .5) * .9, y], [x * .8, y - .6], [x * .8, -5]], .09); if (i % 2) p.via(x, -.5, .1); }
       for (let i = 0; i < 6; i++) p.trace([[-1 + i * .4, -6.2], [-1 + i * .4, -6.9 - i * .06], [-1.6 + i * .64, -7.5], [-1.6 + i * .64, -8.2]], .1);
       for (let i = 0; i < 26; i++) p.via((hash(i, 1) - .5) * 5.6, -.4 - hash(i, 2) * 8, .07);
       for (const x of [-4.5, 4.5]) for (let i = 0; i < 15; i++) p.ring(x, 7 - i, .4, .16, "#c8a24c"); p.line([[-4.98, -7.62], [-4.02, -7.62], [-4.02, 7.62], [-4.98, 7.62], [-4.98, -7.62]], .05); p.line([[4.98, -7.62], [4.02, -7.62], [4.02, 7.62], [4.98, 7.62], [4.98, -7.62]], .05);
-      [[LEFT, -3.88, "left", "L"], [RIGHT, 3.88, "right", "R"]].forEach(([list, x, al, side]) => list.forEach((n, i) => { const on = used.includes(side + i); if (on) p.fill(side === "L" ? -3.2 : 3.2, 7 - i, 1.5, .84, .2, "#ffd23a"); p.word(n, on ? (side === "L" ? -3.2 : 3.2) : x, 7 - i - .02, on ? .72 : .52, on ? "#1d1b3d" : "#f1f4f9", on ? "center" : al); }));
+      [[LEFT, -3.88, "left", "L"], [RIGHT, 3.88, "right", "R"]].forEach(([list, x, al, side]) => list.forEach((n, i) => { const on = used.includes(side + i); if (on) p.fill(side === "L" ? -3.2 : 3.2, 7 - i, 1.5, .84, .2, "#" + new T.Color(color(side + i)).getHexString()); p.word(n, on ? (side === "L" ? -3.2 : 3.2) : x, 7 - i - .02, on ? .72 : .52, on && pale(side + i) ? "#1d1b3d" : "#f1f4f9", on ? "center" : al); }));
       p.word("NodeMCU", 0, -.32, .62); p.word("RST", -1.72, -7.2, .42, undefined, "left"); p.word("FLASH", 1.74, -7.2, .42, undefined, "right"); p.frame(0, -5.35, 2.9, 2.9, .1, .06); p.line([[-1.45, -4.1], [-1.2, -3.9]], .08); p.frame(-2.6, -4.6, .8, 1.5, .1, .05); p.frame(2.75, -4.6, .9, 1.5, .1, .05); p.word("+", -2.4, -.7, .5); for (const x of [-2.9, 2.9]) p.frame(x, -7.75, 2.05, 2.05, .2, .05);
     });
     const rear = board("mcu back", 10.08, 19.2, mask, p => {
@@ -69,7 +70,7 @@
     });
     pcb(g, 10.08, 19.2, .6, .9, mask, front, rear, HOLES);
     [[LEFT, -4.5, "L"], [RIGHT, 4.5, "R"]].forEach(([list, x, side]) => list.forEach((_, i) => {
-      const on = used.includes(side + i); put(g, SOLDER(), on ? 0xffe08a : TIN, on ? "gold" : "tin", { p: [x, 7 - i, .305], r: [PI / 2, hash(i) * 6, 0] }); if (on) put(g, ring(.47, .085, { sides: 8, seg: 28 }), PIN, "gloss", { p: [x, 7 - i, .36] });
+      const on = used.includes(side + i); put(g, SOLDER(), on ? 0xffe08a : TIN, on ? "gold" : "tin", { p: [x, 7 - i, .305], r: [PI / 2, hash(i) * 6, 0] }); if (on) put(g, ring(.47, .1, { sides: 8, seg: 28 }), color(side + i), "gloss", { p: [x, 7 - i, .36] });
       put(g, plate(.98, .98, .92, .16, .05, { curve: 2, n: 1 }), BLACK, "plastic", { p: [x, 7 - i, -.78] }); put(g, PINNED(), GOLD, "gold", { p: [x, 7 - i, -2.2], r: FACE }); }));
     /* The ESP module: its own little board, its half holes with tin, the metal lid and the antenna. */
     const M = group(g, [0, 4.98, .47]), mod = board("esp", 4.9, 9, "#10182a", p => { for (let i = 0; i < 8; i++) for (const s of [-1, 1]) p.pad(s * 2.25, 2.2 - i * .82, .5, .5, .06, "#d9b45a"); for (let i = 0; i < 9; i++) p.trace([[-1.9 + i * .47, -3], [-1.9 + i * .47, -4.2]], .1); for (let i = 0; i < 22; i++) p.via(-2 + (i % 11) * .4, 2.75 - Math.floor(i / 11) * .2, .05); }, 512);
@@ -179,7 +180,8 @@
   function plug(g, p, d, color) {
     const n = new T.Group(); n.position.copy(p); n.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); g.add(n); const L = 2.1;
     put(n, plate(.92, L, .92, .1, .06, { curve: 3, n: 2 }), 0x17181e, "plastic", { p: [0, L / 2 + .06, 0] }); box(n, 0xb08c3e, "brass", 0, L * .52, .455, .34, .62, .03, .01, { n: 1 }); box(n, 0x08090c, "matte", 0, L * .52, .462, .4, .16, .03, .01, { n: 1 });
-    put(n, once("boot", () => lathe([[.37, 0], [.42, .02], [.41, .22, .05], [.35, .26]], 20)), color, "silicone", { p: [0, L, 0] }); put(n, once("jack", () => { const q = rbox(.24, 1.5, .24, .07, 1); return q; }), GOLD, "gold", { p: [0, -.55, 0] });
+    /* A sleeve in the colour of the cable: among several, the black plug alone did not say whose it was. */
+    put(n, plate(1.02, .62, 1.02, .16, .08, { curve: 4, n: 2 }), color, "silicone", { p: [0, L - .28, 0] }); put(n, once("boot", () => lathe([[.37, 0], [.42, .02], [.41, .22, .05], [.35, .26]], 20)), color, "silicone", { p: [0, L, 0] }); put(n, once("jack", () => { const q = rbox(.24, 1.5, .24, .07, 1); return q; }), GOLD, "gold", { p: [0, -.55, 0] });
   }
   /* From a to b; ``da``/``db`` say where each plug points out to. ``rise``: how far it arches; ``via``: a point to pass by. */
   function cable(g, color, a, b, o = {}) {
