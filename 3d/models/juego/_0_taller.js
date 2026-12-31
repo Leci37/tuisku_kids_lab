@@ -21,14 +21,13 @@
 
   /* ---------- materials ---------- */
   const GL = `
-    varying vec3 vDp;uniform sampler2D tAO;uniform vec2 uRes;uniform float uAO;uniform vec3 uKey;uniform vec3 uKeyC;float gPx;
-    float h1(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-    float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*f*(f*(f*6.-15.)+10.);
-      return mix(mix(mix(h1(i),h1(i+vec3(1.,0.,0.)),f.x),mix(h1(i+vec3(0.,1.,0.)),h1(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h1(i+vec3(0.,0.,1.)),h1(i+vec3(1.,0.,1.)),f.x),mix(h1(i+vec3(0.,1.,1.)),h1(i+vec3(1.)),f.x),f.y),f.z);}
+    varying vec3 vDp;uniform sampler2D tAO,tN;uniform vec2 uRes;uniform float uAO;uniform vec3 uKey;uniform vec3 uKeyC;float gPx;
+    vec4 nq(vec3 p){vec3 q=mod(p,64.);return texture2D(tN,vec2((q.x+.5)/64.,(q.y+q.z*64.+.5)/4096.));}
+    float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*f*(f*(f*6.-15.)+10.);vec4 a=mix(nq(i),nq(i+vec3(0.,0.,1.)),f.z);vec2 m=mix(a.rb,a.ga,f.x);return mix(m.x,m.y,f.y);}
     float oc(vec3 p,float f){float w=smoothstep(.9,.25,gPx*f);return w<=0.?0.:(n3(p*f)-.5)*w;}
     float ocs(vec3 p,vec3 f){float w=smoothstep(.9,.25,gPx*max(f.x,max(f.y,f.z)));return w<=0.?0.:(n3(p*f)-.5)*w;}
     float fb(vec3 p,float f){return oc(p,f)+.5*oc(p+3.1,f*2.03)+.25*oc(p+7.7,f*4.1);}
-    vec2 vo(vec3 x){vec3 n=floor(x),f=fract(x);vec2 r=vec2(8.);for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec3 g=vec3(float(i),float(j),float(k)),q=n+g;vec3 o=vec3(h1(q),h1(q+17.3),h1(q+41.7));vec3 d=g+o-f;float e=dot(d,d);if(e<r.x){r.y=r.x;r.x=e;}else if(e<r.y)r.y=e;}return sqrt(r);}
+    vec2 vo(vec3 x){vec3 n=floor(x),f=fract(x);vec2 r=vec2(8.);for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec3 g=vec3(float(i),float(j),float(k)),q=n+g;vec3 o=nq(q*vec3(7.,11.,13.)).rgb;vec3 d=g+o-f;float e=dot(d,d);if(e<r.x){r.y=r.x;r.x=e;}else if(e<r.y)r.y=e;}return sqrt(r);}
   `;
   /* H: the height of the relief, in units of the model. C: what changes in the colour and the gloss. */
   const KIND = {
@@ -67,7 +66,11 @@
     matte: { r: .9 }
   };
   /* What the studio fills in; anywhere else there is no contact shade and nothing breaks. */
-  const U = { tAO: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uAO: { value: 0 }, uKey: { value: new T.Vector3(-.4, .7, .6) }, uKeyC: { value: new T.Color(1, 1, 1) } };
+  /* Numbers at random for the grain, in a picture: a cube of 64 on a side whose slices go one over another. Each point keeps also its
+     neighbours to the right and above, so that two readings are enough. Calculated in the material itself it looked the same, but
+     the graphics card needed seconds to translate each one. */
+  const NOISE = () => { const n = 64, r = rng(77), v = new Uint8Array(n * n * n), d = new Uint8Array(n * n * n * 4); for (let i = 0; i < v.length; i++) v[i] = r() * 255.99; const at = (x, y, z) => v[(x % n) + (y % n) * n + z * n * n]; for (let z = 0, i = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) { d[i] = at(x, y, z); d[i + 1] = at(x + 1, y, z); d[i + 2] = at(x, y + 1, z); d[i + 3] = at(x + 1, y + 1, z); } const t = new T.DataTexture(d, n, n * n, T.RGBAFormat); t.needsUpdate = true; return t; };
+  const U = { tN: { value: NOISE() }, tAO: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uAO: { value: 0 }, uKey: { value: new T.Vector3(-.4, .7, .6) }, uKeyC: { value: new T.Color(1, 1, 1) } };
   const made = {};
   function material(kind, o = {}) {
     const key = kind + JSON.stringify(o); if (!o.map && made[key]) return made[key];

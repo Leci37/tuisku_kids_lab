@@ -55,7 +55,7 @@ def montar(out):
     shutil.copy(HERE / "visor.html", out / "index.html")
     shutil.copy(HERE / "visor.mjs", out / "visor.js")  # here it is called .mjs so that the shared tools, which load every .js, leave it alone
     for f in [M3D / "kit.js", HERE / "luz.js", *JUEGO.glob("*.js")]:
-        shutil.copy(f, out / "js" / f.name)
+        shutil.copy(f, out / "js" / f.name.lstrip("_"))
     lost = [i for i in [*ids(), "portada"] if not (FOTOS / f"{i}.webp").exists()]
     for f in FOTOS.glob("*.webp"):
         shutil.copy(f, out / "fotos" / f.name)
