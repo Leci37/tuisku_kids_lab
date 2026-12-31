@@ -109,7 +109,7 @@
   }));
 
   K.define("sensor", W.model({
-    kind: "thing", name: "Sensor de distancia HC-SR04", today: "../3d/models/inventos/hoy/sensor.svg", look: { sky: ["#93c4ee", "#eaf5ff"], floor: "#d8e8f7", yaw: .42, up: .18, room: 1.4 },
+    kind: "thing", name: "Sensor de distancia HC-SR04", today: "../3d/models/inventos/hoy/sensor.svg", look: { sky: ["#93c4ee", "#eaf5ff"], floor: "#d8e8f7", yaw: .8, up: .34, room: 1.4 },
     build(K) {
       const r = K.rig(), s = .08; sonar(group(r.body, [0, .55, 0], s)); for (const n of ["go", "back"]) wave(tiny(r.add(n, r.body, [(n === "go" ? -5.1 : 5.1) * s, .57, .45])), .2, .015, n === "go" ? 0xfb8c00 : 0x9c3ad0);
       r.anchor("eyes", r.body, [0, .73, .09]).userData.size = .05; return r;
