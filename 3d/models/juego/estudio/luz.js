@@ -24,7 +24,7 @@
 
   class Estudio {
     constructor(canvas, o = {}) {
-      const R = this.R = new T.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: !!o.keep, powerPreference: "high-performance" });
+      this.keep = !!o.keep; const R = this.R = new T.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: !!o.keep, powerPreference: "high-performance" });
       R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.autoClear = false; R.setPixelRatio(1); this.gl2 = R.capabilities.isWebGL2;
       this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(24, 1, .1, 120); this.cam.layers.enable(1); this.turn = new T.Group(); this.scene.add(this.turn);
       const sun = this.sun = new T.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.mapSize.set(o.map || 2048, o.map || 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .012; this.scene.add(sun, sun.target); this.rim = new T.DirectionalLight(0xffffff, 1); this.rim.position.set(3.5, 4, -6); this.scene.add(this.rim);
@@ -63,7 +63,7 @@
       const hf = T.HalfFloatType, rt = (a, b, o = {}) => new T.WebGLRenderTarget(Math.max(2, a), Math.max(2, b), { type: hf, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, stencilBuffer: false, ...o });
       const ms = this.gl2 && this.quality > 1; this.main = ms ? new T.WebGLMultisampleRenderTarget(w, h, { type: hf, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, stencilBuffer: true }) : rt(w, h, { depthBuffer: true, stencilBuffer: true }); if (ms) this.main.samples = 4;
       /* The stencil is not used: with it the depth has 24 bits and not 16, and what lies on the floor does not flicker. */
-      this.nz = rt(w, h, { depthBuffer: true, stencilBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.ao = rt(w, h); this.ao2 = rt(w, h); this.acc = rt(w, h, { type: this.gl2 ? T.FloatType : hf, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.low = []; let a = w, b = h; for (let i = 0; i < 5; i++) { a = a >> 1; b = b >> 1; if (Math.min(a, b) < 4) break; this.low.push(rt(a, b)); }
+      this.nz = rt(w, h, { depthBuffer: true, stencilBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.ao = rt(w, h); this.ao2 = rt(w, h); this.acc = rt(w, h, { type: this.gl2 && this.keep ? T.FloatType : hf, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.low = []; let a = w, b = h; for (let i = 0; i < 5; i++) { a = a >> 1; b = b >> 1; if (Math.min(a, b) < 4) break; this.low.push(rt(a, b)); }
       this.rts = [this.main, this.nz, this.ao, this.ao2, this.acc, ...this.low]; this.cam.aspect = w / h;
     }
     use(m, fit) {

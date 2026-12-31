@@ -132,9 +132,11 @@
       for (let k = 0; k <= 5; k++) { const t = k / 5, u = 1 - t; o.push([u * u * A[0] + 2 * u * t * p[0] + t * t * B[0], u * u * A[1] + 2 * u * t * p[1] + t * t * B[1]]); }
     }); return o;
   }
+  /* How fine everything is cut, from 0 to 1. A phone asks for less with ``M3D_FINE`` before loading this. */
+  const FINE = Math.min(1, Math.max(.3, window.M3D_FINE || 1)), fine = (n, least) => FINE === 1 ? n : Math.max(Math.min(n, least), Math.round(n * FINE));
   /* Turned on a lathe: ``[radius, y, corner]`` from the bottom up. ``wave(angle, y)`` multiplies the radius. */
   function lathe(pts, o = {}) {
-    const seg = o.seg || 56, L = o.curve ? new T.SplineCurve(pts.map(p => new T.Vector2(p[0], p[1]))).getPoints(o.curve).map(p => [Math.max(0, p.x), p.y]) : fillet(pts), P = [], N = [], I = [], rows = [], lim = Math.cos((o.crease || 38) * PI / 180), nor = L.slice(1).map((b, i) => { const a = L[i], x = b[1] - a[1], y = a[0] - b[0], l = Math.hypot(x, y) || 1; return [x / l, y / l]; });
+    const seg = o.wave ? o.seg || 56 : fine(o.seg || 56, 12), L = o.curve ? new T.SplineCurve(pts.map(p => new T.Vector2(p[0], p[1]))).getPoints(o.curve).map(p => [Math.max(0, p.x), p.y]) : fillet(pts), P = [], N = [], I = [], rows = [], lim = Math.cos((o.crease || 38) * PI / 180), nor = L.slice(1).map((b, i) => { const a = L[i], x = b[1] - a[1], y = a[0] - b[0], l = Math.hypot(x, y) || 1; return [x / l, y / l]; });
     L.forEach((p, i) => { const a = nor[i - 1], b = nor[i]; if (a && b && a[0] * b[0] + a[1] * b[1] < lim) { rows.push([p, a, 0], [p, b, 1]); } else { const q = a && b ? [a[0] + b[0], a[1] + b[1]] : a || b, l = Math.hypot(q[0], q[1]) || 1; rows.push([p, [q[0] / l, q[1] / l], i ? 1 : 0, i ? 1 : 0]); } });
     rows.forEach(([p, n]) => { for (let k = 0; k <= seg; k++) { const a = k / seg * PI * 2, s = Math.sin(a), c = Math.cos(a), w = o.wave ? o.wave(a, p[1]) : 1; P.push(p[0] * w * s, p[1], p[0] * w * c); N.push(n[0] * s, n[1], n[0] * c); } });
     for (let i = 1; i < rows.length; i++) { if (rows[i][0] === rows[i - 1][0]) continue; for (let k = 0; k < seg; k++) { const a = (i - 1) * (seg + 1) + k, b = a + seg + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } }
@@ -142,7 +144,7 @@
   }
   /* A tube along some points. ``r``: a number, ``[start, end]`` or a function of 0–1. Round ends. */
   function tube(pts, r = .03, o = {}) {
-    const V = pts.map(p => new T.Vector3(p[0], p[1], p[2] || 0)), cu = o.straight ? null : new T.CatmullRomCurve3(V, !!o.closed, "centripetal"), n = o.straight ? V.length - 1 : o.seg || Math.max(10, (pts.length - 1) * 8), rad = o.rad || 12, R = typeof r === "function" ? r : Array.isArray(r) ? t => mix(r[0], r[1], t) : () => r;
+    const V = pts.map(p => new T.Vector3(p[0], p[1], p[2] || 0)), cu = o.straight ? null : new T.CatmullRomCurve3(V, !!o.closed, "centripetal"), n = o.straight ? V.length - 1 : o.rib ? o.seg || Math.max(10, (pts.length - 1) * 8) : fine(o.seg || Math.max(10, (pts.length - 1) * 8), 6), rad = o.rib ? o.rad || 12 : fine(o.rad || 12, 5), R = typeof r === "function" ? r : Array.isArray(r) ? t => mix(r[0], r[1], t) : () => r;
     const C = [], P = [], N = [], I = []; for (let i = 0; i <= n; i++) C.push(cu ? cu.getPoint(i / n) : V[i]);
     const tan = C.map((c, i) => (o.closed ? C[(i + 1) % n].clone().sub(C[(i - 1 + n) % n]) : C[Math.min(n, i + 1)].clone().sub(C[Math.max(0, i - 1)])).normalize());
     let nn = new T.Vector3(0, 1, 0); if (Math.abs(tan[0].y) > .9) nn.set(1, 0, 0); nn.addScaledVector(tan[0], -nn.dot(tan[0])).normalize();
@@ -180,7 +182,7 @@
   const poly = (V, soft) => (x, y) => { let d = 1e9, s = 1, sum = 0; for (let i = 0, j = V.length - 1; i < V.length; j = i++) { const a = V[i], b = V[j], ex = b[0] - a[0], ey = b[1] - a[1], wx = x - a[0], wy = y - a[1], t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1), qx = wx - ex * t, qy = wy - ey * t; const e2 = qx * qx + qy * qy; d = Math.min(d, e2); if (soft) sum += Math.exp(-Math.sqrt(e2) / soft); const c1 = y >= a[1], c2 = y < b[1], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s; } return soft && s < 0 ? Math.min(0, soft * Math.log(sum)) : s * Math.sqrt(d); };
   /* A flat shape blown up like a balloon: round all along its edge and fuller where it is wide. */
   function pillow(V, depth, o = {}) { const ro = o.round || 0, f0 = poly(V, o.soft === undefined ? .02 : o.soft), f = (x, y) => f0(x, y) - ro, r = o.r || depth * .42, h = depth / 2, xs = V.map(p => p[0]), ys = V.map(p => p[1]), X = [Math.min(...xs), Math.max(...xs)], Y = [Math.min(...ys), Math.max(...ys)]; return clay().own((x, y, z) => { const e = f(x, y), g = h * (1 + (o.full === undefined ? .5 : o.full) * smooth(-r * .4, -(o.reach || r * 2.6), e)), a = e + r, b = (Math.abs(z) * h / g - h + r), u = Math.max(a, 0), v = Math.max(b, 0); return (Math.min(Math.max(a, b), 0) + Math.sqrt(u * u + v * v) - r) * .86; }, [(X[0] + X[1]) / 2, (Y[0] + Y[1]) / 2, 0], [(X[1] - X[0]) / 2 + ro, (Y[1] - Y[0]) / 2 + ro, h * 1.6]).mesh({ cell: o.cell || .016, paint: o.paint }); }
-  const sphere = (a = 40, b = 28) => (BOX[a + "," + b] = BOX[a + "," + b] || new T.SphereGeometry(1, a, b));
+  const sphere = (a0 = 40, b0 = 28, a = fine(a0, 8), b = fine(b0, 6)) => (BOX[a + "," + b] = BOX[a + "," + b] || new T.SphereGeometry(1, a, b));
   /* Moves every point of a piece: ``f([x, y, z])`` gives the new place. */
   function warp(g, f, deg) { g = g.clone(); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = f([p.getX(i), p.getY(i), p.getZ(i)]); p.setXYZ(i, v[0], v[1], v[2]); } if (deg) return crease(g, deg); const at = new Map(), N = g.attributes.normal; g.computeVertexNormals(); const M = g.attributes.normal, key = i => Math.round(p.getX(i) * 1e4) + "," + Math.round(p.getY(i) * 1e4) + "," + Math.round(p.getZ(i) * 1e4);
     for (let i = 0; i < p.count; i++) { const k = key(i), a = at.get(k) || at.set(k, [0, 0, 0]).get(k); a[0] += M.getX(i); a[1] += M.getY(i); a[2] += M.getZ(i); } for (let i = 0; i < p.count; i++) { const a = at.get(key(i)), l = Math.hypot(...a) || 1; M.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); } return g; }
@@ -204,7 +206,7 @@
       /* Roughness on the whole skin. */
       rough(f) { q.disp = f; return q; },
       mesh(o = {}) {
-        const cell = o.cell || .02, n = L.length, out = [0, 0, 0], base = tone(o.c === undefined ? 0xffffff : o.c), disp = q.disp, cl = o.cut, ALL = L.map((_, i) => i);
+        const cell = (o.cell || .02) / Math.sqrt(FINE), n = L.length, out = [0, 0, 0], base = tone(o.c === undefined ? 0xffffff : o.c), disp = q.disp, cl = o.cut, ALL = L.map((_, i) => i);
         /* ``on``: which shapes count there. Far from most of them, asking them all is what takes the time. */
         const D = (x, y, z, on = ALL) => { let d = 1e9; for (let a = 0; a < on.length; a++) { const e = L[on[a]]; if (e.op === "tint") continue; const v = e.f(x, y, z), k = e.k; if (e.op === "cut") { const h = k > 0 ? Math.max(k - Math.abs(d + v), 0) / k : 0; d = Math.max(d, -v) + h * h * k * .25; } else { const h = k > 0 ? Math.max(k - Math.abs(d - v), 0) / k : 0; d = Math.min(d, v) - h * h * k * .25; } } if (disp && d < .15) d += disp(x, y, z); if (cl) d = Math.max(d, cl(x, y, z)); return d; };
         const paint = (x, y, z, on) => { let d = 1e9, r = base[0], g = base[1], b = base[2]; for (let a = 0; a < on.length; a++) { const e = L[on[a]], v = e.f(x, y, z); let w; if (e.op === "tint") w = smooth(e.soft, -e.soft, v); else if (e.op === "cut") { w = e.c ? smooth(e.soft, -e.soft, Math.abs(v) - e.soft) : 0; d = Math.max(d, -v); } else { const k = Math.max(e.soft, 1e-4); w = d > 1e8 ? 1 : clamp(.5 + .5 * (d - v) / k, 0, 1); d = Math.min(d, v); } if (e.c && w > 0) { r = mix(r, e.c[0], w); g = mix(g, e.c[1], w); b = mix(b, e.c[2], w); } } out[0] = r; out[1] = g; out[2] = b; return out; };
@@ -355,6 +357,6 @@
   /* Another whole model inside this one, alive: a sticker with the real hen, a world with its Chispa. */
   const guest = (r, g, id, o = {}) => { const m = K.make(id, o), q = new T.Group(); q.userData.guest = true; q.add(m.root); q.position.set(...(o.p || [0, 0, 0])); q.rotation.set(...(o.r || [0, 0, 0])); q.scale.setScalar(o.k || 1); g.add(q); if (o.mood) m.setMood(o.mood); (r.guests = r.guests || []).push(m); m.tick(.4); return m; };
 
-  const W = Object.create(K); Object.assign(W, { K, T, PI, lin, blend, tone, mix, clamp, smooth, rng, noise, hash, material, glassy: glass, light, geom, crease, fillet, lathe, tube, rbox, shape, cut, sphere, warp, blade, clay, put, ball, rod, many, fuse, print, stain, split, eyes, beads, mouth, face, starPts, toward, define, guest, poly, pillow, U });
+  const W = Object.create(K); Object.assign(W, { K, T, PI, lin, blend, tone, mix, clamp, smooth, rng, noise, hash, material, glassy: glass, light, geom, crease, fillet, lathe, tube, rbox, shape, cut, sphere, warp, blade, clay, put, ball, rod, many, fuse, print, stain, split, eyes, beads, mouth, face, starPts, toward, define, guest, poly, pillow, U, FINE });
   shared.taller = W;
 })();
