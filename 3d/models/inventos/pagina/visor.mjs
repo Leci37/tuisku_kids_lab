@@ -16,13 +16,13 @@ function aim(f,a,e,asp,room=1.35,at){const h=Math.max(f.h*room,(f.h*Math.cos(e)+
 function use(id,o){if(m)m.dispose();m=K.make(id,o);scene.add(m.root);fit=box(m.root);const d=K.defs[id],l={...DAY,...(d.look||{})};st.look({...l,size:Math.max(fit.h,fit.r*1.5)});dirty=true;return m}
 const btn=(k,v,t,on)=>`<button type="button" data-${k}="${v}" aria-pressed="${!!on}">${t}</button>`;
 function show(id,play){const d=K.defs[id],l=d.look||{};if(!d.stages||!d.stages.includes(stage))stage=first(d);use(id,{stage});const mv=m.moves;near=1;yaw=l.yaw===undefined?.45:l.yaw;up=l.up===undefined?.16:l.up;
-  $('nombre').textContent=d.name||id;$('escena').style.setProperty('--tx',l.night?'#fff':'');
+  $('movs').style.visibility=$('caras').style.visibility='';$('nombre').textContent=d.name||id;$('escena').style.setProperty('--tx',l.night?'#fff':'');
   $('movs').innerHTML=mv.map(n=>btn('mov',n,(d.moves[n]&&d.moves[n].label)||LABEL[n]||n)).join('');const moods=d.kind==='scene'?[]:m.moods;$('caras').hidden=!moods.length;$('caras').innerHTML=moods.map(n=>btn('cara',n,MOOD[n]||n,n==='happy')).join('');
   $('etapa').hidden=!d.stages;$('etapa').innerHTML=(d.stages||[]).map(s=>`<option value="${s}"${s===stage?' selected':''}>${s}</option>`).join('');
   const h=today(d,stage);$('hoy').hidden=!h;if(h)$('hoy').firstElementChild.src=h;if(play&&mv.length&&!l.still)m.play(mv[0])}
 /* A slow phone takes seconds to make a piece: its picture is there at once, and the piece takes its place. */
 const FOTOS=PAGINA.fotos||{};let turn=0;
-function wait(id){const p=FOTOS[id];$('nombre').textContent=K.defs[id].name||id;$('espera').style.backgroundImage=p?`url(${p})`:'';$('espera').hidden=false}
+function wait(id){const p=FOTOS[id];$('nombre').textContent=K.defs[id].name||id;$('espera').style.backgroundImage=p?`url(${p})`:'';$('espera').hidden=false;$('hoy').hidden=true;$('movs').style.visibility=$('caras').style.visibility='hidden';mine(id)}
 function see(id,then){const n=++turn;wait(id);setTimeout(()=>{if(n!==turn)return;show(id,true);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(n===turn)$('espera').hidden=true;if(then)then()}))},60)}
 /* A slow phone gets fewer points and no shadow in the corners, before it stutters. */
 let slow=0,count=0,ratio=Math.min(devicePixelRatio||1,2);
@@ -40,7 +40,9 @@ const owes=()=>'nota' in owed||Object.keys(owed.votos).length>0;
 const both=()=>{const o={votos:{...base.votos},nota:'nota' in owed?owed.nota:base.nota};for(const i in owed.votos)if(owed.votos[i])o.votos[i]=owed.votos[i];else delete o.votos[i];return o};
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(say));if(owes())localStorage.setItem(OWED,JSON.stringify(owed));else localStorage.removeItem(OWED)}catch(e){}};
 const clean=x=>{const o={votos:{},nota:''};for(const i of ids){const v=x?.votos?.[i];if(v==='vale'||v==='cambiar')o.votos[i]=v}if(typeof x?.nota==='string')o.nota=x.nota.slice(0,3000);return o};
-const paint=()=>{document.querySelectorAll('.v button').forEach(b=>b.setAttribute('aria-pressed',say.votos[b.dataset.id]===b.dataset.v));if($('nota').value!==say.nota&&document.activeElement!==$('nota'))$('nota').value=say.nota};
+/* The piece that is being looked at has its own buttons beside it: to mark each one, nobody goes down the whole list again. */
+let big='';const mine=id=>{big=id;$('si').setAttribute('data-id',id);$('no').setAttribute('data-id',id);paint()};
+const paint=()=>{$('que').hidden=say.votos[big]!=='cambiar';document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',say.votos[b.dataset.id]===b.dataset.v));if($('nota').value!==say.nota&&document.activeElement!==$('nota'))$('nota').value=say.nota};
 function save(){say=both();paint();keep();if(!ready){$('estado').textContent=db===false?'Guardado sólo en este navegador':'Guardando…';return}send()}
 /* What is touched while the answer comes stays owed, and its own ``save`` sends it. */
 function send(){$('estado').textContent='Guardando…';clearTimeout(timer);timer=setTimeout(async()=>{const sent={...owed,votos:{...owed.votos}},all=both();
@@ -50,8 +52,10 @@ $('todos').innerHTML=PAGINA.groups.map(([t,l])=>`<h3>${t}</h3><div class="g">`+l
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.mov){m.play(d.mov);document.querySelectorAll('[data-mov]').forEach(q=>q.setAttribute('aria-pressed',q===b))}
   else if(d.cara){m.stop().setMood(d.cara);dirty=true;document.querySelectorAll('[data-cara]').forEach(q=>q.setAttribute('aria-pressed',q===b))}
-  else if(d.ver){see(d.id);$('escena').scrollIntoView({behavior:quiet?'auto':'smooth'})}
+  else if(d.ver){see(d.id);$('escena').scrollIntoView()}
   else if(d.v){owed.votos[d.id]=say.votos[d.id]===d.v?null:d.v;save()}
+  else if(b.id==='otra')see(ids[(ids.indexOf(big)+1)%ids.length]);
+  else if(b.id==='que'){const n=$('nota'),t=(K.defs[big].name||big)+': ';if(!n.value.includes(t))n.value+=(n.value?'\n':'')+t;n.focus();n.scrollIntoView({block:'center'})}
   else if(b.id==='mas'){near=Math.min(4,near*1.35);dirty=true}else if(b.id==='menos'){near=Math.max(.8,near/1.35);dirty=true}});
 $('etapa').onchange=e=>{stage=e.target.value;show(m.id,true)};$('nota').oninput=e=>{owed.nota=e.target.value.slice(0,3000);save()};
 const cv=$('lienzo');cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;vy=(drag[0]-e.clientX)*.007;yaw+=vy;if(e.pointerType==='mouse')up=Math.max(-.12,Math.min(1.2,up+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY];dirty=true};cv.onpointerup=cv.onpointercancel=()=>{drag=null};
