@@ -25,9 +25,9 @@
      Colours: the ones of today's diagram. Each step is one movement of the scene. */
   const CIRCUIT = {
     leds: [
-      { id: "red", label: "El LED rojo, a D5", pin: "R7", tag: "D5", parts: [{ cable: 0xff4f4f, a: "j22", b: "i2", via: [[6.3, -1, 4.6], [5.3, 6, 5]] }, { resistor: "220 Ω", a: "g2", b: "g5" }, { led: RED, name: "red", a: "j5", b: "-5" }] },
-      { id: "yellow", label: "El LED amarillo, a D6", pin: "R8", tag: "D6", parts: [{ cable: 0xe0a800, a: "j23", b: "i4", via: [[5.6, -2, 5.2], [4.3, 5, 5.2]] }, { resistor: "220 Ω", a: "f4", b: "f8" }, { led: YELLOW, name: "yellow", a: "j8", b: "-8" }] },
-      { id: "green", label: "El LED verde, a D7", pin: "R9", tag: "D7", parts: [{ cable: 0x22d47b, a: "j24", b: "i7", via: [[4.9, -3, 5.6], [3.7, 3.5, 5]] }, { resistor: "220 Ω", a: "g7", b: "g11" }, { led: GREEN, name: "green", a: "j11", b: "-11" }] },
+      { id: "red", label: "El LED rojo, a D5", pin: "R7", tag: "D5", parts: [{ cable: 0xff4f4f, a: "j22", b: "i2", via: [[7, -1, 4.6], [5.3, 6, 5]] }, { resistor: "220 Ω", a: "g2", b: "g5" }, { led: RED, name: "red", a: "j5", b: "-5" }] },
+      { id: "yellow", label: "El LED amarillo, a D6", pin: "R8", tag: "D6", parts: [{ cable: 0xe0a800, a: "j23", b: "i4", via: [[5.9, -2, 5.2], [4.3, 5, 5.2]] }, { resistor: "220 Ω", a: "f4", b: "f8" }, { led: YELLOW, name: "yellow", a: "j8", b: "-8" }] },
+      { id: "green", label: "El LED verde, a D7", pin: "R9", tag: "D7", parts: [{ cable: 0x22d47b, a: "j24", b: "i7", via: [[4.8, -3, 5.6], [3.6, 3.5, 5]] }, { resistor: "220 Ω", a: "g7", b: "g11" }, { led: GREEN, name: "green", a: "j11", b: "-11" }] },
       { id: "gnd", label: "La fila azul, a GND", pin: "R6", tag: "GND", parts: [{ cable: INK, a: "j21", b: "-20", rise: 3.4 }] }
     ],
     buzzer: [{ id: "buzzer", label: "El zumbador, a D8", pin: "R10", tag: "D8", parts: [{ buzzer: true, a: "j25", b: "-27" }] }],
@@ -95,11 +95,14 @@
   K.define("zumbador", W.model({
     kind: "thing", name: "Zumbador", today: "../3d/models/inventos/hoy/zumbador.svg", look: { sky: ["#b9a3ea", "#f3edff"], floor: "#e2d8f8", yaw: .35, up: .1, room: 1.5 },
     build(K) {
-      const r = K.rig(), s = .2, tilt = r.add("tilt", r.body, [0, .56, 0]), g = group(tilt, [0, -.1, 0], s); tilt.rotation.x = .62; buzzer(g, 2.3, 2.7);
-      leg(g, [[-1.4, .2, 0], [-1.4, -1.9, 0]], .13); leg(g, [[1.4, .2, 0], [1.4, -1.3, 0]], .13);
+      const r = K.rig(), s = .2, tilt = r.add("tilt", r.body, [.06, .62, 0]), g = group(tilt, [0, -.1, 0], s); buzzer(g, 2.3, 2.7);
+      /* It leans to a side, with its legs in sight and its rings of sound: from the front alone it was taken for a battery. */
+      tilt.rotation.set(.6, 0, -.75);
+      leg(g, [[-1.4, .2, 0], [-1.4, -3.7, 0]], .13); leg(g, [[1.4, .2, 0], [1.4, -3, 0]], .13);
       for (let i = 0; i < 3; i++) wave(tiny(r.add("wave" + i, tilt, [0, .6, 0])), .3, .018, 0xb06be0, { r: FACE });
       r.anchor("eyes", tilt, [0, .2, .465]).userData.size = .1; return r;
     },
+    tick(r, t, m) { if (!m.now) for (let i = 0; i < 2; i++) { const a = W.hand(r), q = (t / 2.4 + .1 + i * .3) % 1; if (q > .04 && q < .6) { show(a, "wave" + i, .5 + q * 1.3); a("wave" + i, "y", .55 * q); } } },
     moves: { pita: { dur: 1.8, label: "Pita", f(a, k, t) { for (let i = 0; i < 3; i++) { const q = (k * 3 + i / 3) % 1; if (q > .06 && k < .95) { show(a, "wave" + i, .4 + q); a("wave" + i, "y", .5 * q); } } a("tilt", "x", .012 * sin(t * 90)); a("body", "sy", .03 * sin(t * 40)); a("body", "y", .05 * up(k * 6 % 1)); } } }
   }));
 
@@ -110,6 +113,8 @@
       r.anchor("eyes", r.body, [0, .73, .09]).userData.size = .05; return r;
     },
     /* It shouts through one side and listens to the echo with the other: TRIG in orange and ECHO in purple, as their cables. */
+    /* At rest it sends its sound now and then, only from one side: still, its two metal cans were seen as two eyes. */
+    tick(r, t, m) { if (m.now) return; const a = W.hand(r), q = (t / 2.6 + .1) % 1; if (q > .04 && q < .5) { show(a, "go", .7 + q * 1.5); a("go", "z", 1.5 * q); } },
     moves: { eco: { dur: 2.6, label: "Grita y escucha", f(a, k) { const g = k * 2 % 1, out = g < .5, q = out ? g * 2 : (g - .5) * 2, n = out ? "go" : "back"; if (q > .03 && q < .97) { show(a, n, out ? .6 + q * .9 : 1.5 - q * .9); a(n, "z", out ? 1.3 * q : 1.3 * (1 - q)); a(n, "x", (out ? 1 : -1) * .4 * (out ? q : 1 - q)); } a("body", "z", out ? -.05 * up(q * 2) : 0); a("body", "ry", .06 * sin(k * 12)); } } }
   }));
 
