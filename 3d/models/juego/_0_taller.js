@@ -36,7 +36,7 @@
     paint: { r: .42, m: .12, coat: 1, coatR: .05, H: "return oc(p,70.)*.0004;", C: "col*=1.+.05*fb(p,5.);" },
     enamel: { r: .3, coat: 1, coatR: .03, H: "return oc(p,24.)*.0009;" },
     satin: { r: .58, coat: .22, coatR: .42, fuzz: .28, H: "return (oc(p,160.)+oc(p,90.))*.0009;", C: "col*=1.+.05*oc(p,9.);" },
-    skin: { r: .5, coat: .3, coatR: .34, fuzz: .32, sss: .3, H: "return fb(p,34.)*.0032+oc(p,120.)*.0012;", C: "float a=fb(p,7.);col*=1.+.12*a;rg+=.12*a;" },
+    skin: { r: .5, coat: .3, coatR: .34, fuzz: .32, sss: .3, H: "return fb(p,40.)*.0019+oc(p,120.)*.0011;", C: "float a=fb(p,7.);col*=1.+.12*a;rg+=.12*a;" },
     wax: { r: .44, coat: .45, coatR: .28, fuzz: .22, sss: .28, H: "return fb(p,26.)*.0036+ocs(p,vec3(120.,14.,120.))*.0012;", C: "float a=fb(p,8.);col*=1.+.2*a;col=mix(col,col*vec3(1.12,1.08,.7),smoothstep(.15,.5,oc(p,30.)));" },
     floret: { r: .72, fuzz: .5, sss: .22, H: "vec2 v=vo(p*34.);return (1.-smoothstep(0.,.75,v.x))*.013*smoothstep(1.,.3,gPx*34.)+oc(p,120.)*.003;", C: "vec2 v=vo(p*34.);float t=1.-smoothstep(.1,.8,v.x);col*=mix(.62,1.22,t);col*=1.+.25*oc(p,6.);" },
     leaf: { r: .5, coat: .25, coatR: .35, fuzz: .25, sss: .35, two: 1, H: "return oc(p,60.)*.0016;", C: "col*=1.+.3*oc(p,14.);" },
@@ -61,7 +61,7 @@
     gem: { r: .12, coat: 1, coatR: .02, sss: .55, fuzz: .45, C: "col*=1.+.1*fb(p,3.);" },
     candy: { r: .2, coat: 1, coatR: .03, sss: .42, fuzz: .3, H: "return oc(p,20.)*.0009;" },
     eye: { r: .16, coat: 1, coatR: .015 },
-    cloud: { r: 1, fuzz: .5, sss: .85, H: "return fb(p,7.)*.02+fb(p+9.,20.)*.007;", C: "col*=1.+.05*fb(p,5.);" },
+    cloud: { r: 1, fuzz: .75, sss: .9, H: "return fb(p,9.)*.006+oc(p,60.)*.003;", C: "col*=1.+.04*fb(p,5.);" },
     brick: { r: .85, H: "return fb(p,30.)*.006;", C: "col*=1.+.3*fb(p,12.);" },
     board: { r: .8, H: "return ocs(p,vec3(70.,4.,70.))*.004;", C: "col*=1.+.22*ocs(p,vec3(60.,3.,60.))+.14*fb(p,5.);" },
     matte: { r: .9 }
@@ -175,6 +175,11 @@
     const S = Array.isArray(s) && s[0] && s[0].isShape ? s : shape(s), b = Math.min(bevel, depth / 2 - .0005), g = new T.ExtrudeGeometry(S, { depth: Math.max(.001, depth - b * 2), bevelEnabled: b > 0, bevelSize: b, bevelOffset: -b, bevelThickness: b, bevelSegments: o.seg || 4, curveSegments: o.curve || 10, steps: 1 });
     g.translate(0, 0, -depth / 2 + b); return crease(g, o.crease || 32);
   }
+  /* How far a point is from the edge of a polygon (less than zero inside). With ``soft`` the middle, where one side stops
+     being the nearest and another starts, is rounded: without it what is blown up from it has ridges. */
+  const poly = (V, soft) => (x, y) => { let d = 1e9, s = 1, sum = 0; for (let i = 0, j = V.length - 1; i < V.length; j = i++) { const a = V[i], b = V[j], ex = b[0] - a[0], ey = b[1] - a[1], wx = x - a[0], wy = y - a[1], t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1), qx = wx - ex * t, qy = wy - ey * t; const e2 = qx * qx + qy * qy; d = Math.min(d, e2); if (soft) sum += Math.exp(-Math.sqrt(e2) / soft); const c1 = y >= a[1], c2 = y < b[1], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s; } return soft && s < 0 ? Math.min(0, soft * Math.log(sum)) : s * Math.sqrt(d); };
+  /* A flat shape blown up like a balloon: round all along its edge and fuller where it is wide. */
+  function pillow(V, depth, o = {}) { const ro = o.round || 0, f0 = poly(V, o.soft === undefined ? .02 : o.soft), f = (x, y) => f0(x, y) - ro, r = o.r || depth * .42, h = depth / 2, xs = V.map(p => p[0]), ys = V.map(p => p[1]), X = [Math.min(...xs), Math.max(...xs)], Y = [Math.min(...ys), Math.max(...ys)]; return clay().own((x, y, z) => { const e = f(x, y), g = h * (1 + (o.full === undefined ? .5 : o.full) * smooth(-r * .4, -(o.reach || r * 2.6), e)), a = e + r, b = (Math.abs(z) * h / g - h + r), u = Math.max(a, 0), v = Math.max(b, 0); return (Math.min(Math.max(a, b), 0) + Math.sqrt(u * u + v * v) - r) * .86; }, [(X[0] + X[1]) / 2, (Y[0] + Y[1]) / 2, 0], [(X[1] - X[0]) / 2 + ro, (Y[1] - Y[0]) / 2 + ro, h * 1.6]).mesh({ cell: o.cell || .016, paint: o.paint }); }
   const sphere = (a = 40, b = 28) => (BOX[a + "," + b] = BOX[a + "," + b] || new T.SphereGeometry(1, a, b));
   /* Moves every point of a piece: ``f([x, y, z])`` gives the new place. */
   function warp(g, f, deg) { g = g.clone(); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = f([p.getX(i), p.getY(i), p.getZ(i)]); p.setXYZ(i, v[0], v[1], v[2]); } if (deg) return crease(g, deg); const at = new Map(), N = g.attributes.normal; g.computeVertexNormals(); const M = g.attributes.normal, key = i => Math.round(p.getX(i) * 1e4) + "," + Math.round(p.getY(i) * 1e4) + "," + Math.round(p.getZ(i) * 1e4);
@@ -258,7 +263,7 @@
     const out = new T.BufferGeometry(); out.setAttribute("position", new T.BufferAttribute(P, 3)); out.setAttribute("normal", new T.BufferAttribute(N, 3)); out.setAttribute("color", new T.BufferAttribute(C, 3)); out.setAttribute("dp", new T.BufferAttribute(G, 3)); out.setIndex(new T.BufferAttribute(I, 1)); return put(g, out, mat, null, o);
   }
   function fuse(node) {
-    const mine = [], next = []; (function look(g) { g.children.forEach(c => { if (c.userData.joint) next.push(c); else { if (c.isMesh && c.userData.w && !c.userData.alone) mine.push(c); look(c); } }); })(node);
+    const mine = [], next = []; (function look(g) { g.children.forEach(c => { if (c.userData.guest) return; if (c.userData.joint) next.push(c); else { if (c.isMesh && c.userData.w && !c.userData.alone) mine.push(c); look(c); } }); })(node);
     node.updateMatrixWorld(true); const back = new T.Matrix4().copy(node.matrixWorld).invert(), by = new Map(); mine.forEach(m => (by.get(m.material) || by.set(m.material, []).get(m.material)).push(m));
     by.forEach((list, mat) => {
       let nv = 0, ni = 0; list.forEach(m => { nv += m.geometry.attributes.position.count; ni += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; });
@@ -340,14 +345,16 @@
     }
     return { set, o: a, pose(mood, t, glance) {
       const blink = (t + .7) % 3.9, shut = blink < .16 ? Math.sin(blink / .16 * PI) : 0, open = { happy: [.12, .04], hungry: [.2, 0], tired: [.52, .1], asleep: [1, 1], eating: [1, 1], cuddle: [1, 1], celebrate: [0, 0], dizzy: [0, 0], angry: [.34, .12], fright: [-.2, -.2] }[mood] || [.12, .04];
-      set.forEach(v => { const u = clamp(Math.max(open[0], shut), 0, 1), w = clamp(Math.max(open[1], shut * .25), 0, 1), total = Math.min(1, u); if (v.up) { v.up.rotation.x = mix(-1.02, .42, total); v.low.rotation.x = mix(1.12, .42, w); v.up.rotation.z = mood === "angry" ? -.3 * v.d * -1 : 0; } v.look.position.x = glance * a.s * .16; v.look.position.y = mood === "hungry" ? a.s * .14 : 0; v.look.visible = mood !== "dizzy" && mood !== "celebrate"; v.star.visible = mood === "celebrate"; v.whirl.visible = mood === "dizzy"; v.whirl.rotation.z = -t * 4 * v.d; if (v.brow) { v.brow.rotation.z = (mood === "angry" ? .42 : mood === "hungry" || mood === "tired" || mood === "dizzy" ? -.3 : a.browTilt || 0) * v.d; v.brow.position.y = a.s * a.tall * (mood === "celebrate" ? 1.66 : mood === "angry" ? 1.2 : 1.42 + (a.browUp || 0)); } });
+      set.forEach(v => { const u = clamp(Math.max(open[0], shut), 0, 1), w = clamp(Math.max(open[1], shut * .25), 0, 1), total = Math.min(1, u); if (v.up) { v.up.rotation.x = mix(-1.02, .42, total); v.low.rotation.x = mix(1.12, .42, w); v.up.rotation.z = mood === "angry" ? -.3 * v.d * -1 : 0; } v.look.position.x = glance * a.s * .16; v.look.position.y = mood === "hungry" ? a.s * .14 : 0; v.look.visible = mood !== "dizzy" && mood !== "celebrate" && open[0] < 1; v.star.visible = mood === "celebrate"; v.whirl.visible = mood === "dizzy"; v.whirl.rotation.z = -t * 4 * v.d; if (v.brow) { v.brow.rotation.z = (mood === "angry" ? .42 : mood === "hungry" || mood === "tired" || mood === "dizzy" ? -.3 : a.browTilt || 0) * v.d; v.brow.position.y = a.s * a.tall * (mood === "celebrate" ? 1.66 : mood === "angry" ? 1.2 : 1.42 + (a.browUp || 0)); } });
     } };
   }
   const starPts = (s, k = .5, n = 5) => [...Array(n * 2)].map((_, i) => { const a = i * PI / n, l = i % 2 ? s * k : s; return [Math.sin(a) * l, Math.cos(a) * l, i % 2 ? s * .06 : s * .16]; });
 
   /* ---------- the model ---------- */
-  function define(id, d) { const build = d.build; K.define(id, { ...(d.kind === "thing" && !d.floats ? { idle() {} } : {}), ...d, build(k, o) { seed = [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 99991, 7); const r = build(W, o); fuse(r.root); r.root.traverse(n => { if (n.userData.joint && !Object.values(r.joints).includes(n) && r.keep !== false && n.userData.name) r.joints[n.userData.name] = n; }); return r; }, tick(r, t, m) { if (r.face && r.face.pose) r.face.pose(t, m.glance(t)); if (d.tick) d.tick(r, t, m); } }); }
+  function define(id, d) { const build = d.build; K.define(id, { ...(d.kind === "thing" && !d.floats ? { idle() {} } : {}), ...d, build(k, o) { seed = [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 99991, 7); const r = build(W, o), mine = new Set(Object.values(r.joints)); fuse(r.root); (function walk(n) { if (n.userData.guest) return; if (n.userData.joint && !mine.has(n) && r.keep !== false && n.userData.name) r.joints[n.userData.name] = n; n.children.forEach(walk); })(r.root); return r; }, tick(r, t, m) { if (r.face && r.face.pose) r.face.pose(t, m.glance(t)); if (r.guests) r.guests.forEach(q => q.tick(t)); if (d.tick) d.tick(r, t, m); } }); }
+  /* Another whole model inside this one, alive: a sticker with the real hen, a world with its Chispa. */
+  const guest = (r, g, id, o = {}) => { const m = K.make(id, o), q = new T.Group(); q.userData.guest = true; q.add(m.root); q.position.set(...(o.p || [0, 0, 0])); q.rotation.set(...(o.r || [0, 0, 0])); q.scale.setScalar(o.k || 1); g.add(q); if (o.mood) m.setMood(o.mood); (r.guests = r.guests || []).push(m); m.tick(.4); return m; };
 
-  const W = Object.create(K); Object.assign(W, { K, T, PI, lin, blend, tone, mix, clamp, smooth, rng, noise, hash, material, glassy: glass, light, geom, crease, fillet, lathe, tube, rbox, shape, cut, sphere, warp, blade, clay, put, ball, rod, many, fuse, print, stain, split, eyes, beads, mouth, face, starPts, toward, define, U });
+  const W = Object.create(K); Object.assign(W, { K, T, PI, lin, blend, tone, mix, clamp, smooth, rng, noise, hash, material, glassy: glass, light, geom, crease, fillet, lathe, tube, rbox, shape, cut, sphere, warp, blade, clay, put, ball, rod, many, fuse, print, stain, split, eyes, beads, mouth, face, starPts, toward, define, guest, poly, pillow, U });
   shared.taller = W;
 })();

@@ -48,9 +48,9 @@ def page(b, w=900, h=700):
 
 
 SHOT = """async ([s,px,n,line])=>{const K=m3d,t0=performance.now(),key=s.id+'|'+(s.stage||'');window.MADE=window.MADE||{};const d=K.defs[s.id];if(!d)throw new Error('no model '+s.id);
- const m=MADE[key]=MADE[key]||K.make(s.id,{stage:s.stage||(d.stages||['adulta'])[0]});const t1=performance.now();m.stop().setMood(s.mood||'happy');m.tick(.4);S.size(s.w||px,s.h||px);S.use(m);S.line=line;
+ const m=MADE[key]=MADE[key]||K.make(s.id,{stage:s.stage||(d.stages||['adulta'])[0]});const t1=performance.now();m.stop().setMood(s.mood||d.rest||'happy');m.tick(.4);S.size(s.w||px,s.h||px);S.use(m);S.line=line;
  if(s.move){m.play(s.move);m.tick(1);const q=(d.moves[s.move]||K.MOVES[s.move]).dur;m.tick(1+q*(s.k===undefined?.45:s.k))}
- S.render({yaw:s.view||0,up:s.up===undefined?.13:s.up,room:s.room||(s.move?1.6:1.22),at:s.at,n,bg:s.bg===undefined?undefined:!!s.bg});const st=m.stats();
+ S.render({yaw:s.view||0,up:s.up===undefined?(d.up||.13):s.up,room:s.room||(s.move?1.6:1.22),at:s.at,n,bg:s.bg===undefined?undefined:!!s.bg});const st=m.stats();
  return [document.getElementById('c').toDataURL('image/png').split(',')[1],Math.round(t1-t0),Math.round(performance.now()-t1),st.tris,st.calls]}"""
 
 

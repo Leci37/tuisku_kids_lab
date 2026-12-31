@@ -14,7 +14,7 @@
     const dome = new T.Mesh(new T.SphereGeometry(20, 32, 24), new T.ShaderMaterial({ side: T.BackSide, uniforms: { a: { value: top }, b: { value: mid }, c: { value: low } }, vertexShader: "varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "varying vec3 d;uniform vec3 a,b,c;void main(){float y=normalize(d).y;vec3 k=y>0.?mix(b,a,smoothstep(0.,.8,y)):mix(b,c,smoothstep(0.,-.35,y));gl_FragColor=vec4(k,1.);\n#include <encodings_fragment>\n}" }));
     s.add(dome); const box = (w, h, p, col, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: c(col, k), side: T.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); s.add(m); };
     box(7, 6, [-8, 9, 8], o.key, 7 * o.boxes); box(3, 9, [11, 4, 3], o.fill, 3 * o.boxes); box(2.2, 11, [-10, 4, -8], o.rim, 7 * o.boxes); box(2.2, 11, [10, 5, -9], o.rim, 6 * o.boxes); box(9, 3, [0, 13, -3], o.top, 4 * o.boxes); box(5, 1.2, [3, -2, 13], o.fill, 1.2 * o.boxes);
-    const p = new T.PMREMGenerator(R), t = p.fromScene(s, .012); p.dispose(); s.traverse(q => { if (q.isMesh) { q.geometry.dispose(); q.material.dispose(); } }); return t.texture;
+    const p = new T.PMREMGenerator(R), t = p.fromScene(s); p.dispose(); s.traverse(q => { if (q.isMesh) { q.geometry.dispose(); q.material.dispose(); } }); return t.texture;
   }
   const LUZ = { dome: .5, boxes: .85, top: 0xdcecff, mid: 0xf4f1ec, low: 0xc9b69c, key: 0xfff3df, fill: 0xe6efff, rim: 0xdfeaff, sun: 0xfff0d8, power: 1.55, dir: [-3.4, 6.4, 5.2], soft: .55, back: 0xbcd8ff, backPower: .7, sky: ["#8fd0fb", "#eef8ff"], ground: "#7fa6c4", shade: .66, exposure: .86, bloom: .34 };
 
@@ -61,8 +61,9 @@
     size(w, h) {
       w = Math.max(8, Math.round(w)); h = Math.max(8, Math.round(h)); if (w === this.w && h === this.h) return; this.w = w; this.h = h; this.R.setSize(w, h, false); (this.rts || []).forEach(t => t.dispose());
       const hf = T.HalfFloatType, rt = (a, b, o = {}) => new T.WebGLRenderTarget(Math.max(2, a), Math.max(2, b), { type: hf, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, stencilBuffer: false, ...o });
-      const ms = this.gl2 && this.quality > 1; this.main = ms ? new T.WebGLMultisampleRenderTarget(w, h, { type: hf, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, stencilBuffer: false }) : rt(w, h, { depthBuffer: true }); if (ms) this.main.samples = 4;
-      this.nz = rt(w, h, { depthBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.ao = rt(w, h); this.ao2 = rt(w, h); this.acc = rt(w, h, { type: this.gl2 ? T.FloatType : hf, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.low = []; let a = w, b = h; for (let i = 0; i < 5; i++) { a = a >> 1; b = b >> 1; if (Math.min(a, b) < 4) break; this.low.push(rt(a, b)); }
+      const ms = this.gl2 && this.quality > 1; this.main = ms ? new T.WebGLMultisampleRenderTarget(w, h, { type: hf, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, stencilBuffer: true }) : rt(w, h, { depthBuffer: true, stencilBuffer: true }); if (ms) this.main.samples = 4;
+      /* The stencil is not used: with it the depth has 24 bits and not 16, and what lies on the floor does not flicker. */
+      this.nz = rt(w, h, { depthBuffer: true, stencilBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.ao = rt(w, h); this.ao2 = rt(w, h); this.acc = rt(w, h, { type: this.gl2 ? T.FloatType : hf, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.low = []; let a = w, b = h; for (let i = 0; i < 5; i++) { a = a >> 1; b = b >> 1; if (Math.min(a, b) < 4) break; this.low.push(rt(a, b)); }
       this.rts = [this.main, this.nz, this.ao, this.ao2, this.acc, ...this.low]; this.cam.aspect = w / h;
     }
     use(m, fit) {
@@ -75,7 +76,7 @@
     q(mat, to) { quad.material = mat; this.R.setRenderTarget(to); this.R.render(stage, flat); }
     /* One picture. ``bg`` false: only the piece, over nothing, to film it. */
     render(o = {}) {
-      const R = this.R, l = this.luz, n = o.n || 1, w = this.w, h = this.h, cam = this.cam; this.aim(o.yaw || 0, o.up === undefined ? .13 : o.up, o.room || 1.28, o.at); U.uRes.value.set(w, h); cam.near = Math.max(.05, this.dist - this.reach * 5); cam.far = this.dist + 40; const th = Math.tan(cam.fov / 2 * PI / 180);
+      const R = this.R, l = this.luz, n = o.n || 1, w = this.w, h = this.h, cam = this.cam; this.aim(o.yaw || 0, o.up === undefined ? .13 : o.up, o.room || 1.28, o.at); U.uRes.value.set(w, h); cam.near = Math.max(.1, this.dist - this.reach * 2); cam.far = this.dist + 40; const th = Math.tan(cam.fov / 2 * PI / 180);
       const D = new T.Vector3(...l.dir).normalize(), sx = new T.Vector3().crossVectors(D, new T.Vector3(0, 1, 0)).normalize(), sy = new T.Vector3().crossVectors(sx, D), floor = this.floor.visible; this.floor.visible = floor && o.floor !== false; const sky = this.scene.environment;
       R.setRenderTarget(this.acc); R.setClearColor(0, 0); R.clear();
       for (let i = 0; i < n; i++) {
