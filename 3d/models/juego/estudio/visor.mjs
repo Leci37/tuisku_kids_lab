@@ -12,18 +12,20 @@
   /* ---------- the live piece ---------- */
   let K = null, S = null, m = null, d = null, stage = "", yaw = .35, vy = 0, lift = 0, drag = null, clock = 0, last = 0, room = 1.3, near = false, seen = true, dirty = true, turn = 0, busy = false;
   /* How well it is drawn: it goes down by itself where the machine cannot keep up. */
-  const LEVELS = [[2, 1], [2, .8], [1, .8], [1, .62], [0, .62], [0, .48]]; let level = small ? 2 : 0, slow = 0, count = 0, rest = 0;
+  const LEVELS = [[1, 1], [1, .8], [1, .62], [0, .62], [0, .48]]; let level = small ? 1 : 0, slow = 0, count = 0, rest = 0;
   const kept = new Map();
   const say = t => { $("aviso").hidden = !t; $("aviso").textContent = t || ""; };
   function get(id, st) { const key = id + "|" + st; let q = kept.get(key); if (q) kept.delete(key); else q = K.make(id, { stage: st }); kept.set(key, q); while (kept.size > (small ? 2 : 4)) { const [k, old] = kept.entries().next().value; kept.delete(k); old.dispose(); } return q; }
   const breath = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   async function show(id, play, st) {
-    if (!S) return; const mine = ++turn; d = K.defs[id]; stage = d.stages ? (d.stages.includes(st) ? st : d.stages[0]) : "adulta"; document.querySelectorAll(".c.p").forEach(q => q.classList.remove("p")); $("c-" + id).classList.add("p"); $("nombre").textContent = d.kind === "scene" || !/^peg/.test(id) ? NAMES[id] : "Pegatina: " + NAMES[id]; say("Preparando…"); busy = true; await breath(); await breath(); if (mine !== turn) return;
-    m = get(id, stage); m.stop().setMood(d.rest || "happy"); m.tick(clock); S.use(m); if (id !== show.id) { yaw = d.kind === "scene" ? .12 : .4; vy = 0; lift = 0; } show.id = id;
+    if (!S) return; const mine = ++turn; d = K.defs[id]; stage = d.stages ? (d.stages.includes(st) ? st : d.stages[0]) : "adulta"; document.querySelectorAll(".c.p").forEach(q => q.classList.remove("p")); $("c-" + id).classList.add("p"); $("nombre").textContent = d.kind === "scene" || !/^peg/.test(id) ? NAMES[id] : "Pegatina: " + NAMES[id]; busy = true; if (!kept.has(id + "|" + stage)) { say("Preparando…"); if (show.id) { $("portada").className = "foto"; $("portada").src = "fotos/" + id + ".webp"; $("portada").hidden = false; $("lienzo").classList.remove("ya"); } } await breath(); await breath(); if (mine !== turn) return;
+    m = get(id, stage); m.stop().setMood(d.rest || "happy"); m.tick(clock); S.use(m);
+    /* Material by material, giving the page a rest in between. */
+    { const l = S.toWarm(); let t = performance.now(); for (let i = 0; i < l.length; i++) { S.warm(l[i]); if (performance.now() - t > 60) { say(`Preparando… ${Math.round((i + 1) / l.length * 100)} %`); await breath(); if (mine !== turn) return; t = performance.now(); } } } if (id !== show.id) { yaw = d.kind === "scene" ? .12 : .4; vy = 0; lift = 0; } show.id = id;
     $("movs").innerHTML = m.moves.map(n => btn("mov", n, (d.moves[n] && d.moves[n].label) || LABEL[n] || n)).join(""); $("caras").hidden = !m.moods.length; $("caras").innerHTML = m.moods.map(n => btn("cara", n, MOOD[n] || n, n === (d.rest || "happy"))).join(""); $("etapa").hidden = !d.stages || d.stages.length < 2; $("etapa").innerHTML = (d.stages || []).map(s => `<option${s === stage ? " selected" : ""}>${s}</option>`).join("");
     const h = d.today && d.today.split("/").pop().replace("{stage}", stage).normalize("NFD").replace(/[\u0300-\u036f]/g, ""); $("hoy").hidden = !h; if (h) $("hoy").firstElementChild.src = "hoy/" + h; room = target(); draw(); $("lienzo").classList.add("ya"); $("portada").hidden = true; say(""); busy = false; slow = count = 0; rest = performance.now() + 700; if (play && m.moves.length && !quiet) push(m.moves[0]);
   }
-  const target = () => { const wide = d.kind === "scene"; return (wide ? 1.04 : m && m.now ? 1.56 : 1.3) * (near ? .56 : 1); };
+  const target = () => { const wide = d.kind === "scene"; const tight = $("escena").clientWidth < 600 ? .84 : 1; return (wide ? 1.04 : (m && m.now ? 1.56 : 1.3) * tight) * (near ? .56 : 1); };
   function size() { if (!S) return; const e = $("escena"), [q, s] = LEVELS[level], k = Math.min(devicePixelRatio || 1, 2) * s, w = e.clientWidth * k, f = Math.min(1, 1900 / w); if (S.quality !== q) { S.quality = q; S.w = 0; } S.size(w * f, e.clientHeight * k * f); dirty = true; }
   function draw() { S.render({ yaw, up: Math.max(-.02, Math.min(1.2, (d.up || .13) + lift)), room, n: 1 }); }
   function push(n) { m.play(n); document.querySelectorAll("[data-mov]").forEach(q => q.setAttribute("aria-pressed", q.dataset.mov === n)); }

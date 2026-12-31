@@ -20,7 +20,7 @@ SEEN = {  # how each piece looks best; the rest, from three quarters
 
 
 def ids():
-    return [i for g in re.findall(r'\["[^"]+", \[([^\]]+)\]\]', (HERE / "visor.js").read_text(encoding="utf-8")) for i in re.findall(r'"([^"]+)"', g)]
+    return [i for g in re.findall(r'\["[^"]+", \[([^\]]+)\]\]', (HERE / "visor.mjs").read_text(encoding="utf-8")) for i in re.findall(r'"([^"]+)"', g)]
 
 
 def photo(specs, names, px=640, n=32, extra=()):
@@ -53,7 +53,7 @@ def montar(out):
         shutil.rmtree(out / d, ignore_errors=True)
         (out / d).mkdir(parents=True)
     shutil.copy(HERE / "visor.html", out / "index.html")
-    shutil.copy(HERE / "visor.js", out / "visor.js")
+    shutil.copy(HERE / "visor.mjs", out / "visor.js")  # here it is called .mjs so that the shared tools, which load every .js, leave it alone
     for f in [M3D / "kit.js", HERE / "luz.js", *JUEGO.glob("*.js")]:
         shutil.copy(f, out / "js" / f.name)
     lost = [i for i in [*ids(), "portada"] if not (FOTOS / f"{i}.webp").exists()]
