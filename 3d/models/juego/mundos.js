@@ -167,7 +167,7 @@ W.ball(s, W.material("satin", { glow: .62, glowC: i ? 0xff7a2a : 0xffa800, r: .9
     c.bolts.forEach((b, i) => { const u = (T0 - i * step) / step, x = X * (1 - 2 * u), got = x < c.x + .12, e = clamp((X - Math.abs(x)) / .6, 0, 1), g = got ? clamp((c.x + .12 - x) / .5, 0, 1) : 0; b.box.visible = u >= 0 && u < 1 && g < .98 && e > .02; b.m.tick(T0); b.m.root.rotation.y = T0 * 2; if (b.box.visible) { b.box.position.set(got ? c.x + .12 : x, (id === "luna" ? 2.75 : 2.6) + g * .5, .5); b.box.scale.setScalar(.5 * e * (1 - g)); } });
   }
   function hire(r, id) {
-    const stage = new T.Group(), x = -1.45, hero = m3d.make("chispa"), hold = new T.Group(); r.joints.set.add(stage); hold.add(hero.root); hold.position.set(x, 0, .5); hold.rotation.y = .95; stage.add(hold);
+    const stage = new T.Group(), x = -1.45, hero = m3d.make("chispa"), hold = new T.Group(); r.joints.set.add(stage); hold.add(hero.root); hold.position.set(x, 0, .5); hold.rotation.y = .55; /* half towards who plays: more to the side, only one eye is seen */ stage.add(hold);
     const foes = CAST[id].filter(f => m3d.defs[f[0]]).map(([n, i, size, turn, o]) => { const box = new T.Group(), m = m3d.make(n, o || {}); m.root.rotation.y = 0; box.rotation.y = turn; box.position.z = .5; box.add(m.root); stage.add(box); return { id: n, i, size, box, m, move: { coche: "corre", gallina: "corre", paca: "rueda" }[n] }; });
     const bolts = m3d.defs.rayo ? [0, 1, 2].map(() => { const box = new T.Group(), m = m3d.make("rayo"); box.add(m.root); stage.add(box); return { box, m }; }) : []; return { stage, x, hero, hold, foes, bolts };
   }

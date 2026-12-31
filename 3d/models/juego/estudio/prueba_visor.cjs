@@ -9,10 +9,10 @@ let bad = 0; const ok = (name, good, more = "") => { if (!good) bad++; console.l
 const names = [...code.match(/NAMES = \{([\s\S]*?)\}/)[1].matchAll(/["']?([\w-]+)["']?\s*:/g)].map(q => q[1]);
 /* ``disk``: what stays in the browser between visits; ``base``: what the database holds. */
 function visit(disk, base, mode = {}) {
-  const make = id => ({ id, value: "", textContent: "", innerHTML: "", className: "", style: {}, dataset: {}, clientWidth: 1280, clientHeight: 600, classList: { add() {}, remove() {} }, append(s) { later(() => s.onload && s.onload(), 0); }, setAttribute() {}, getAttribute: () => "false", closest: () => make("m"), scrollIntoView() {}, setPointerCapture() {}, addEventListener() {}, get firstElementChild() { return this.first || (this.first = make(id + ">")); } });
+  const make = id => { const made = { id, value: "", textContent: "", innerHTML: "", className: "", style: {}, dataset: {}, clientWidth: 1280, clientHeight: 600, on: {}, classList: { add() {}, remove() {}, toggle(n, x) { made.on[n] = x; } }, append(s) { later(() => s.onload && s.onload(), 0); }, setAttribute() {}, getAttribute: () => "false", closest: () => make("m"), scrollIntoView() {}, setPointerCapture() {}, addEventListener() {}, get firstElementChild() { return this.first || (this.first = make(id + ">")); } }; return made; };
   const els = new Map(), el = id => { if (!els.has(id)) els.set(id, make(id)); return els.get(id); }, v = { sets: 0, open: true, yaw: 0 }, clicks = []; let frames = [];
   const model = id => ({ id, moves: ["a"], moods: [], now: null, dispose() {}, tick() {}, play() {}, stop() { return this; }, setMood() { return this; } });
-  class Estudio { constructor() { this.quality = 2; } size(w) { this.w = w; } use() {} toWarm() { return [{}, {}]; } warm() {} render(o) { v.yaw = o.yaw * 180 / Math.PI; } }
+  class Estudio { constructor() { this.quality = 2; this.luz = { sky: ["#8fd0fb"] }; } size(w) { this.w = w; } use(m) { this.luz = { sky: [m.id === "mundo-luna" ? "#34346c" : "#8fd0fb"] }; } toWarm() { return [{}, {}]; } warm() {} render(o) { v.yaw = o.yaw * 180 / Math.PI; } }
   const hear = [], snap = () => ({ exists: !!base.doc, data: () => JSON.parse(base.doc), metadata: { fromCache: false } }), watch = class { observe() {} };
   const box = {
     console, Promise, Set, Map, JSON, Math, Date, Error, Object, clearTimeout: forget, devicePixelRatio: 1, performance: { now: () => now }, ResizeObserver: watch, IntersectionObserver: watch, matchMedia: () => ({ matches: false }),
@@ -51,6 +51,7 @@ const turn = (a, b) => Math.abs(b - a), doc = b => (b.doc ? JSON.parse(b.doc) : 
   x = 200; v.cv.onpointerdown({ clientX: x, clientY: y, pointerId: 1 }); for (let i = 0; i < 5; i++) { x -= 15; to(x); await v.frame(1); } v.cv.onpointerup({}); const j = v.yaw; await v.frame(8); const k = v.yaw; await v.frame(200); const l = v.yaw; await v.frame(60); ok("al soltar en marcha, sigue un poco y se para", turn(j, k) > 1 && turn(l, v.yaw) < .1, `${turn(j, l).toFixed(0)}°`);
   const go = async (id, cost, secs) => { const p = v.page.visor.show(id, true); await v.frame(30); await p; const t = now; while (now - t < secs * 1000) await v.frame(1, cost(v.page.visor.level)); return v.page.visor.level; };
   const one = await go("chispa", () => 16, 3), slow = await go("mundo-campo", q => [1000, 600, 300, 90, 40][q], 12), back = await go("chispa", () => 16, 3); ok("un mundo lento se aligera y la pieza suelta conserva su nitidez", one === 0 && slow === 4 && back === 0, [one, slow, back].join(" → "));
+  await go("mundo-luna", () => 16, 1); const dark = () => v.page.document.getElementById("escena").on.noche, moon = dark(); await go("copa", () => 16, 1); ok("de noche el título de la página es claro, y de día oscuro", moon === true && dark() === false);
   let n = 0; const hiccup = await go("cactus", () => (++n === 30 ? 2000 : 16), 4); ok("un tirón suelto no baja la nitidez", hiccup === 0); v.open = false;
   console.log("fallos:", bad); process.exit(bad ? 1 : 0);
 })();
