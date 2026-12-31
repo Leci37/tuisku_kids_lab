@@ -23,31 +23,42 @@ function show(id,play){const d=K.defs[id],l=d.look||{};if(!d.stages||!d.stages.i
 /* A slow phone gets fewer points and no shadow in the corners, before it stutters. */
 let slow=0,count=0,ratio=Math.min(devicePixelRatio||1,2);
 function pace(ms){if(ms>200)return;slow+=ms;if(++count<40)return;const mean=slow/count;slow=count=0;if(mean>30&&st.level<4){st.level++;ratio=Math.max(.75,Math.min(ratio,[2,1.5,1.25,1,.75][st.level]))}}
-function frame(ms){requestAnimationFrame(frame);const dt=ms-last;last=ms;if(!seen||document.hidden||!m)return;pace(dt);if(!quiet||m.now)clock+=Math.min(.05,dt/1000);else if(!dirty&&!drag)return;dirty=false;if(!drag)vy*=.92;yaw+=vy;m.tick(clock);const e=$('escena'),l=K.defs[m.id].look||{};aim(fit,yaw,up,e.clientWidth/e.clientHeight,(l.room||1.62)/near);st.render(e.clientWidth,e.clientHeight,ratio)}
+function frame(ms){requestAnimationFrame(frame);const dt=ms-last;last=ms;if(!seen||document.hidden||!m)return;pace(dt);if(!quiet||m.now)clock+=Math.min(.05,dt/1000);else if(!dirty&&!drag)return;dirty=false;if(drag)vy*=.6;else{vy*=.92;yaw+=vy}m.tick(clock);const e=$('escena'),l=K.defs[m.id].look||{};aim(fit,yaw,up,e.clientWidth/e.clientHeight,(l.room||1.62)/near);st.render(e.clientWidth,e.clientHeight,ratio)}
 /* One picture: ``s`` = {id, stage, view, up, room, at, move, k, mood, t}. */
 function shot(s,w,h=w,px=1){use(s.id,{stage:s.stage||first(K.defs[s.id])});const l=K.defs[s.id].look||{};if(s.mood)m.setMood(s.mood);m.tick(s.t===undefined?.4:s.t);if(s.move){m.play(s.move);m.tick(1);const q=K.defs[s.id].moves[s.move]||K.MOVES[s.move];m.tick(1+q.dur*s.k)}aim(fit,s.view===undefined?(l.yaw===undefined?.45:l.yaw):s.view,s.up===undefined?(l.up===undefined?.16:l.up):s.up,w/h,s.room||(l.room||1.62)*.86,s.at);st.render(w,h,px);return $('lienzo')}
 async function sheet(list,w,h,cols){const c=document.createElement('canvas'),rows=Math.ceil(list.length/cols);c.width=w*cols;c.height=(h+16)*rows;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.font='12px sans-serif';for(let i=0;i<list.length;i++){const X=i%cols*w,Y=Math.floor(i/cols)*(h+16);x.fillStyle='#222';x.fillText(list[i].label||'',X+4,Y+12);x.drawImage(shot(list[i],w,h),X,Y+16)}dirty=true;show(ids[0]);return c.toDataURL('image/png')}
 window.visor={sheet,shot,ids,st,stats:(id,s)=>{const t=performance.now(),q=K.make(id,{stage:s||first(K.defs[id])}),a=q.stats();q.dispose();return{...a,ms:Math.round(performance.now()-t)}}};
-/* what the owner says */
-const KEY='m3d-'+PAGINA.group,DOC='decisiones/'+PAGINA.group;let say={votos:{},nota:''},db=null,ready=false,touched=false,timer=0;
+/* What the owner says. ``base``: what the database holds; ``owed``: only what was touched here and is not in it yet, and it
+   stays in the browser until the database answers. What is seen is always the first with the second on top: so no mark is
+   lost if the connection fails, and nothing that another device marked later is undone. */
+const KEY='m3d-'+PAGINA.group,OWED=KEY+'-owed',DOC='decisiones/'+PAGINA.group;let say={votos:{},nota:''},base={votos:{},nota:''},owed={votos:{}},db=null,ready=false,timer=0;
+const owes=()=>'nota' in owed||Object.keys(owed.votos).length>0;
+const both=()=>{const o={votos:{...base.votos},nota:'nota' in owed?owed.nota:base.nota};for(const i in owed.votos)if(owed.votos[i])o.votos[i]=owed.votos[i];else delete o.votos[i];return o};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(say));if(owes())localStorage.setItem(OWED,JSON.stringify(owed));else localStorage.removeItem(OWED)}catch(e){}};
 const clean=x=>{const o={votos:{},nota:''};for(const i of ids){const v=x?.votos?.[i];if(v==='vale'||v==='cambiar')o.votos[i]=v}if(typeof x?.nota==='string')o.nota=x.nota.slice(0,3000);return o};
-const paint=()=>{document.querySelectorAll('.v button').forEach(b=>b.setAttribute('aria-pressed',say.votos[b.dataset.id]===b.dataset.v));if($('nota').value!==say.nota)$('nota').value=say.nota};
-function save(){touched=true;paint();try{localStorage.setItem(KEY,JSON.stringify(say))}catch(e){}if(!ready){$('estado').textContent=db===false?'Guardado sólo en este navegador':'Guardando…';return}$('estado').textContent='Guardando…';clearTimeout(timer);timer=setTimeout(async()=>{try{await db.doc(DOC).set({...JSON.parse(JSON.stringify(say)),at:new Date().toISOString()});$('estado').textContent='Guardado'}catch(e){$('estado').textContent='Guardado sólo en este navegador'}},500)}
+const paint=()=>{document.querySelectorAll('.v button').forEach(b=>b.setAttribute('aria-pressed',say.votos[b.dataset.id]===b.dataset.v));if($('nota').value!==say.nota&&document.activeElement!==$('nota'))$('nota').value=say.nota};
+function save(){say=both();paint();keep();if(!ready){$('estado').textContent=db===false?'Guardado sólo en este navegador':'Guardando…';return}send()}
+/* What is touched while the answer comes stays owed, and its own ``save`` sends it. */
+function send(){$('estado').textContent='Guardando…';clearTimeout(timer);timer=setTimeout(async()=>{const sent={...owed,votos:{...owed.votos}},all=both();
+  try{await db.doc(DOC).set({...JSON.parse(JSON.stringify(all)),at:new Date().toISOString()});base=all;for(const i in sent.votos)if(owed.votos[i]===sent.votos[i])delete owed.votos[i];if('nota' in sent&&owed.nota===sent.nota)delete owed.nota;keep();if(!owes())$('estado').textContent='Guardado'}
+  catch(e){$('estado').textContent='Guardado sólo en este navegador'}},500)}
 $('todos').innerHTML=PAGINA.groups.map(([t,l])=>`<h3>${t}</h3><div class="g">`+l.filter(i=>K.defs[i]).map(i=>`<div class="c"><button type="button" data-id="${i}" data-ver="1"><img alt="" id="foto-${i}"><span>${K.defs[i].name||i}</span></button><div class="v"><button type="button" data-id="${i}" data-v="vale" aria-pressed="false">Vale</button><button type="button" data-id="${i}" data-v="cambiar" aria-pressed="false">Cambiar</button></div></div>`).join('')+'</div>').join('');
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.mov){m.play(d.mov);document.querySelectorAll('[data-mov]').forEach(q=>q.setAttribute('aria-pressed',q===b))}
   else if(d.cara){m.stop().setMood(d.cara);dirty=true;document.querySelectorAll('[data-cara]').forEach(q=>q.setAttribute('aria-pressed',q===b))}
   else if(d.ver){show(d.id,true);$('escena').scrollIntoView({behavior:quiet?'auto':'smooth'})}
-  else if(d.v){if(say.votos[d.id]===d.v)delete say.votos[d.id];else say.votos[d.id]=d.v;save()}
+  else if(d.v){owed.votos[d.id]=say.votos[d.id]===d.v?null:d.v;save()}
   else if(b.id==='mas'){near=Math.min(4,near*1.35);dirty=true}else if(b.id==='menos'){near=Math.max(.8,near/1.35);dirty=true}});
-$('etapa').onchange=e=>{stage=e.target.value;show(m.id,true)};$('nota').oninput=e=>{say.nota=e.target.value;save()};
-const cv=$('lienzo');cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;vy=(drag[0]-e.clientX)*.007;if(e.pointerType==='mouse')up=Math.max(-.12,Math.min(1.2,up+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY];dirty=true};cv.onpointerup=cv.onpointercancel=()=>{drag=null};
+$('etapa').onchange=e=>{stage=e.target.value;show(m.id,true)};$('nota').oninput=e=>{owed.nota=e.target.value.slice(0,3000);save()};
+const cv=$('lienzo');cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;vy=(drag[0]-e.clientX)*.007;yaw+=vy;if(e.pointerType==='mouse')up=Math.max(-.12,Math.min(1.2,up+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY];dirty=true};cv.onpointerup=cv.onpointercancel=()=>{drag=null};
 cv.onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){vy+=e.key==='ArrowLeft'?-.06:.06;dirty=true;e.preventDefault()}else if(e.key==='+')$('mas').click();else if(e.key==='-')$('menos').click()};cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();near=Math.max(.8,Math.min(4,near*Math.exp(-e.deltaY*.01)));dirty=true},{passive:false});
 new ResizeObserver(()=>{dirty=true}).observe($('escena'));new IntersectionObserver(e=>seen=e[0].isIntersecting).observe($('escena'));
-try{say=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){}paint();
+/* ``old``: marks of the page of before, which did not say what was owed; they are only sent if the database holds nothing. */
+let old=null;try{const was=JSON.parse(localStorage.getItem(KEY)),o=JSON.parse(localStorage.getItem(OWED));if(o&&o.votos){for(const i of ids){const v=o.votos[i];if(v===null||v==='vale'||v==='cambiar')owed.votos[i]=v}if(typeof o.nota==='string')owed.nota=o.nota}if(was){base=clean(was);if(!o)old=base}say=both()}catch(e){}paint();
 /* The first piece at once; the small pictures, one by one, so that the page answers from the beginning. */
 const start=()=>{if(ids.length)show(ids[0],!PAGINA.still);if(PAGINA.still){window.visor.ready=true;return}requestAnimationFrame(frame);const left=[...ids];(function one(){const i=left.shift();if(!i){window.visor.ready=true;return}const was=m.id,now=m.now,sg=stage;const url=shot({id:i},360).toDataURL('image/webp',.9);$('foto-'+i).src=url;const y=yaw,u=up,n=near;stage=sg;use(was,{stage:sg});if(now)m.play(now.n);yaw=y;up=u;near=n;setTimeout(one,30)})()};
 (document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('700 20px Ubuntu'),document.fonts.load('500 20px Ubuntu')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(start,start);
 (async()=>{try{db=window.claude?.use?await window.claude.use('db'):false}catch(e){db=false}if(!db){db=false;return}
-  db.doc(DOC).onSnapshot(s=>{if(s.metadata?.fromCache&&!s.exists)return;const got=s.exists?clean(s.data()):null,first=!ready;if(first&&!s.metadata?.fromCache)ready=true;if(first&&touched){if(got)say={votos:{...got.votos,...say.votos},nota:say.nota||got.nota};if(ready)save();return}if(got&&document.activeElement!==$('nota')){say=got;paint()}},()=>{db=false;ready=false})})();
+  db.doc(DOC).onSnapshot(s=>{if(s.metadata?.fromCache)return;const first=!ready;ready=true;if(s.exists)base=clean(s.data());else if(first&&old&&!owes()){Object.assign(owed.votos,old.votos);if(old.nota)owed.nota=old.nota}
+    say=both();paint();keep();if(first&&owes())send()},()=>{db=false;ready=false;if(owes())$('estado').textContent='Guardado sólo en este navegador'})})();
 }
