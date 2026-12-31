@@ -11,36 +11,39 @@
 
   /* ---------- the live piece ---------- */
   let K = null, S = null, m = null, d = null, stage = "", yaw = .35, vy = 0, lift = 0, drag = null, clock = 0, last = 0, room = 1.3, near = false, seen = true, dirty = true, turn = 0, busy = false;
-  /* How well it is drawn: it goes down by itself where the machine cannot keep up. */
-  const LEVELS = [[1, 1], [1, .8], [1, .62], [0, .62], [0, .48]]; let level = small ? 1 : 0, slow = 0, count = 0, rest = 0;
+  /* How well it is drawn: it goes down by itself where the machine cannot keep up. The worlds weigh much more than a piece alone,
+     so each has its own level: a slow world must not leave the pieces blurred afterwards. */
+  const LEVELS = [[1, 1], [1, .8], [1, .62], [0, .62], [0, .48]]; const levels = [+small, +small], big = () => +(!!d && d.kind === "scene"); let slow = 0, count = 0, rest = 0;
   const kept = new Map();
   const say = t => { $("aviso").hidden = !t; $("aviso").textContent = t || ""; };
   function get(id, st) { const key = id + "|" + st; let q = kept.get(key); if (q) kept.delete(key); else q = K.make(id, { stage: st }); kept.set(key, q); while (kept.size > (small ? 2 : 4)) { const [k, old] = kept.entries().next().value; kept.delete(k); old.dispose(); } return q; }
   const breath = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   async function show(id, play, st) {
     if (!S) return; const mine = ++turn; d = K.defs[id]; stage = d.stages ? (d.stages.includes(st) ? st : d.stages[0]) : "adulta"; document.querySelectorAll(".c.p").forEach(q => q.classList.remove("p")); $("c-" + id).classList.add("p"); $("nombre").textContent = d.kind === "scene" || !/^peg/.test(id) ? NAMES[id] : "Pegatina: " + NAMES[id]; busy = true; if (!kept.has(id + "|" + stage)) { say("Preparando…"); if (show.id) { $("portada").className = "foto"; $("portada").src = "fotos/" + id + ".webp"; $("portada").hidden = false; $("lienzo").classList.remove("ya"); } } await breath(); await breath(); if (mine !== turn) return;
-    m = get(id, stage); m.stop().setMood(d.rest || "happy"); m.tick(clock); S.use(m);
+    m = get(id, stage); m.stop().setMood(d.rest || "happy"); m.tick(clock); size(); S.use(m);
     /* Material by material, giving the page a rest in between. */
     { const l = S.toWarm(); let t = performance.now(); for (let i = 0; i < l.length; i++) { try { S.warm(l[i]); } catch (e) { /* it will be prepared when it is drawn */ } if (performance.now() - t > 60) { say(`Preparando… ${Math.round((i + 1) / l.length * 100)} %`); await breath(); if (mine !== turn) return; t = performance.now(); } } } if (id !== show.id) { yaw = d.kind === "scene" ? .12 : .4; vy = 0; lift = 0; } show.id = id;
     $("movs").innerHTML = m.moves.map(n => btn("mov", n, (d.moves[n] && d.moves[n].label) || LABEL[n] || n)).join(""); $("caras").hidden = !m.moods.length; $("caras").innerHTML = m.moods.map(n => btn("cara", n, MOOD[n] || n, n === (d.rest || "happy"))).join(""); $("etapa").hidden = !d.stages || d.stages.length < 2; $("etapa").innerHTML = (d.stages || []).map(s => `<option${s === stage ? " selected" : ""}>${s}</option>`).join("");
     const h = d.today && d.today.split("/").pop().replace("{stage}", stage).normalize("NFD").replace(/[\u0300-\u036f]/g, ""); $("hoy").hidden = !h; if (h) $("hoy").firstElementChild.src = "hoy/" + h; room = target(); draw(); $("lienzo").classList.add("ya"); $("portada").hidden = true; say(""); busy = false; slow = count = 0; rest = performance.now() + 700; if (play && m.moves.length && !quiet) push(m.moves[0]);
   }
   const target = () => { const wide = d.kind === "scene"; const tight = $("escena").clientWidth < 600 ? .84 : 1; return (wide ? 1.04 : (m && m.now ? 1.56 : 1.3) * tight) * (near ? .56 : 1); };
-  function size() { if (!S) return; const e = $("escena"), [q, s] = LEVELS[level], k = Math.min(devicePixelRatio || 1, 2) * s, w = e.clientWidth * k, f = Math.min(1, 1900 / w); if (S.quality !== q) { S.quality = q; S.w = 0; } S.size(w * f, e.clientHeight * k * f); dirty = true; }
+  function size() { if (!S) return; const e = $("escena"), [q, s] = LEVELS[levels[big()]], k = Math.min(devicePixelRatio || 1, 2) * s, w = e.clientWidth * k, f = Math.min(1, 1900 / w); if (S.quality !== q) { S.quality = q; S.w = 0; } S.size(w * f, e.clientHeight * k * f); dirty = true; }
   function draw() { S.render({ yaw, up: Math.max(-.02, Math.min(1.2, (d.up || .13) + lift)), room, n: 1 }); }
   function push(n) { m.play(n); document.querySelectorAll("[data-mov]").forEach(q => q.setAttribute("aria-pressed", q.dataset.mov === n)); }
   function frame(ms) {
     requestAnimationFrame(frame); const gone = ms - last, dt = Math.min(.05, gone / 1000); last = ms; if (!seen || document.hidden || !m || busy) { count = slow = 0; return; } if (!quiet || m.now) clock += dt; else if (!dirty && drag === null && Math.abs(vy) < 1e-4) return; dirty = false;
     if (drag === null) vy *= .92; yaw += vy; const was = m.now; m.tick(clock); if (was && !m.now) document.querySelectorAll("[data-mov]").forEach(q => q.setAttribute("aria-pressed", false)); room += (target() - room) * .09; draw();
-    if (ms > rest && gone < 400) { slow += gone; if (++count >= 24) { if (slow / count > 42 && level < LEVELS.length - 1) { level++; size(); rest = ms + 500; } slow = count = 0; } }
+    /* Few pictures but very slow ones are enough to know: waiting for 24 of them would take longest where it is most needed. */
+    if (ms > rest) { slow += gone; if (++count >= 24 || (slow > 900 && count > 2)) { const w = big(); if (slow / count > 42 && levels[w] < LEVELS.length - 1) { levels[w] = Math.min(LEVELS.length - 1, levels[w] + (slow / count > 150 ? 2 : 1)); size(); rest = ms + 500; } slow = count = 0; } }
   }
   const load = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); });
   (async () => {
     try {
       window.M3D_INK = 0x2b2140; if (small) window.M3D_FINE = .5; await load("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"); for (const f of FILES) await load("js/" + f); K = window.m3d; S = new K.shared.Estudio($("lienzo"), { map: small ? 1024 : 2048, ns: small ? 8 : 12 }); size(); await show("chispa", true); requestAnimationFrame(frame);
     } catch (e) { S = null; say("Aquí sólo se ven las fotos"); $("caras").closest(".m").hidden = true; }
-    window.visor = { get ready() { return !busy && !!m; }, get level() { return level; }, show, get S() { return S; }, get m() { return m; } };
+    window.visor = { get ready() { return !busy && !!m; }, get level() { return levels[big()]; }, show, get S() { return S; }, get m() { return m; } };
   })();
+  document.addEventListener("visibilitychange", () => { rest = performance.now() + 700; slow = count = 0; });
   const cv = $("lienzo"); cv.addEventListener("webglcontextlost", () => { m = null; $("portada").className = "foto"; $("portada").src = "fotos/" + (show.id || "chispa") + ".webp"; $("portada").hidden = false; cv.classList.remove("ya"); say("Recarga la página para moverlo"); }); cv.onpointerdown = e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (!drag) return; vy = (drag[0] - e.clientX) * .0085; if (e.pointerType !== "touch") { lift += (e.clientY - drag[1]) * .005; lift = Math.max(-.3, Math.min(1.1, lift)); } drag = [e.clientX, e.clientY]; dirty = true; }; cv.onpointerup = cv.onpointercancel = () => { drag = null; };
   cv.onkeydown = e => { const k = { ArrowLeft: [.05, 0], ArrowRight: [-.05, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (!k) return; vy += k[0]; lift = Math.max(-.3, Math.min(1.1, lift + k[1])); dirty = true; e.preventDefault(); };
   const sizes = new ResizeObserver(size), sight = new IntersectionObserver(e => { seen = e[0].isIntersecting; }); sizes.observe($("escena")); sight.observe($("escena"));
