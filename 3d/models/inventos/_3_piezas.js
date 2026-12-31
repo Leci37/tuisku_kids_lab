@@ -183,7 +183,7 @@
   }
   /* From a to b; ``da``/``db`` say where each plug points out to. ``rise``: how far it arches; ``via``: a point to pass by. */
   function cable(g, color, a, b, o = {}) {
-    const A = new T.Vector3(...a), B = new T.Vector3(...b), da = new T.Vector3(...(o.da || [0, 0, 1])), db = new T.Vector3(...(o.db || [0, 0, 1])), L = 2.1, rise = o.rise || 3, dark = new T.Color(color).getHSL({}).l < .3 ? 0x2b2c3a : color;
+    const A = new T.Vector3(...a), B = new T.Vector3(...b), da = new T.Vector3(...(o.da || [0, 0, 1])), db = new T.Vector3(...(o.db || [0, 0, 1])), L = 2.1, rise = o.rise || 3, dark = color === 0x23214a ? 0x2b2c3a : color;
     const pts = [A.clone().addScaledVector(da, L * .85), A.clone().addScaledVector(da, L + .75)]; (o.via || [A.clone().lerp(B, .5).setZ(Math.max(A.z, B.z) + rise).toArray()]).forEach(v => pts.push(new T.Vector3(...v))); pts.push(B.clone().addScaledVector(db, L + .75), B.clone().addScaledVector(db, L * .85));
     put(g, pipe(pts.map(v => v.toArray()), .34, { seg: o.seg || 56, sides: 14 }), dark, "silicone"); plug(g, A, da, dark); plug(g, B, db, dark);
   }

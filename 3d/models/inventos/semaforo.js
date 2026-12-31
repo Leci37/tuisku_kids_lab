@@ -1,36 +1,55 @@
-/* The traffic light: the one for cars, the one for people, a car, somebody who crosses and the whole crossing. */
+/* The traffic light: the one for cars, the one for people, a car, somebody who crosses, the whole crossing and the flag. */
 (function () {
   "use strict";
-  if (!window.m3d) return;
-  const K = window.m3d, T = K.T, PI = Math.PI, sin = Math.sin, clamp = k => Math.max(0, Math.min(1, k)), up = k => sin(clamp(k) * PI), ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
-  const INK = 0x23214a, CASE = 0x2b2d42, POLE = 0x5b5f73, LAMPS = [["red", 0xff4f4f, 0x6b2f36], ["yellow", 0xffc83d, 0x6b5a2b], ["green", 0x22d47b, 0x23563f]];
-  const BOX = new T.BoxGeometry(1, 1, 1), DRUM = {}, drum = n => (DRUM[n] = DRUM[n] || new T.CylinderGeometry(1, 1, 1, n));
-  const box = (g, c, x, y, z, w, h, d, o) => K.put(g, BOX, c, { p: [x, y, z], s: [w, h, d], line: false, ...o }), plate = (w, h, d, r, bevel = .03) => K.thick(K.round(w, h, r), d, bevel, 3);
-  const disc = (g, c, x, y, z, r, d, n = 18, o) => K.put(g, drum(n), c, { p: [x, y, z], r: [PI / 2, 0, 0], s: [r, d, r], line: false, ...o });
-  const glow = (color, opacity) => new T.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 }), white = (c, k) => new T.Color(c).lerp(new T.Color(0xffffff), k).getHex();
-  const DOME = new T.SphereGeometry(1, 18, 5, 0, PI * 2, 0, PI / 2), HALO = new T.SphereGeometry(1, 16, 9), halo = (g, c, p, s, o) => { const m = K.put(g, HALO, glow(c, o), { p, s }); return m; };
-  const HOOD = (() => { const s = new T.Shape(); s.absarc(0, 0, .2, .2, PI - .2, false); s.absarc(0, 0, .172, PI - .2, .2, true); return K.thick(s, .17, 0, 5); })();
-  const HIDE = .001, tiny = n => { n.scale.setScalar(HIDE); return n; }, show = (a, n, k = 1) => { for (const x of ["sx", "sy", "sz"]) a(n, x, k / HIDE - 1); };
-  /* The same ``a(joint, axis, value)`` of the movements, for what a model does by itself at rest. */
-  const hand = r => (n, ax, v) => { const j = r.joints[n], c = ax[ax.length - 1]; if (!j) return; if (ax[0] === "s") { j.scale[c] *= 1 + v; j.visible = Math.min(j.scale.x, j.scale.y, j.scale.z) >= .02; } else if (ax[0] === "r") j.rotation[c] += v; else j.position[c] += v; };
-
-  /* ---------- the one for cars ---------- */
-  function carLight(r, g) {
-    K.put(g, plate(.56, 1.3, .36, .15, .05), [0x3a3d58, CASE, 0x23253a], { p: [0, 1.14, 0] }); K.rod(g, POLE, [0, 0, 0], [0, .52, 0], .06); K.put(g, K.lathe([[0, 0], [.24, 0], [.24, .06], [.1, .12], [0, .12]], 18), POLE);
-    LAMPS.forEach(([n, on, off], i) => {
-      const y = 1.42 - i * .355; disc(g, 0x1a1b2b, 0, y, .18, .175, .04); K.put(g, DOME, off, { p: [0, y, .17], r: [PI / 2, 0, 0], s: [.145, .065, .145], line: false });
-      /* The little roof that keeps the sun off each lamp. */
-      K.put(g, HOOD, CASE, { p: [0, y, .26] });
-      const j = tiny(r.add(n, g, [0, y, .175])); K.put(j, DOME, glow(white(on, .25), 1), { r: [PI / 2, 0, 0], s: [.149, .075, .149] }); halo(j, on, [0, 0, .05], .26, .3);
-    });
-    /* Two arms at the back that hold it, so that it is not bare from behind. */
-    for (const y of [.8, 1.46]) box(g, POLE, 0, y, -.21, .3, .07, .1, { line: true }); K.rod(g, POLE, [0, .4, -.24], [0, 1.6, -.24], .035);
-  }
+  if (!window.m3d || !window.m3d.escena) return;
+  const K = window.m3d, T = K.T, W = K.taller, F = K.figuras, E = K.escena, { PI, clamp, mix, ease, up, hash, once, lin, S, clay, sculpt, reach, drape, seam, put, lathe, pipe, ball, ring, drum, rbox, plate, thick, outline, soften, geo, crease, group, rod, light, halo, neon, print, picture, material, screw, tiny, show, hand } = W, { box, shade } = E, sin = Math.sin, cos = Math.cos, abs = Math.abs;
+  const INK = 0x23214a, CASE = 0x23252f, POLE = 0x9aa1ad, FACE = [PI / 2, 0, 0], LAMPS = [["red", 0xff3a36, 0x5e1c1f], ["yellow", 0xffb81f, 0x634a10], ["green", 0x19d977, 0x0f4a30]];
   const lit = (a, n) => { for (const q of [].concat(n)) show(a, q); };
 
-  K.define("semaforo", {
-    kind: "thing", name: "Semáforo de coches", today: "../3d/models/inventos/hoy/semaforo.webp",
-    build(K) { const r = K.rig(); carLight(r, r.body); r.anchor("eyes", r.body, [0, 1.68, .19]).userData.size = .05; return r; },
+  /* ---------- the lamps ---------- */
+  /* The glass of a lamp: a cushion that looks at +z, with flat coordinates to lay the little LEDs on it. */
+  const cap = (R, h, seg = 56) => once("cap" + [R, h, seg], () => { const g = lathe([[R, 0], ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => [R * cos(i / 9 * PI / 2), h * sin(i / 9 * PI / 2)])], seg).rotateX(PI / 2), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / R / 2 + .5, p.getY(i) / R / 2 + .5); return g; });
+  /* Many small LEDs in rings, as the lamps of today's streets have. */
+  const beads = (x, R, r, n, f) => { f(0, 0); for (let j = 1; j <= n; j++) for (let i = 0; i < j * 6; i++) { const a = i / (j * 6) * PI * 2 + j * .4; f(cos(a) * R * j / n, sin(a) * R * j / n); } };
+  const OFF = () => once("beads off", () => picture(256, 256, x => { x.fillStyle = "#8d8d8d"; x.fillRect(0, 0, 256, 256); beads(x, 112, 6, 7, (a, b) => { const g = x.createRadialGradient(128 + a - 1.5, 128 + b - 2, .5, 128 + a, 128 + b, 7); g.addColorStop(0, "#ffffff"); g.addColorStop(.5, "#c9c9c9"); g.addColorStop(1, "#5d5d5d"); x.fillStyle = g; x.beginPath(); x.arc(128 + a, 128 + b, 7, 0, 7); x.fill(); }); }));
+  const ON = (x) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, .5); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.8, "rgba(255,255,255,.8)"); g.addColorStop(1, "rgba(255,255,255,.62)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, .5, 0, 7); x.fill(); };
+  const SPOTS = (x) => { beads(x, .438, .02, 7, (a, b) => { const g = x.createRadialGradient(a, b, 0, a, b, .032); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.5, "rgba(255,255,255,.75)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(a - .032, b - .032, .064, .064); }); };
+  /* The little roof that keeps the sun off a lamp: a tube cut on the slant, open underneath. */
+  const visor = (R, t, long, short, seg = 40) => once("visor" + [R, t, long, short], () => {
+    const P = [], I = [], a0 = -.5, a1 = PI + .5; for (let i = 0; i <= seg; i++) { const a = a0 + (a1 - a0) * i / seg, k = ease(clamp((sin(a) + .5) / 1.5)), L = mix(short, long, k); for (const [r, z] of [[R + t, 0], [R + t, L - t * .45], [R + t * .5, L], [R, L - t * .45], [R, 0]]) P.push(r * cos(a), r * sin(a), z); if (i) for (let j = 0; j < 4; j++) { const D = i * 5 + j, A = D - 5; I.push(A, D, D + 1, A, D + 1, A + 1); } }
+    for (const [b, s] of [[0, 1], [seg * 5, -1]]) for (let j = 1; j < 4; j++) s > 0 ? I.push(b, b + j, b + j + 1) : I.push(b, b + j + 1, b + j); return crease(geo(P, null, I), 45); });
+  /* ``n``: its joint: the light over the dark glass, which only is there when it is on. */
+  function lamp(r, g, n, c, off, p, R, o = {}) {
+    put(g, once("bezel" + R, () => lathe([[R * .98, -.02], [R * 1.13, -.02], [R * 1.13, .02, .01], [R * 1.06, .034, .008], [R * .98, .012]], 56)), 0x14151c, "plastic", { p, r: FACE }); put(g, cap(R, .052), off, "epoxy", { p, mat: { map: OFF() } }); put(g, visor(R * 1.07, .013, .24, .05), CASE, "plastic", { p });
+    const j = tiny(r.add(n, g, [p[0], p[1], p[2] + .002])); neon(j, 1, 1, [0, 0, 0], c, 1.5, ON, { geo: cap(R, .054), key: "lamp on" }); neon(j, 1, 1, [0, 0, .001], new T.Color(c).lerp(new T.Color(0xffffff), .42).getHex(), 2.6, SPOTS, { geo: cap(R, .055), key: "lamp spots", order: 2, px: 512 }); halo(j, c, R * 6.4, .42, [0, 0, .1]); W.lamp(r, n, c, o.power || 1.5, o.far || 1.3, [0, -.02, .2]);
+  }
+  /* A steel post with its foot screwed to the ground. */
+  function post(g, y0, y1, R = .052, z = 0) {
+    put(g, once("post" + [y0, y1, R], () => lathe([[R, y0], [R, y1 - .02], [R * .9, y1, .01], [0, y1 + .008]], 32)), POLE, "steel", { p: [0, 0, z] }); put(g, plate(.3, .3, .026, .05, .008), POLE, "steel", { p: [0, y0 + .013, z], r: [-PI / 2, 0, 0] }); put(g, once("collar" + R, () => lathe([[R + .035, .026], [R + .03, .04, .01], [R + .006, .09], [R, .09]], 32)), POLE, "steel", { p: [0, y0, z] });
+    for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2, x = cos(a) * .15, w = sin(a) * .15; put(g, once("nut", () => lathe([[0, 0], [.024, 0], [.024, .02, .004], [0, .02]], 6)), 0xc4c9d3, "steel", { p: [x, y0 + .026, z + w] }); put(g, once("stud", () => lathe([[0, 0], [.011, 0], [.011, .04, .004], [0, .042]], 12)), 0xc4c9d3, "steel", { p: [x, y0 + .026, z + w] }); put(g, thick(outline([[.045, 0], [.115, 0], [.1, .02], [.045, .1]]), .012, .003, { n: 1 }), POLE, "steel", { p: [0, y0 + .024, z], r: [0, -(PI / 4 + i * PI / 2) + PI / 4, 0] }); }
+    /* The little door of the cables. */
+    if (y1 - y0 > .5) { put(g, plate(.05, .13, .016, .02, .005), shade(POLE, -.08), "steel", { p: [0, y0 + .22, z + R - .002] }); for (const s of [-1, 1]) screw(g, [0, y0 + .22 + s * .048, z + R + .004], .007); }
+  }
+
+  /* ---------- the one for cars ---------- */
+  function carLight(r, g, o = {}) {
+    const y0 = o.y0 || 0, H = .41, C = i => y0 + 1.42 - i * H, D = .27; post(g, y0, y0 + .46);
+    put(g, rbox(.5, 1.18, D - .03, .05, 3), 0x17181f, "plastic", { p: [0, C(1), 0] }); put(g, lathe([[.052, 0], [.085, 0], [.09, .05, .012], [.06, .075], [.052, .075]], 32), CASE, "plastic", { p: [0, y0 + .35, 0] });
+    LAMPS.forEach(([n, on, off], i) => {
+      const y = C(i); put(g, rbox(.56, H - .012, D, .052, 5), CASE, "plastic", { p: [0, y, 0] }); put(g, plate(.485, H - .07, .03, .07, .012, { n: 4 }), shade(CASE, .06), "plastic", { p: [0, y, D / 2 + .004] }); put(g, plate(.43, H - .118, .012, .05, .004), shade(CASE, -.25), "plastic", { p: [0, y, D / 2 + .016] });
+      lamp(r, g, n, on, off, [0, y, D / 2 + .022], .146, { power: o.power, far: o.far }); for (const a of [-1, 1]) for (const b of [-1, 1]) screw(g, [a * .205, y + b * .138, D / 2 + .02], .012);
+      /* The hinges of its door on one side and the wing nuts on the other; ribs that let the heat out. */
+      for (const b of [-1, 1]) { put(g, drum(16, .1), 0x3a3d4b, "plastic", { p: [-.286, y + b * .11, D / 2 - .02], s: [.017, .07, .017] }); box(g, 0x3a3d4b, "plastic", .284, y + b * .11, D / 2 - .02, .018, .05, .05, .007); rod(g, 0xc4c9d3, [.29, y + b * .11, D / 2 - .02], [.31, y + b * .11, D / 2 - .02], .012, "steel", 6); } for (const s of [-1, 1]) for (let q = 0; q < 4; q++) box(g, 0x2c2f3b, "plastic", s * .281, y - .06 + q * .04, -.03, .012, .014, .12, .005);
+      for (let q = 0; q < 5; q++) box(g, 0x2c2f3b, "plastic", 0, y - .08 + q * .04, -D / 2 - .002, .32, .014, .014, .005);
+    });
+    put(g, once("lid", () => lathe([[0, 0], [.09, 0], [.09, .014, .006], [.05, .03, .01], [.045, .05, .01], [0, .055]], 28)), 0x3a3d4b, "plastic", { p: [0, C(0) + H / 2 - .008, 0] });
+    /* What holds it from behind, with its bands and its cable. */
+    rod(g, POLE, [0, y0 + .5, -.24], [0, y0 + 1.72, -.24], .032, "steel", 24); for (const y of [C(2) - .06, C(0) + .06]) { put(g, rbox(.12, .06, .12, .014, 2), POLE, "steel", { p: [0, y, -.185] }); put(g, ring(.036, .009, { seg: 28, sides: 8 }), 0xc4c9d3, "steel", { p: [0, y, -.24], r: FACE }); for (const s of [-1, 1]) screw(g, [s * .042, y, -.246], .01, undefined, { r: [0, PI, 0] }); }
+    put(g, pipe([[.03, C(0) - .05, -.13], [.09, C(0) - .02, -.2], [.05, C(0) - .16, -.27], [.034, C(1), -.262], [.034, C(2) - .1, -.262], [.03, y0 + .4, -.18], [.02, y0 + .36, -.06]], .011, { sides: 10, seg: 40 }), 0x15161c, "rubber");
+  }
+  K.define("semaforo", W.model({
+    kind: "thing", name: "Semáforo de coches", today: "../3d/models/inventos/hoy/semaforo.webp", look: { sky: ["#8fc4ee", "#eaf6ff"], floor: "#dbe7f2", yaw: .42, up: .06, room: 1.4 },
+    build(K) { const r = K.rig(); E.plinth(r.body); carLight(r, r.body, { y0: .118 }); r.anchor("eyes", r.body, [0, 1.76, .19]).userData.size = .05; return r; },
     idle(a, t) { a("body", "ry", .3 * sin(t * .8)); }, tick(r, t, m) { if (!m.now || !/^(rojo|amarillo|verde|noche|solo)$/.test(m.now.n)) { const q = t % 6; lit(hand(r), q < 2.6 ? "green" : q < 3.6 ? "yellow" : "red"); } },
     moves: {
       rojo: { dur: .8, hold: true, label: "Rojo", f(a, k) { lit(a, "red"); a("body", "sy", -.08 * up(k)); } },
@@ -39,111 +58,200 @@
       solo: { dur: 6, loop: true, label: "Automático", f(a, k) { const n = k < .45 ? "green" : k < .6 ? "yellow" : "red", q = k < .45 ? k : k < .6 ? k - .45 : k - .6; lit(a, n); a("body", "sy", -.06 * up(q * 14)); } },
       noche: { dur: 1.2, loop: true, label: "Noche", f(a, k) { if (k < .5) lit(a, "yellow"); a("body", "rz", .05 * sin(k * PI * 2)); } }
     }
-  });
+  }));
 
-  /* ---------- the one for people: the same two figures that the screen has ---------- */
-  const STOP = c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 60"><circle cx="20" cy="8" r="6.5" fill="${c}"/><path d="M12 17h16a3 3 0 0 1 3 3v18h-4v19h-5V41h-4v16h-5V38H9V20a3 3 0 0 1 3-3z" fill="${c}"/></svg>`;
-  const GO = c => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 60"><circle cx="22" cy="8" r="6.5" fill="${c}"/><path d="M19 16h7l3 13 7 4-2 4-9-5-1 9 7 18-5 2-7-16-6 16-5-2 6-20 1-10-4 4v8h-5V28z" fill="${c}"/></svg>`;
-  function walkLight(r, g) {
-    K.put(g, plate(.56, 1.02, .3, .11, .05), [0x3a3d58, CASE, 0x23253a], { p: [0, 1.12, 0] }); K.put(g, drum(12), POLE, { p: [0, .32, 0], s: [.05, .64, .05] }); K.put(g, K.lathe([[0, 0], [.22, 0], [.22, .06], [.09, .11], [0, .11]], 14), POLE); box(g, POLE, 0, .98, -.2, .07, .96, .07, { line: true }); for (const y of [.85, 1.36]) box(g, POLE, 0, y, -.18, .28, .06, .09, { line: true });
-    [["stop", STOP, 0xff4f4f, 1.35], ["go", GO, 0x22d47b, .89]].forEach(([n, draw, c, y]) => {
-      K.put(g, plate(.43, .41, .03, .07, .008), 0x14152a, { p: [0, y, .15], line: false }); const off = new T.Group(); off.position.set(0, y - .165, .165); g.add(off); K.svg(off, draw("#3b3d55"), { size: .34, depth: .02, step: 0, line: false });
-      const j = tiny(r.add(n, g, [0, y, .18])), on = new T.Group(); on.position.y = -.165; j.add(on); K.svg(on, draw("#" + c.toString(16)), { size: .34, depth: .035, step: 0, line: false }); halo(j, c, [0, 0, 0], [.25, .25, .1], .28);
+  /* ---------- the one for people: the figure stands in red and walks in green, made of small LEDs ---------- */
+  function person(x, phase) {
+    const line = (w, ...p) => { x.lineWidth = w; x.beginPath(); p.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.stroke(); }; x.beginPath(); x.arc(phase === null ? 0 : .014, .137, .034, 0, 7); x.fill();
+    if (phase === null) { line(.074, [0, .058], [0, -.02]); line(.03, [-.052, .076], [.052, .076]); line(.032, [-.056, .072], [-.058, -.03]); line(.032, [.056, .072], [.058, -.03]); line(.038, [-.02, -.02], [-.02, -.155]); line(.038, [.02, -.02], [.02, -.155]); return; }
+    line(.066, [.008, .056], [-.004, -.02]); for (const s of [0, PI]) { const a = .62 * sin(phase + s), b = a - .12 - .75 * Math.max(0, cos(phase + s)), kx = -.004 + .08 * sin(a), ky = -.024 - .08 * cos(a); line(.036, [-.004, -.024], [kx, ky], [kx + .08 * sin(b), ky - .08 * cos(b)], [kx + .08 * sin(b) + .02, ky - .08 * cos(b)]); const c = -.6 * sin(phase + s), d = c + .5, ex = .006 + .058 * sin(c), ey = .07 - .058 * cos(c); line(.026, [.006, .07], [ex, ey], [ex + .055 * sin(d), ey - .055 * cos(d)]); }
+  }
+  const figure = (x, phase, soft) => { x.fillStyle = x.strokeStyle = "#fff"; const c = W.canvas(384, 384, q => { q.scale(384 / .4, -384 / .4); q.translate(.2, -.2); q.lineCap = q.lineJoin = "round"; q.fillStyle = q.strokeStyle = "#fff"; person(q, phase); q.globalCompositeOperation = "destination-in"; q.fillStyle = "#fff"; q.beginPath(); for (let i = -13; i <= 13; i++) for (let j = -15; j <= 15; j++) { const a = (i + (j & 1) * .5) * .0145, b = j * .0126; q.moveTo(a + .0055, b); q.arc(a, b, .0055, 0, 7); } q.fill(); }); x.globalAlpha = soft; person(x, phase); x.globalAlpha = 1; x.save(); x.scale(1, -1); x.drawImage(c, -.2, -.2, .4, .4); x.restore(); };
+  const WALK = [0, 1, 2, 3, 4, 5];
+  function walkLight(r, g, o = {}) {
+    const y0 = o.y0 || 0, D = .25; post(g, y0, y0 + .66, .045); put(g, rbox(.5, .98, D - .03, .05, 3), 0x17181f, "plastic", { p: [0, y0 + 1.12, 0] }); put(g, lathe([[.045, 0], [.075, 0], [.08, .045, .012], [.052, .07], [.045, .07]], 32), CASE, "plastic", { p: [0, y0 + .55, 0] });
+    [["stop", 0xff3a36, 1.37, "#4a2024"], ["go", 0x19d977, .87, "#143a2a"]].forEach(([n, c, y, dim]) => {
+      y += y0; put(g, rbox(.56, .488, D, .05, 5), CASE, "plastic", { p: [0, y, 0] }); put(g, plate(.47, .43, .03, .06, .012, { n: 4 }), shade(CASE, .06), "plastic", { p: [0, y, D / 2 + .004] }); put(g, plate(.405, .405, .012, .035, .004), 0x0b0c12, "matte", { p: [0, y, D / 2 + .016] }); print(g, .4, .4, [0, y, D / 2 + .0235], x => { x.globalAlpha = .9; const s = x.fillStyle; x.fillStyle = x.strokeStyle = dim; person(x, n === "stop" ? null : 0); x.fillStyle = s; }, { px: 256, key: "off " + n, rough: .85 });
+      /* A square hood: a roof and two cheeks. */
+      const h = once("hood", () => { const s = outline([[0, 0], [.17, 0], [.15, -.03], [.05, -.36], [0, -.4]]); return thick(s, .012, .004, { n: 2 }); }); for (const s of [-1, 1]) put(g, h, CASE, "plastic", { p: [s * .222, y + .213, D / 2 + .01], r: [0, -PI / 2, 0] }); box(g, CASE, "plastic", 0, y + .213, D / 2 + .095, .456, .013, .17, .005);
+      const j = tiny(r.add(n, g, [0, y, D / 2 + .026])); if (n === "stop") neon(j, .4, .4, [0, 0, 0], c, 2.3, x => figure(x, null, .5), { key: "stop on", px: 384 }); else WALK.forEach(i => neon(r.add("go" + i, j, [0, 0, 0]), .4, .4, [0, 0, 0], c, 2.1, x => figure(x, i / 6 * PI * 2, .5), { key: "go on" + i, px: 384 })); halo(j, c, 1.05, .34, [0, 0, .05]); W.lamp(r, n, c, (o.power || 1.1) * .8, o.far || 1.3, [0, -.05, .55]);
+      for (const b of [-1, 1]) { put(g, drum(16, .1), 0x3a3d4b, "plastic", { p: [-.286, y + b * .14, D / 2 - .02], s: [.016, .07, .016] }); screw(g, [.282, y + b * .14, 0], .014, undefined, { r: [0, PI / 2, 0] }); } for (let q = 0; q < 6; q++) box(g, 0x2c2f3b, "plastic", 0, y - .1 + q * .04, -D / 2 - .002, .3, .014, .014, .005);
     });
-    K.put(g, plate(.24, .3, .16, .05, .02), 0xffc83d, { p: [0, .38, .07] }); const b = r.add("button", g, [0, .38, .16]); disc(b, 0xff9f1c, 0, 0, 0, .075, .07, 14, { line: true });
+    rod(g, POLE, [0, y0 + .66, -.21], [0, y0 + 1.66, -.21], .03, "steel", 24); for (const y of [.78, 1.46]) { put(g, rbox(.11, .055, .11, .014, 2), POLE, "steel", { p: [0, y0 + y, -.165] }); put(g, ring(.034, .009, { seg: 28, sides: 8 }), 0xc4c9d3, "steel", { p: [0, y0 + y, -.21], r: FACE }); }
+    /* The button to ask for the green: its box, its ring of light and what it says. */
+    const b = group(g, [0, y0 + .37, .052]); put(b, rbox(.2, .27, .09, .03, 5), 0xffc021, "enamel", { p: [0, 0, .03] }); put(b, rbox(.12, .2, .05, .012, 2), POLE, "steel", { p: [0, 0, -.01] }); for (const s of [-1, 1]) for (const t of [-1, 1]) screw(b, [s * .078, t * .112, .073], .009); put(b, once("btn rim", () => lathe([[.052, 0], [.075, 0], [.075, .012, .005], [.056, .018, .004], [.052, .004]], 40)), 0x1a1b24, "plastic", { p: [0, -.03, .074], r: FACE }); print(b, .16, .05, [0, .078, .0762], (x, word) => word("PULSA", 0, 0, .042, "#23214a"), { px: 192, key: "pulsa" });
+    const k = r.add("button", g, [0, y0 + .34, .13]); put(k, once("btn", () => lathe([[0, -.01], [.05, -.01], [.05, .018, .008], [0, .03]], 40)), 0xd9dde4, "chrome", { r: FACE }); neon(k, .1, .1, [0, 0, .001], 0xff8a1f, 1.6, x => { x.strokeStyle = "#fff"; x.lineWidth = .007; x.beginPath(); x.arc(0, 0, .0525, 0, 7); x.stroke(); }, { key: "btn ring", geo: new T.PlaneGeometry(.12, .12) });
   }
-  K.define("semaforo-peatones", {
-    kind: "thing", name: "Semáforo de peatones", today: "../3d/models/inventos/hoy/peatones.webp",
-    build(K) { const r = K.rig(); walkLight(r, r.body); r.anchor("eyes", r.body, [0, 1.585, .16]).userData.size = .04; return r; },
-    idle(a, t) { a("body", "ry", .3 * sin(t * .8)); }, tick(r, t, m) { if (!m.now || !/^(cruza|espera|boton)$/.test(m.now.n)) { const a = hand(r); if (t % 6 < 3) { lit(a, "go"); a("go", "rz", .09 * sin(t * 8)); } else lit(a, "stop"); } },
+  /* Which of the figures that walk is seen. */
+  const stride = (r, t) => { const n = Math.floor(t * 7) % 6; WALK.forEach(i => { r["go" + i].visible = i === n; }); };
+  K.define("semaforo-peatones", W.model({
+    kind: "thing", name: "Semáforo de peatones", today: "../3d/models/inventos/hoy/peatones.webp", look: { sky: ["#9fd0ea", "#eef8fb"], floor: "#dde8ee", yaw: .42, up: .06, room: 1.4 },
+    build(K) { const r = K.rig(); E.plinth(r.body); walkLight(r, r.body, { y0: .118 }); r.anchor("eyes", r.body, [0, 1.76, .16]).userData.size = .04; return r; },
+    idle(a, t) { a("body", "ry", .3 * sin(t * .8)); }, tick(r, t, m) { stride(r, t); if (!m.now || !/^(cruza|espera|boton)$/.test(m.now.n)) lit(hand(r), t % 6 < 3 ? "go" : "stop"); },
     moves: {
-      cruza: { dur: 3, label: "Verde: ¡cruza!", f(a, k, t) { if (k < .75 || k * 24 % 1 < .5) lit(a, "go"); a("go", "rz", .11 * sin(t * 10)); a("go", "y", .012 * Math.abs(sin(t * 10))); a("body", "y", .05 * up(k * 3)); } },
+      cruza: { dur: 3, label: "Verde: ¡cruza!", f(a, k) { if (k < .75 || k * 24 % 1 < .5) lit(a, "go"); a("body", "y", .07 * up(k * 3)); } },
       espera: { dur: .9, hold: true, label: "Rojo: espera", f(a, k) { lit(a, "stop"); a("body", "rz", .07 * sin(k * 12) * (1 - k)); } },
-      boton: { dur: 3.4, label: "Quiero cruzar", f(a, k, t) { const p = up(k * 7); a("button", "z", -.05 * p); a("body", "sy", -.05 * p); if (k < .4) lit(a, "stop"); else { lit(a, "go"); a("go", "rz", .11 * sin(t * 10)); } } }
+      boton: { dur: 3.4, label: "Quiero cruzar", f(a, k) { const p = up(k * 7); a("button", "z", -.022 * p); a("body", "sy", -.06 * p); lit(a, k < .4 ? "stop" : "go"); a("body", "y", .06 * up((k - .4) * 4)); } }
     }
-  });
+  }));
 
-  /* ---------- the car: it goes towards +x, seen from its side ---------- */
-  const path = (pts, holes) => { const s = new T.Shape(); pts.forEach((p, i) => i ? (p.length > 2 ? s.quadraticCurveTo(...p) : s.lineTo(...p)) : s.moveTo(...p)); return s; };
-  function car(r, g, color) {
-    K.put(g, K.thick(path([[-.74, .17], [-.77, .4], [-.76, .52, -.6, .54], [-.42, .56], [-.32, .85, -.12, .87], [.16, .87], [.33, .85, .44, .57], [.62, .53], [.77, .5, .77, .34], [.77, .17]]), .64, .05, 4), color);
-    K.put(g, K.thick(path([[-.31, .58], [-.24, .77, -.12, .79], [-.03, .79], [-.03, .58]]), .665, .01, 3), 0xd5f1ff, { line: false }); K.put(g, K.thick(path([[.04, .58], [.04, .79], [.15, .79], [.25, .78, .33, .58]]), .665, .01, 3), 0xd5f1ff, { line: false });
-    box(g, 0xd5f1ff, .4, .7, 0, .03, .25, .5, { r: [0, 0, .42] }); box(g, 0xd5f1ff, -.385, .7, 0, .03, .25, .5, { r: [0, 0, -.38] }); box(g, INK, 0, .2, 0, 1.6, .09, .6, { line: true }); box(g, 0xffffff, .02, .36, 0, 1.3, .035, .655);
-    for (const z of [-.2, .2]) { K.ball(g, 0xfff3b0, [.765, .39, z], [.03, .065, .065], { line: false }); K.ball(g, 0xa3202c, [-.765, .43, z], [.03, .05, .065], { line: false }); }
-    [["front", .44], ["rear", -.44]].forEach(([n, x]) => { const j = r.add(n, g, [x, .17, 0]); for (const z of [-.29, .29]) { K.put(j, drum(16), INK, { p: [0, 0, z], r: [PI / 2, 0, 0], s: [.17, .13, .17] }); for (const d of [-.068, .068]) { disc(j, 0xd6d9e0, 0, 0, z + d, .095, .01, 12); box(j, 0x8a90a3, 0, 0, z + d * 1.1, .16, .035, .012); box(j, 0x8a90a3, 0, 0, z + d * 1.1, .035, .16, .012); } } });
-    const b = tiny(r.add("brake", g, [-.78, .43, 0])); for (const z of [-.2, .2]) halo(b, 0xff3b3b, [0, 0, z], .13, .55); const h = tiny(r.add("beam", g, [.8, .39, 0])); for (const z of [-.2, .2]) halo(h, 0xfff3a0, [.06, 0, z], .14, .5);
+  /* ---------- the car: it goes towards +x ---------- */
+  /* An outline laid on a skin, full: a window, a lamp. ``at(a, b)``: where the point (a, b) of the outline starts and falls. */
+  function pane(d, pts, at, lift = .004, rings = 7) {
+    const o = soften(pts, 5, true), n = o.length, c = o.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), P = [], N = [], U = [], I = [], add = (a, b, l) => { const q = reach(d, ...at(a, b), l); P.push(...q.p); N.push(...q.n); U.push(a, b); }; add(c[0], c[1], lift);
+    for (let j = 1; j <= rings + 1; j++) { const k = Math.min(1, j / rings); o.forEach(p => add(mix(c[0], p[0], k), mix(c[1], p[1], k), j > rings ? -.004 : lift)); if (j > 1) for (let i = 0; i < n; i++) { const A = 1 + (j - 2) * n + i, B = 1 + (j - 2) * n + (i + 1) % n, C = A + n, D = B + n; I.push(A, C, D, A, D, B); } else for (let i = 0; i < n; i++) I.push(0, 1 + i, 1 + (i + 1) % n); }
+    const a = new T.Vector3(...P.slice(0, 3)), e = new T.Vector3(...P.slice(3, 6)).sub(a), f = new T.Vector3(...P.slice(6, 9)).sub(a); if (e.cross(f).dot(new T.Vector3(...N.slice(0, 3))) < 0) for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]]; return geo(P, N, I, null, U);
   }
-  const roll = (a, x) => { a("front", "rz", -x / .17); a("rear", "rz", -x / .17); };
-  K.define("coche", {
-    kind: "thing", name: "Coche",
-    build(K) { const r = K.rig(); car(r, r.body, [0x5cc3f2, 0x2a9fdc, 0x1c7fb8]); r.anchor("eyes", r.body, [.2, .68, .345]).userData.size = .07; return r; },
-    idle(a, t) { a("body", "sy", .012 * sin(t * 14)); a("body", "ry", .25 * sin(t * .8)); },
+  const AX = .47, WR = .172, SIDE = [[.03, .545, .03], [.03, .777, .03], [.145, .777, .06], [.34, .545, .04]], BACK = [[-.03, .545, .03], [-.03, .777, .03], [-.29, .777, .06], [-.45, .545, .05]], SCREEN = [[-.255, .59, .04], [.255, .59, .04], [.195, .785, .05], [-.195, .785, .05]];
+  const rb = (x, y, z, hx, hy, hz, r) => { const a = abs(x) - hx + r, b = abs(y) - hy + r, c = abs(z) - hz + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)) + Math.min(Math.max(a, b, c), 0) - r; };
+  const BODY = () => once("car clay", () => clay([
+    { f: (x, y, z) => { const t = clamp((y - .2) / .34), n = abs(x) / .77; return rb(x, y - .365 + (x > .3 ? .16 * (x - .3) * (x - .3) : 0), z, mix(.768, .745, t) - .4 * z * z, .172, .328 - .035 * n * n * n * n, .095) * .92; } },
+    { f: (x, y, z) => rb(x + .03, y - .43, z, .7, .075, .336, .075), k: .04 },
+    { f: (x, y, z) => { const t = clamp((y - .5) / .36); return rb(x - mix(-.07, -.1, t), y - .665, z, mix(.52, .3, t), .205, mix(.306, .238, t), .1) * .78; }, k: .05 },
+    ...[-AX, AX].map(x => { const f = S.ring([x, WR, .322], .215, .022, 2); return { f: (a, b, c) => f(a, b, abs(c)), k: .025 }; }), ...[-AX, AX].map(x => { const f = S.drum([x, WR, .33], .203, .15, 2, .02); return { f: (a, b, c) => f(a, b, abs(c)), k: .012, cut: true }; }), { f: (x, y) => y - .205, k: .02, cut: true }
+  ]));
+  const SIDEWAYS = s => (a, b) => [[a, b, s * 1.2], [0, 0, -s]], AHEAD = (a, b) => [[1.3, b, a], [-1, 0, 0]], BEHIND = (a, b) => [[-1.3, b, a], [1, 0, 0]], ABOVE = (a, b) => [[a, 1.4, b], [0, -1, 0]];
+  function car(r, g, color, o = {}) {
+    const B = BODY(), d = B.d, cell = o.cell || .0155, dark = 0x1b1d26, lay = (key, pts, at, c, m, l, x) => put(g, once("car " + key, () => pane(d, pts, at, l)), c, m, x), cut = (key, pts, at, R, c = 0x14151c, m = "rubber", x = {}) => put(g, once("cut " + key, () => { const q = x.open ? pts : soften(pts, 5, true); return seam(d, q.map(p => at(...p)[0]), at(0, 0)[1], R, { closed: !x.open, n: x.n || 110, lift: x.lift || 0, sides: 6, ...x.o }); }), c, m, { cast: false });
+    put(g, sculpt("car" + cell, B, [-.84, .15, -.4, .84, .92, .4], cell), color, "paint"); box(g, dark, "rubber", 0, .235, 0, 1.36, .13, .36, .03); box(g, dark, "plastic", 0, .205, 0, .5, .04, .6, .02);
+    /* The roof of another colour, the windows with their rubber, and the line of each door. */
+    lay("roof", [[-.4, -.165, .06], [.17, -.165, .06], [.17, .165, .06], [-.4, .165, .06]], ABOVE, o.roof || 0xffffff, "paint", .0035); const sky = [0x86abc9, 0x31496b, 0x121a2c], glassy = { mat: { rough: .06, env: 1.5 } };
+    for (const s of [-1, 1]) { const at = SIDEWAYS(s); lay("side" + s, SIDE, at, sky, "enamel", .003, glassy); lay("back" + s, BACK, at, sky, "enamel", .003, glassy); cut("side" + s, SIDE, at, .0065); cut("back" + s, BACK, at, .0065); const line = shade(Array.isArray(color) ? color[1] : color, -.72), thin = { lift: -.0012 }; cut("door" + s, [[0, .25, .03], [0, .812, .03], [.155, .812, .06], [.39, .53, .05], [.3, .42, .05], [.236, .33, .04], [.232, .25, .03]], at, .0034, line, "matte", thin); cut("rear" + s, [[-.012, .25, .03], [-.012, .812, .03], [-.305, .812, .06], [-.49, .53, .05], [-.35, .44, .05], [-.25, .35, .04], [-.246, .25, .03]], at, .0034, line, "matte", thin);
+      cut("belt" + s, [[-.68, .487], [-.3, .497], [.3, .494], [.66, .47]], at, .0055, 0xd9dde4, "chrome", { open: true, lift: .002 }); cut("sill" + s, [[-.24, .222], [.24, .222]], at, .022, dark, "plastic", { open: true, n: 12, lift: -.004 });
+      for (const x of [.055, -.395]) { const q = reach(d, [x, .462, s * 1.2], [0, 0, -s]); put(g, rbox(.075, .017, .018, .008, 3), 0xe6e9ef, "chrome", { p: [x, .462, q.p[2] + s * .012] }); put(g, ball(16), dark, "matte", { p: [x + .012, .462, q.p[2]], s: [.026, .016, .004] }); }
+      /* The mirror, with its glass looking back. */
+      put(g, sculpt("mirror", () => [{ f: S.oval([0, 0, 0], [.035, .04, .056]) }, { f: S.limb([.005, -.012, -.05], [.012, -.026, -.1], .014, .017), k: .02 }, { f: (x) => x + .018, k: .006, cut: true }], [-.06, -.07, -.13, .06, .07, .08], .0065), color, "paint", { p: [.305, .592, s * .375], s: [1, 1, s] }); put(g, once("mirror glass", () => new T.CircleGeometry(1, 28)), 0xdfe9f4, "chrome", { p: [.286, .592, s * .375], r: [0, -PI / 2, 0], s: [.046, .031, 1] }); cut("lid" + s, s > 0 ? [[-.655, .43, .02], [-.655, .49, .02], [-.59, .49, .02], [-.59, .43, .02]] : [[-.62, .4], [-.56, .4]], at, .003, line, "matte", { ...thin, open: s < 0, n: s > 0 ? 40 : 6 }); }
+    lay("front", SCREEN, AHEAD, sky, "enamel", .003, glassy); cut("front", SCREEN, AHEAD, .0065); lay("tail", SCREEN.map(([a, b, c]) => [a * .94, b + .005, c]), BEHIND, sky, "enamel", .003, glassy); cut("tail", SCREEN.map(([a, b, c]) => [a * .94, b + .005, c]), BEHIND, .0065); for (const z of [-.02, .16]) cut("wiper" + z, [[z + .02, .585], [z - .06, .635], [z - .17, .665]], AHEAD, .005, 0x101116, "rubber", { open: true, lift: .012, n: 16 });
+    cut("bonnet", [[.395, -.245, .04], [.395, .245, .04], [.715, .215, .07], [.715, -.215, .07]], ABOVE, .0032, shade(Array.isArray(color) ? color[1] : color, -.72), "matte", { lift: -.0012 }); for (const s of [-1, 1]) cut("vent" + s, [[.41, s * .06], [.41, s * .2]], ABOVE, .006, dark, "plastic", { open: true, n: 10 });
+    /* Lights in a long bar on both ends: two round ones would look like a face. */
+    const BAR = [[-.292, .398, .03], [.292, .398, .03], [.302, .446, .025], [-.302, .446, .025]]; lay("bar front", BAR, AHEAD, 0x10131d, "enamel", .003); lay("bar rear", BAR, BEHIND, 0x4d0d14, "enamel", .003); for (const s of [-1, 1]) { const w = [[.14, .408, .008], [.285, .408, .012], [.292, .437, .012], [.14, .437, .008]].map(([a, b, c]) => [a * s, b, c]); lay("lens" + s, w, AHEAD, 0xf4f8ff, "chrome", .0055); for (let i = 0; i < 3; i++) { const q = reach(d, [1.3, .4225, s * (.165 + i * .048)], [-1, 0, 0], .009); put(g, ball(14), 0xffffff, "epoxy", { p: q.p, s: [.006, .012, .018] }); } lay("red" + s, w, BEHIND, 0xd21f2d, "epoxy", .0055); }
+    for (const [at, n, x] of [[AHEAD, "nose", 1], [BEHIND, "tail2", -1]]) { cut(n, [[-.285, .29], [-.15, .285], [.15, .285], [.285, .29]], at, .034, dark, "plastic", { open: true, n: 28, lift: -.008, o: { sides: 14, flatten: 1.25 } }); const q = reach(d, [x * 1.3, .3, 0], [-x, 0, 0]).p[0] + x * .029; box(g, 0xf7f8fb, "enamel", q, .29, 0, .012, .056, .25, .005); print(g, .24, .05, [q + x * .0068, .29, 0], (c, word) => { c.fillStyle = "#2457c5"; c.fillRect(-.12, -.025, .024, .05); word("2027 LAB", .012, 0, .044, "#20222c"); }, { px: 384, r: [0, x * PI / 2, 0], key: "plate" }); }
+    for (let i = 0; i < 3; i++) cut("grille" + i, [[-.2 + i * .012, .352 - i * .017], [.2 - i * .012, .352 - i * .017]], AHEAD, .0055, 0x0f1016, "plastic", { open: true, n: 14, lift: .0005 }); put(g, pipe([[-.7, .2, .19], [-.8, .2, .19]], .022, { bend: 0, sides: 16, flat: true }), 0xd9dde4, "chrome"); put(g, pipe([[-.3, .86, 0], [-.4, 1.03, 0]], [.007, .003], { bend: 0, sides: 8 }), 0x15161c, "rubber"); put(g, ball(14), 0x15161c, "rubber", { p: [-.3, .868, 0], s: [.022, .012, .016] });
+    [["front", AX], ["rear", -AX]].forEach(([n, x]) => { const j = r.add(n, g, [x, WR, 0]); for (const s of [-1, 1]) wheel(group(j, [0, 0, s * .283], 1, [0, s > 0 ? 0 : PI, 0])); });
+    const b = tiny(r.add("brake", g, [-.77, .42, 0])), h = tiny(r.add("beam", g, [.77, .42, 0])); for (const s of [-1, 1]) for (const [j, at, c, x] of [[b, BEHIND, 0xff2b34, -1], [h, AHEAD, 0xfff1c4, 1]]) { put(j, once("glow bar" + s + x, () => pane(d, [[.15, .41, .008], [.28, .41, .012], [.287, .435, .012], [.15, .435, .008]].map(([p, q, c2]) => [p * s, q, c2]), at, .0085)), 0xffffff, light(c, 2.6), { p: [-x * .77, -.42, 0] }); halo(j, c, .5, .7, [x * .05, 0, s * .22]); }
+    if (o.lamps !== false) { W.lamp(r, "brake", 0xff2b34, 1.2, 1, [-.14, 0, 0]); W.lamp(r, "beam", 0xfff1c4, 1.6, 1.6, [.3, 0, 0]); }
+  }
+  /* A wheel that looks at +z: tyre with its grooves, rim of five arms, brake disc and nuts. */
+  function wheel(g) {
+    const R = WR, tyre = once("tyre", () => lathe([[.108, -.058], [.15, -.064, .016], [R, -.045, .014], [R, -.027], [R - .008, -.025], [R - .008, -.018], [R, -.016], [R, .016], [R - .008, .018], [R - .008, .025], [R, .027], [R, .045, .014], [.15, .064, .016], [.132, .061], [.13, .064], [.126, .061], [.108, .056]], 48, { deg: 30, n: 2 })); put(g, tyre, 0x1c1d23, "rubber", { r: FACE }); for (let i = 0; i < 30; i++) for (const s of [-1, 1]) { const a = (i + (s > 0 ? .5 : 0)) / 30 * PI * 2; put(g, once("dash", () => new T.BoxGeometry(.004, .016, .02)), 0x0d0e12, "matte", { p: [cos(a) * (R - .0035), sin(a) * (R - .0035), s * .036], r: [0, 0, a] }); }
+    put(g, once("rim", () => lathe([[.1, -.05], [.1, .035, .01], [.109, .058, .006], [.115, .058, .005], [.113, .044], [.109, -.05]], 56)), STEEL, "steel", { r: FACE }); put(g, once("rim floor", () => lathe([[0, -.02], [.1, -.02]].reverse(), 40)), 0x23252d, "dark", { r: [-PI / 2, 0, 0], p: [0, 0, 0] }); put(g, once("rotor", () => lathe([[.03, 0], [.078, 0], [.078, .008, .002], [.03, .008]], 40)), 0xb9bec8, "steel", { r: FACE });
+    const arm = once("arm", () => thick(outline([[-.021, .018, .006], [.021, .018, .006], [.014, .1], [-.014, .1]]), .02, .007, { n: 3 })); for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; put(g, arm, STEEL, "steel", { p: [0, 0, .038], r: [.06, 0, a] }); put(g, ball(10), 0x8d939f, "chrome", { p: [sin(a + .63) * .021, cos(a + .63) * .021, .05], s: .0055 }); } put(g, once("hub", () => lathe([[0, .02], [.031, .02], [.031, .046, .008], [.016, .053, .004], [0, .054]], 28)), STEEL, "steel", { r: FACE }); box(g, 0xe3323a, "enamel", -.062, .012, .014, .036, .06, .024, .008);
+  }
+  const STEEL = 0xdfe3ea, roll = (a, x) => { a("front", "rz", -x / WR); a("rear", "rz", -x / WR); };
+  K.define("coche", W.model({
+    kind: "thing", name: "Coche", look: { sky: ["#93c9ec", "#f0f9ff"], floor: "#dfe7ee", yaw: .55, up: .16, room: 1.5 },
+    build(K) { const r = K.rig(); car(r, r.body, [0x43b4ee, 0x1f93d6, 0x1575b3], { cell: .016 }); r.anchor("eyes", r.body, [.2, .68, .345]).userData.size = .07; return r; },
+    idle(a, t) { a("body", "y", .004 * sin(t * 26)); a("body", "ry", .25 * sin(t * .8)); },
     moves: {
-      arranca: { dur: 2.2, label: "Arranca", f(a, k) { const x = 1.5 * ease(k * 1.6 - .2) - 1.5 * ease(k * 3 - 2); a("body", "x", x); roll(a, x); a("body", "rz", .1 * up(k * 2.4 - .1)); show(a, "beam", .9); } },
-      frena: { dur: 2, label: "Frena", f(a, k) { const q = clamp(k * 1.7), x = -1.4 * (1 - q) * (1 - q); a("body", "x", x); roll(a, x); if (k > .12 && k < .92) show(a, "brake"); a("body", "rz", -.1 * up((k - .25) * 2)); } },
-      pita: { dur: 1, label: "¡Piii!", f(a, k) { const q = up(k * 2 % 1); a("body", "sy", .09 * q); a("body", "sx", -.03 * q); a("body", "y", .06 * q); show(a, "beam", .4 + q * .7); } }
+      arranca: { dur: 2.2, label: "Arranca", f(a, k) { const x = 1.5 * ease(k * 1.6 - .2) - 1.5 * ease(k * 3 - 2); a("body", "x", x); roll(a, x); a("body", "rz", .07 * up(k * 2.4 - .1)); show(a, "beam", .9); } },
+      frena: { dur: 2, label: "Frena", f(a, k) { const q = clamp(k * 1.7), x = -1.4 * (1 - q) * (1 - q); a("body", "x", x); roll(a, x); if (k > .12 && k < .92) show(a, "brake"); a("body", "rz", -.07 * up((k - .25) * 2)); } },
+      pita: { dur: 1, label: "¡Piii!", f(a, k) { const q = up(k * 2 % 1); a("body", "sy", .07 * q); a("body", "sx", -.03 * q); a("body", "y", .06 * q); show(a, "beam", .4 + q * .7); } }
     }
-  });
+  }));
 
   /* ---------- somebody who crosses: a child with a cap and a rucksack ---------- */
-  function kid(r, g) {
-    const SKIN = 0xf2b98a, SHIRT = [0x4fd08a, 0x1fa463, 0x178a52], JEANS = 0x3f57a8, z = K.skin(.335, .315, .06), torso = r.add("torso", g, [0, .56, 0]);
-    K.ball(torso, SHIRT, [0, 0, 0], [.225, .27, .215]);
-    K.put(torso, plate(.36, .4, .2, .1, .05), 0xe8564f, { p: [0, .02, -.24] }); K.put(torso, plate(.24, .16, .08, .05, .02), 0xc93f3a, { p: [0, -.08, -.35] }); for (const x of [-.14, .14]) K.put(torso, K.tube([[x, .2, -.14], [x * 1.05, .22, .02], [x * 1.15, .1, .17], [x * 1.1, -.1, .16]], .022, false, 8), 0xc93f3a, { line: false });
-    const head = r.add("head", g, [0, 1.02, 0]); K.put(head, K.egg(.335, .315, .06), SKIN); for (const d of [-1, 1]) K.ball(head, SKIN, [d * .335, -.03, 0], [.05, .07, .05]);
-    K.put(head, K.egg(.35, .325, .02, .1, .62), 0x6b4226, { p: [0, .01, -.045], s: [1, 1, .98], line: false }); K.put(head, K.egg(.37, .33, 0, .56, 1), [0xffe28a, 0xffc83d, 0xf0ae1f], { p: [0, .035, -.01] }); K.ball(head, 0xf0ae1f, [0, .37, -.01], .035); K.ball(head, 0xf0ae1f, [0, .1, .34], [.25, .025, .17], { r: [.18, 0, 0] });
-    K.face(r, head, z, { s: .8, y: -.05, lid: 0xe0a273, mouthY: -.17 }); K.ball(head, 0xe8a374, [0, -.1, .335], [.03, .024, .02], { line: false });
-    for (const [s, d] of [["L", 1], ["R", -1]]) {
-      const arm = r.add("arm" + s, g, [.2 * d, .7, 0]); arm.rotation.z = .28 * d; K.ball(arm, 0x1fa463, [0, -.07, 0], [.075, .11, .075]); K.ball(arm, SKIN, [0, -.23, 0], [.055, .12, .055]); K.ball(arm, SKIN, [0, -.34, .01], .062); r.anchor("hand" + s, arm, [0, -.36, 0]);
-      const leg = r.add("leg" + s, r.kidRoot || r.root, [.1 * d, .36, 0]); K.ball(leg, JEANS, [0, -.13, 0], [.088, .19, .09]); K.ball(leg, 0xffffff, [0, -.3, .045], [.085, .055, .135]); K.ball(leg, 0xe8564f, [0, -.275, .05], [.07, .045, .105], { line: false });
-    }
-    r.anchor("head", head, [0, .34, 0]); r.anchor("eyes", head, [0, -.05, .33]); r.anchor("neck", g, [0, .76, 0]); r.anchor("chest", torso, [0, 0, .24]); r.anchor("back", torso, [0, 0, -.34]);
+  const SKIN = 0xf0b48a, SHIRT = 0x23a766, JEANS = 0x3c55a5, RED = 0xe3463f, SUN = 0xffc02a, HAIR = 0x6a4022, noise = (x, y, z) => sin(x * 31 + sin(y * 23)) * sin(y * 27 + sin(z * 29) * 1.3) * sin(z * 33 + x * 9);
+  const HEAD = () => once("head clay", () => clay([{ f: S.oval([0, .015, 0], [.322, .305, .298]), c: SKIN }, { f: S.oval([0, -.11, .03], [.286, .2, .255]), k: .09, c: SKIN }, ...[-1, 1].map(s => ({ f: S.oval([s * .325, -.045, -.005], [.04, .07, .05]), k: .02, c: SKIN })), ...[-1, 1].map(s => ({ f: S.oval([s * .358, -.045, .022], [.02, .042, .03]), k: .012, cut: true })), { f: S.oval([0, -.085, .292], [.034, .028, .03]), k: .022, c: SKIN }, { f: S.limb([0, -.2, -.02], [0, -.36, -.02], .085, .088), k: .04, c: SKIN }]));
+  function face(r, head) {
+    const d = Object.assign(HEAD().d, { key: "kid" }), node = r.add("mask", head, [0, 0, 0]), eyes = {}, mouths = {}, pupils = [], X = .122, Y = -.02, set = (l, k, n, f) => { const j = l[n] = r.add(k + "-" + n, node, [0, 0, 0]); f(j); };
+    set(eyes, "eyes", "open", j => { for (const x of [-X, X]) { const q = reach(d, [x, Y, 1], [0, 0, -1]), p = F.eye(j, q.p, [q.n[0] * .8, q.n[1] * .3, q.n[2]], { rx: .056, ry: .067, white: 0xffffff, iris: 0x7a4a24, pupil: .78, deep: .3, lid: SKIN }); pupils.push(p); } });
+    set(eyes, "eyes", "laugh", j => { for (const x of [-X, X]) F.curve(j, d, x, Y + .03, .056, -.05, .0125, 0x3a2318, { mat: "enamel" }); }); set(eyes, "eyes", "shut", j => { for (const x of [-X, X]) F.curve(j, d, x, Y - .03, .056, .03, .011, 0x3a2318, { mat: "enamel" }); });
+    set(eyes, "eyes", "dizzy", j => { for (const x of [-X, X]) { const p = []; for (let i = 0; i <= 34; i++) { const q = i / 34 * PI * 4.4, l = .006 + .058 * i / 34; p.push([x + cos(q) * l, Y + sin(q) * l * 1.1, 1]); } put(j, seam(d, p, [0, 0, -1], [.005, .009, .009, .006], { n: 80, lift: .003 }), 0x3a2318, "enamel"); } });
+    const M = (n, f) => set(mouths, "mouth", n, f); M("smile", j => F.curve(j, d, 0, -.178, .062, .034, .0095, 0x8e3a2e, { mat: "enamel" })); M("grin", j => F.mouth(j, d, 0, -.15, .075, .07, { key: "kid grin", shape: (x, y) => [x, y > 0 ? y * .16 : y], teeth: true, rim: 0xb65a44, lip: .007 })); M("oh", j => F.mouth(j, d, 0, -.178, .036, .044, { rim: 0xb65a44, lip: .007 })); M("small", j => F.curve(j, d, 0, -.172, .028, 0, .009, 0x8e3a2e, { mat: "enamel" }));
+    for (const x of [-.205, .205]) F.cheek(node, d, x, -.115, .06, .042, 0xff6f61); for (const x of [-1, 1]) { F.curve(node, d, x * .128, .078, .046, -.014, .0095, HAIR, { mat: "hair", tilt: -x * .01 }); for (let i = 0; i < 3; i++) { const q = reach(d, [x * (.165 + i * .03), -.075 - (i % 2) * .018, 1], [0, 0, -1], .0005); put(node, ball(8), 0xcf8558, "skin", { p: q.p, s: [.006, .006, .002] }); } }
+    const LOOK = { happy: ["open", "smile"], celebrate: ["laugh", "grin"], eating: ["open", "small"], asleep: ["shut", "small"], tired: ["shut", "small"], hungry: ["open", "oh"], dizzy: ["dizzy", "oh"], cuddle: ["laugh", "smile"] };
+    const f = { node, eyes: [], moods: Object.keys(LOOK), mood: "", open: eyes.open, pupils, y: Y, set(m) { const q = LOOK[m] || LOOK.happy; f.mood = m; for (const n in eyes) eyes[n].visible = n === q[0]; for (const n in mouths) mouths[n].visible = n === q[1]; } }; f.set("happy"); return f;
   }
-  const step = (a, t, u = 1) => { const s = sin(t); a("legL", "rx", s * .7 * u); a("legR", "rx", -s * .7 * u); a("armL", "rx", -s * .7 * u); a("armR", "rx", s * .7 * u); return Math.abs(s) * .035 * u; };
-  K.define("peaton", {
-    kind: "pet", name: "Peatón", today: "../3d/models/inventos/hoy/andar.svg", only: ["wave", "walk", "jump", "celebrate", "turn"],
-    build(K) { const r = K.rig(); kid(r, r.body); return r; },
+  function kid(r, g, q = 1.35) {
+    const torso = r.add("torso", g, [0, .56, 0]), seams = (n, key, pts, dir, R, c, m, o) => put(n, once("kid " + key, () => seam(o.d, pts, dir, R, o)), c, m);
+    /* The sweatshirt: folds at the waist, ribs at the hem, its hood behind and the pocket. */
+    const T1 = once("torso clay", () => clay([{ f: (x, y, z) => { const k = clamp((-.05 - y) * 7); return rb(x, y - .005, z, .175 + .012 * sin(y * 40 + z * 16) * k, .205, .135 + .01 * sin(y * 44 + x * 20) * k, .125); } }, { f: S.oval([0, -.06, .02], [.185, .15, .15]), k: .05 }, { f: S.turn(S.ring([0, 0, 0], .105, .04, 1), [0, .195, -.025], [.28, 0, 0]), k: .035 }, { f: S.oval([0, .1, -.135], [.12, .11, .05]), k: .04 }, { f: S.box([0, -.095, .16], [.1, .055, .02], .02), k: .012 }, { f: (x, y, z) => { const a = Math.atan2(x, z); return Math.hypot(Math.hypot(x / 1.24, z) - .128, Math.max(0, abs(y + .2) - .012)) - .026 - .002 * sin(a * 46); }, k: .012 }]));
+    put(torso, sculpt("torso" + q, T1, [-.25, -.27, -.24, .25, .3, .24], .0125 * q, (x, y, z, n, c) => { const k = 1 - .16 * clamp((-y - .16) * 14); return [k, k, k]; }), SHIRT, "cloth"); const cord = o => put(torso, once("cord" + o, () => pipe([[o * .045, .17, .115], [o * .05, .12, .148], [o * .056, .05, .168], [o * .05, .02, .172]], .0065, { sides: 8 })), 0xffffff, "cloth"); for (const s of [-1, 1]) { cord(s); put(torso, drum(10, .2), 0xdfe3ea, "steel", { p: [s * .05, .012, .173], s: [.008, .022, .008] }); seams(torso, "pocket" + s, [[s * .1, -.045, 1], [s * .1, -.095, 1], [s * .1, -.142, 1]], [0, 0, -1], .003, shade(SHIRT, -.4), "cloth", { d: T1.d }); }
+    /* A light bulb on the chest: this one likes inventing. */
+    put(torso, drape(T1.d, 16, 16, (u, v) => [[(u - .5) * .1, .045 + (v - .5) * .1, 1], [0, 0, -1]], .003), 0xffffff, once("bulb", () => { const m = new T.MeshStandardMaterial({ map: picture(128, 128, x => { x.scale(1.28, 1.28); x.strokeStyle = x.fillStyle = "#ffd84d"; x.lineWidth = 6; x.lineCap = "round"; x.beginPath(); x.arc(50, 40, 21, PI * .8, PI * 2.2); x.lineTo(59, 68); x.lineTo(41, 68); x.closePath(); x.fill(); x.fillStyle = "#fff"; x.fillRect(41, 73, 18, 5); x.fillRect(43, 81, 14, 5); for (let i = 0; i < 5; i++) { const a = PI + i * PI / 4; x.beginPath(); x.moveTo(50 + cos(a) * 30, 40 + sin(a) * 30); x.lineTo(50 + cos(a) * 38, 40 + sin(a) * 38); x.stroke(); } }), transparent: true, depthWrite: false, roughness: .7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.userData.clear = true; W.CLEAR.push(m); return m; }), { order: 1 });
+    /* The rucksack, its pocket, its zips and its straps. */
+    const P1 = once("pack clay", () => clay([{ f: S.box([0, 0, 0], [.17, .195, .085], .075) }, { f: S.box([0, -.065, -.085], [.13, .09, .045], .04), k: .015 }, { f: S.oval([0, .14, -.02], [.165, .075, .09]), k: .03 }])), pack = group(torso, [0, .005, -.235]); put(pack, sculpt("pack" + q, P1, [-.21, -.24, -.17, .21, .25, .13], .0125 * q), RED, "cloth"); seams(pack, "zip", [[-.15, -.02, -.02], [-.158, .1, -.02], [-.1, .19, -.02], [0, .208, -.02], [.1, .19, -.02], [.158, .1, -.02], [.15, -.02, -.02]].map(([x, y]) => [x * 1.6, y * 1.5, -.035]), p => { const l = Math.hypot(p[0], p[1]); return [-p[0] / l, -p[1] / l, 0]; }, .007, 0x2a2438, "plastic", { d: P1.d, n: 44, lift: .001 }); seams(pack, "zip2", [[-.1, -.015, -1], [0, -.008, -1], [.1, -.015, -1]], [0, 0, 1], .0055, 0x2a2438, "plastic", { d: P1.d, n: 18, lift: .001 }); put(pack, pipe([[-.04, .205, .02], [-.035, .25, .015], [.035, .25, .015], [.04, .205, .02]], .011, { sides: 10, flatten: 1.6 }), 0x2a2438, "cloth"); box(pack, 0xffe28a, "vinyl", 0, -.085, -.131, .16, .022, .008, .003); put(pack, ball(12), SUN, "gloss", { p: [.095, -.03, -.13], s: [.01, .02, .006] });
+    for (const s of [-1, 1]) put(torso, pipe([[s * .1, .185, -.14], [s * .115, .222, -.05], [s * .122, .2, .07], [s * .135, .1, .135], [s * .15, -.02, .125], [s * .165, -.1, .03], [s * .15, -.13, -.13]], .021, { sides: 12, flatten: .42, seg: 34 }), shade(RED, -.3), "cloth");
+    const head = r.add("head", g, [0, 1.02, 0]); put(head, sculpt("kid head" + q, HEAD(), [-.4, -.38, -.34, .4, .34, .36], .0145 * q), null, "skin");
+    /* The hair comes out under the cap in locks. */
+    put(head, sculpt("kid hair" + q, () => [{ f: (x, y, z) => S0.shell(x, y, z) + .006 * sin(Math.atan2(x, z) * 26 + y * 9) }, { f: S.oval([0, -.16, .3], [.262, .3, .29]), k: .02, cut: true }, { f: (x, y, z) => .235 + y - .16 * clamp(z * 3 + .5), k: .02, cut: true }, ...[[-.2, .1, .235, -.235, -.0, .22], [-.11, .125, .285, -.15, .06, .3], [.02, .13, .3, -.03, .065, .312], [.13, .12, .28, .09, .058, .306], [.21, .1, .225, .2, .02, .25]].map(([a, b, c, e, f, h]) => ({ f: S.path([[a, b, c - .035], [(a + e) / 2 + .012, (b + f) / 2, (c + h) / 2 + .01], [e, f, h]], [.042, .036, .009]), k: .018 })), ...[-1, 1].map(s => ({ f: S.path([[s * .3, .08, .09], [s * .322, -.03, .085], [s * .312, -.11, .1]], [.05, .036, .008]), k: .02 })), ...[-.2, -.07, .07, .2].map((x, i) => ({ f: S.path([[x, -.12, -.27], [x * 1.1, -.21, -.275], [x * 1.25, -.265 + (i % 2) * .015, -.3]], [.07, .045, .008]), k: .03 }))], [-.42, -.34, -.4, .42, .4, .38], .0135 * q), HAIR, "hair");
+    /* The cap: six pieces sewn together, its hem, its button and its peak with the rows of thread. */
+    const C1 = { d: S.oval([0, .055, -.015], [.366, .336, .352]) }, hem = f => { let lo = .3, hi = PI * .75; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2, z = -.015 + .352 * sin(m) * cos(f); .055 + .336 * cos(m) > .105 + .05 * z ? lo = m : hi = m; } return lo; }, dome = (f, e, R = 1) => [.366 * R * sin(e) * sin(f), .055 + .336 * R * cos(e), -.015 + .352 * R * sin(e) * cos(f)];
+    put(head, once("kid cap", () => { const n = 72, m = 18, P = [], I = []; for (const [R, k] of [[1, 1], [.965, -1]]) { const from = P.length / 3; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const f = i / n * PI * 2, e = hem(f) * j / m; P.push(...dome(f, e, R + (k > 0 ? .016 * Math.pow(abs(sin((f - PI / 6) * 3)), .55) * sin(Math.min(1, j / m * 1.5) * PI / 2) : 0))); if (i && j) { const D = from + j * (n + 1) + i, C = D - 1, B = D - n - 1, A = B - 1; k > 0 ? I.push(A, C, D, A, D, B) : I.push(A, D, C, A, B, D); } } } return W.geo(P, null, I); }), SUN, "cloth"); put(head, once("cap hem", () => { const p = []; for (let i = 0; i < 48; i++) { const f = i / 48 * PI * 2; p.push(dome(f, hem(f), .998)); } return pipe(p, .0125, { closed: true, sides: 10, seg: 96, flatten: 1.5 }); }), shade(SUN, -.12), "cloth");
+    const peak = (u, v, h) => { const x = .3 * sin(u * PI / 2), z0 = -.03 + .33 * Math.sqrt(1 - (x / .36) ** 2), z = mix(z0, .2 + .315 * Math.pow(Math.max(0, cos(u * PI / 2)), .8), v); return [x, .118 - .42 * x * x - .2 * (z - .3) - .35 * (z - .3) * Math.abs(z - .3) + h, z]; };
+    put(head, once("kid peak", () => { const n = 44, ring = [[0, 1], [.2, 1], [.4, 1], [.6, 1], [.8, 1], [.94, 1], [.985, .7], [1, 0], [.985, -.7], [.94, -1], [.7, -1], [.4, -1], [0, -1]], P = [], C = [], I = []; for (let j = 0; j < ring.length; j++) for (let i = 0; i <= n; i++) { const [v, h] = ring[j], k = h < -.5 ? .5 : 1; P.push(...peak((i / n * 2 - 1) * .985, v, h * .0095)); C.push(k, k, k); if (i && j) { const D = j * (n + 1) + i, E = D - 1, B = D - n - 1, A = B - 1; I.push(A, E, D, A, D, B); } } return W.geo(P, null, I, C); }), RED, "cloth"); for (const v of [.42, .62, .82]) put(head, once("peak thread" + v, () => { const p = []; for (let i = -12; i <= 12; i++) p.push(peak(i / 12 * .93, v, .0095)); return pipe(p, .0026, { sides: 6, seg: 48 }); }), shade(RED, -.32), "cloth");
+    for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + PI / 6; seams(head, "seam" + i, [[0, 1], [.25, .95], [.5, .8], [.75, .52], [.93, .24], [.985, .16]].map(([e, h]) => [sin(a) * e * .6, .1 + h * .6, cos(a) * e * .6]), p => { const l = Math.hypot(p[0], p[1] - .05, p[2]); return [-p[0] / l, -(p[1] - .05) / l, -p[2] / l]; }, .0042, shade(SUN, -.28), "cloth", { d: C1.d, n: 26, lift: .001 }); } put(head, ball(18), RED, "cloth", { p: [0, .392, -.015], s: [.032, .017, .032] });
+    r.face = face(r, head);
+    for (const [s, d] of [["L", 1], ["R", -1]]) {
+      const arm = r.add("arm" + s, g, [.185 * d, .7, 0]); arm.rotation.z = .26 * d; put(arm, sculpt("sleeve" + q, () => [{ f: (x, y, z) => S0.sleeve(x, y, z) + .004 * sin(y * 90 + x * 30) * clamp((-y - .02) * 9) }, { f: S.drum([0, -.235, .01], .05, .022, 1, .014), k: .008 }], [-.1, -.28, -.1, .1, .1, .12], .0105 * q), SHIRT, "cloth"); F.hand(group(arm, [0, -.262, .012], .3, [PI, d > 0 ? PI / 2 : -PI / 2, 0]), SKIN, [1, 1, 1, 1], 1, "skin", { cell: .0115 * q }); r.anchor("hand" + s, arm, [0, -.34, 0]);
+      const leg = r.add("leg" + s, r.kidRoot || r.root, [.095 * d, .36, 0]); put(leg, sculpt("jeans" + q, () => [{ f: (x, y, z) => S0.leg(x, y, z) + .0045 * sin(y * 70 + z * 22) * clamp((-y - .06) * 8) }, { f: S.drum([0, -.225, .002], .079, .02, 1, .012), k: .006 }], [-.12, -.27, -.12, .12, .08, .12], .0105 * q), JEANS, "cloth"); put(leg, drum(20, .1), 0xffffff, "cloth", { p: [0, -.25, 0], s: [.05, .05, .05] });
+      shoe(leg, q, d);
+    }
+    r.anchor("head", head, [0, .34, 0]); r.anchor("eyes", head, [0, -.02, .33]); r.anchor("neck", g, [0, .76, 0]); r.anchor("chest", torso, [0, 0, .24]); r.anchor("back", torso, [0, 0, -.34]);
+  }
+  const S0 = { shell: (() => { const a = S.oval([0, .03, -.02], [.345, .325, .326]); return a; })(), sleeve: S.path([[0, .01, 0], [0, -.11, .004], [0, -.225, .01]], [.078, .07, .058]), leg: S.path([[0, .02, 0], [0, -.1, .004], [0, -.23, 0]], [.09, .08, .072]) };
+  function shoe(g, q, d) {
+    const U = once("shoe clay", () => clay([{ f: S.oval([0, -.295, .055], [.075, .055, .13]) }, { f: S.limb([0, -.29, -.02], [0, -.245, -.012], .066, .056), k: .03 }, { f: (x, y) => y + .318, k: .006, cut: true }])); put(g, sculpt("shoe" + q, U, [-.1, -.35, -.1, .1, -.17, .2], .0095 * q), RED, "leather"); put(g, once("sole", () => { const s = new T.Shape(); for (let i = 0; i <= 40; i++) { const a = i / 40 * PI * 2, x = cos(a) * (.078 + .012 * sin(a)), z = sin(a) * .145; i ? s.lineTo(x, -z) : s.moveTo(x, -z); } return thick(s, .042, .014, { n: 3 }).rotateX(-PI / 2); }), 0xffffff, "rubber", { p: [0, -.336, .048] });
+    put(g, once("toe", () => pane(U.d, [[-.05, .125, .03], [.05, .125, .03], [.045, .18, .03], [-.045, .18, .03]], (a, b) => [[a, 0, b], [0, -1, 0]], .003)), 0xffffff, "rubber"); for (let i = 0; i < 3; i++) put(g, once("lace" + i, () => seam(U.d, [[-.03, 0, .042 + i * .026], [0, 0, .046 + i * .026], [.03, 0, .042 + i * .026]], [0, -1, 0], .0055, { n: 12, lift: .003 })), 0xffffff, "cloth"); for (const s of [-1, 1]) put(g, once("bow" + s, () => pipe([[0, -.232, .05], [s * .022, -.222, .062], [s * .034, -.232, .068], [s * .012, -.236, .06]], .0042, { sides: 6, seg: 14 })), 0xffffff, "cloth"); put(g, once("stripe" + d, () => seam(U.d, [[d, -.275, .02], [d, -.292, .07], [d, -.302, .1]], [-d, 0, 0], .007, { n: 12 })), 0xffffff, "leather"); put(g, once("ankle", () => lathe([[.058, 0], [.064, .008], [.058, .018]], 24)), shade(RED, -.25), "cloth", { p: [0, -.232, -.012] });
+  }
+  /* What the child does by itself: it blinks and looks around. */
+  const alive = (f, t, look = 0) => { const s = f.mood === "happy" && (t + .7) % 3.9 < .12 ? .08 : 1; f.open.scale.y = s; f.open.position.y = f.y * (1 - s); f.pupils.forEach(p => { p.position.x = look * .012; }); };
+  const step = (a, t, u = 1) => { const s = sin(t); a("legL", "rx", s * .7 * u); a("legR", "rx", -s * .7 * u); a("armL", "rx", -s * .7 * u); a("armR", "rx", s * .7 * u); return abs(s) * .035 * u; };
+  K.define("peaton", W.model({
+    kind: "pet", name: "Peatón", today: "../3d/models/inventos/hoy/andar.svg", only: ["wave", "walk", "jump", "celebrate", "turn"], look: { sky: ["#a5d8d0", "#f1fbf7"], floor: "#dcece6", yaw: .42, up: .08, room: 1.34 },
+    build(K) { const r = K.rig(); kid(r, r.body); return r; }, tick(r, t, m) { alive(r.face, t, m.glance(t)); },
     moves: {
       cruza: { dur: 4.2, label: "Mira y cruza", f(a, k, t) { const look = clamp(k / .36), go = clamp((k - .36) / .06) * clamp((1 - k) / .06); a("head", "ry", .95 * sin(look * PI * 2)); a("root", "ry", PI / 2 * go); a("body", "y", step(a, t * 9, go)); } },
-      espera: { dur: 2.4, label: "Espera", f(a, k) { a("legR", "rx", -.45 * Math.abs(sin(k * PI * 5))); a("armL", "rz", -.5 * up(k)); a("armL", "rx", -1.1 * up(k * 1.1)); a("head", "rz", .12 * up(k)); a("head", "ry", .4 * up(k)); } }
+      espera: { dur: 2.4, label: "Espera", f(a, k) { a("legR", "rx", -.45 * abs(sin(k * PI * 5))); a("armL", "rz", -.5 * up(k)); a("armL", "rx", -1.1 * up(k * 1.1)); a("head", "rz", .12 * up(k)); a("head", "ry", .4 * up(k)); } }
     }
-  });
+  }));
 
   /* ---------- the crossing ---------- */
   /* ``k``, 0 to 1: the car comes, brakes at the yellow, waits at the red while the child crosses, and goes. */
-  function crossing(a, k, t) {
+  function crossing(a, k, t, r) {
     const stop = -1.3, come = ease(k / .2), go = clamp((k - .84) / .15), x = k < .84 ? -2.4 + (2.4 + stop) * come : stop + 4.2 * go * go;
     a("car", "x", x - stop); roll(a, x); a("car", "rz", k < .84 ? -.05 * up((k - .12) * 9) : .05 * up(go)); if (k > .11 && k < .8) show(a, "brake");
     for (const s of ["sx", "sy", "sz"]) a("car", s, -.999 * (k < .03 ? 1 - k / .03 : k > .97 ? (k - .97) / .03 : 0));
-    lit(a, k < .1 || k > .82 ? "green" : k < .2 ? "yellow" : "red"); const walk = k > .28 && k < .72; if (k > .26 && k < .74) { lit(a, "go"); a("go", "rz", .1 * sin(t * 9)); } else lit(a, "stop");
+    lit(a, k < .1 || k > .82 ? "green" : k < .2 ? "yellow" : "red"); const walk = k > .28 && k < .72; lit(a, k > .26 && k < .74 ? "go" : "stop");
     const q = (k - .3) / .4, near = ease(q); a("kid", "z", 1.92 * near); a("head", "ry", .9 * sin(clamp((k - .16) / .13) * PI * 2)); if (walk) a("kidBody", "y", step(a, t * 8, clamp(q * 12) * clamp((1 - q) * 12))); if (k > .74) { const u = clamp((k - .74) * 20) * clamp((.97 - k) * 20); a("armL", "rz", u * (2.2 + .4 * sin(t * 12))); }
-    if (k > .97 || k < .03) for (const s of ["sx", "sy", "sz"]) a("kid", s, -.999 * (k > .97 ? (k - .97) / .03 : 1 - k / .03)); a("cloud", "x", .25 * sin(k * PI * 2));
+    if (k > .97 || k < .03) for (const s of ["sx", "sy", "sz"]) a("kid", s, -.999 * (k > .97 ? (k - .97) / .03 : 1 - k / .03)); a("cloud", "x", .25 * sin(k * PI * 2)); if (r) stride(r, t);
   }
-  K.define("cruce", {
-    kind: "scene", name: "El cruce", today: "../3d/models/inventos/hoy/portada-semaforo.svg",
+  /* The street: asphalt with its paint, kerbs, pavements, turf and three houses at the back. */
+  function street(g) {
+    put(g, plate(4.5, 3.5, .17, .2, .05, { n: 4 }), 0x8a6a4f, "stone", { p: [0, .085, -.22], r: [-PI / 2, 0, 0] }); box(g, 0x454853, "asphalt", 0, .195, 0, 4.42, .08, 1.42, .012); const white = (x, z, w, d) => put(g, rbox(w, .008, d, .003, 1), 0xf4f5f7, "stone", { p: [x, .2365, z] });
+    for (let i = 0; i < 6; i++) white(0, -.575 + i * .23, .92, .125); for (const x of [-1.95, -1.4, 1.4, 1.95]) white(x, 0, .34, .055); white(-.68, .35, .09, .62); white(.68, -.35, .09, .62);
+    for (const s of [-1, 1]) { for (let i = 0; i < 18; i++) put(g, rbox(.236, .11, .085, .016, 3), shade(0xb4b8c4, (hash(i, s) - .5) * .14), "stone", { p: [-2.09 + i * .246, .245, s * .752], r: [0, (hash(i, 4, s) - .5) * .012, 0] }); E.paving(g, 0, .297, s * 1.03, 4.42, .46, 18, 2, [0xd2d0cb, 0xc4c1bb, 0xdcdad3], .1); for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) box(g, 0xf2b632, "stone", -.4 + i * .16, .299, s * (.87 + j * .12), .13, .012, .1, .004); }
+    /* A drain at the kerb and the lid of a manhole. */
+    for (const x of [-1.75, 1.45]) { box(g, 0x2a2c35, "dark", x, .237, .665, .26, .012, .1, .004); for (let i = 0; i < 6; i++) box(g, 0x0c0d12, "matte", x - .1 + i * .04, .2425, .665, .018, .006, .075, .002, { n: 1 }); } put(g, once("manhole", () => lathe([[0, 0], [.135, 0], [.135, .008, .003], [.12, .008], [.12, .005], [0, .005]], 40)), 0x4e525e, "dark", { p: [1.12, .2345, .36] }); for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (i * i + j * j < 10) box(g, 0x5b6070, "dark", 1.12 + i * .034, .242, .36 + j * .034, .022, .008, .01, .002, { n: 1, r: [0, (i + j) % 2 ? .785 : -.785, 0] });
+    E.lawn(g, 0, .24, -1.6, 4.4, .68, 1500); E.lawn(g, 0, .24, 1.385, 4.4, .25, 520); E.house(g, -1.42, .225, -1.6, .98, { wall: 0xffd9a0, roof: 0xd9694a, door: 0x3a8f7a, h: .86, chimney: true, flowers: true }); E.house(g, -.1, .225, -1.62, 1.04, { wall: 0xbfe3ea, roof: 0x6a78b8, door: 0xe8a33a, h: .98, shop: 0xe85d5a }); E.house(g, 1.28, .225, -1.6, .98, { wall: 0xf7c3c0, roof: 0x9c5a86, door: 0x4a62b8, h: .8, chimney: true, flowers: true });
+    E.tree(g, 2.02, .235, -1.42, .82, "a"); E.tree(g, -2.04, .235, -1.42, .74, "b"); E.bush(g, .6, .235, -1.36, .62, "a", undefined, [0xff6f91, 0xffffff, 0xffc83d]); E.bush(g, -.78, .235, -1.36, .55, "b", undefined, [0xffffff, 0xb48cff, 0xff6f91]); for (const x of [-1.5, 1.7]) E.bush(g, x, .235, 1.4, .5, "c" + x, undefined, [0xff6f91, 0xffc83d, 0xffffff]);
+  }
+  K.define("cruce", W.model({
+    kind: "scene", name: "El cruce", today: "../3d/models/inventos/hoy/portada-semaforo.svg", look: { sky: ["#6fb9ec", "#d9f1ff"], floor: "#cfe6f3", yaw: .34, up: .27, room: 1.2, still: true },
     build(K) {
-      const r = K.rig(), g = r.body; K.put(g, plate(4.2, 2.7, .22, .25, .04), 0x8bcf7a, { p: [0, .11, 0], r: [-PI / 2, 0, 0] }); box(g, 0x4a4e69, 0, .2, 0, 4.12, .07, 1.4); for (const z of [-.95, .95]) box(g, 0xe3e5ee, 0, .235, z, 4.12, .12, .5, { line: true });
-      for (const x of [-1.7, -1.15, 1.15, 1.7]) box(g, 0xffffff, x, .237, 0, .36, .012, .07); for (let i = 0; i < 5; i++) box(g, 0xffffff, 0, .238, -.54 + i * .27, 1.05, .014, .14); box(g, 0xffffff, -.68, .238, .36, .08, .012, .62);
-      const pole = (s, x, z, ry) => { const q = new T.Group(); q.position.set(x, .29, z); q.scale.setScalar(s); q.rotation.y = ry; g.add(q); return q; }; carLight(r, pole(1.05, -.95, -.98, -.25)); walkLight(r, pole(.86, .95, -.98, -.1));
-      const c = r.add("car", g, [-1.3, .235, .3]); c.scale.setScalar(.9); car(r, c, [0xff8a80, 0xef5350, 0xc93f3a]);
-      const k = r.add("kid", g, [.02, .29, -.95]); k.scale.setScalar(.84); r.kidRoot = k; kid(r, r.add("kidBody", k));
-      /* The sun, the cloud and two trees of today's cover. */
-      K.ball(g, 0xffd84d, [1.62, 2.4, -1.2], .26); const n = r.add("cloud", g, [-1.72, 2.2, -1.2]); K.ball(n, 0xffffff, [0, 0, 0], [.34, .15, .15]); K.ball(n, 0xffffff, [-.12, .12, 0], .16); K.ball(n, 0xffffff, [.12, .09, 0], .13);
-      for (const [x, h] of [[1.75, .5], [-1.8, .42]]) { K.rod(g, 0x8a5a3b, [x, .25, -1.05], [x, .3 + h, -1.05], .055); K.ball(g, 0x3fb563, [x, .5 + h, -1.05], [.3, .32, .27]); K.ball(g, 0x57c97a, [x - .1, .62 + h, -.95], [.15, .14, .14], { line: false }); }
-      return r;
+      const r = K.rig(), g = r.body, pole = (s, x, z, ry) => group(g, [x, .297, z], s, [0, ry, 0]); street(g); carLight(r, pole(1.05, -.95, -.98, -.2), { power: .9, far: 1.1 }); walkLight(r, pole(.86, .95, -.98, -.05), { power: .7, far: .9 });
+      const c = r.add("car", g, [-1.3, .235, .3]); c.scale.setScalar(.9); car(r, c, [0xff6f66, 0xe8443f, 0xb92f30], { cell: .023, lamps: false }); const k = r.add("kid", g, [.02, .295, -.95]); k.scale.setScalar(.84); r.kidRoot = k; kid(r, r.add("kidBody", k), 1.8);
+      /* The sun and the cloud of today's cover. */
+      const sun = r.add("sun", g, [1.75, 2.5, -1.5]); put(sun, ball(32), 0xffffff, light(0xffc636, 1.35), { s: .22 }); for (let i = 0; i < 12; i++) { const a = i * PI / 6, l = i % 2 ? .37 : .41; put(sun, once("ray" + i % 2, () => pipe([[0, .285, 0], [0, l, 0]], [.024, .009], { sides: 10, seg: 6 })), 0xffffff, light(0xffb52e, 1.25), { r: [0, 0, a] }); } halo(sun, 0xffc23a, 1.5, .5); const n = r.add("cloud", g, [-1.72, 2.35, -1.4]); E.cloud(group(n, [0, 0, 0], 1.05), "a", E.CLOUD); return r;
     },
-    tick(r, t, m) { if (!m.now) { const q = t + 5; crossing(hand(r), q / 11 % 1, t); } }, moves: { cruzar: { dur: 11, label: "Cruzar con el semáforo", f(a, k, t) { crossing(a, k, t); } } }
-  });
+    tick(r, t, m) { if (!m.now) { const q = t + 5; crossing(hand(r), q / 11 % 1, t); } stride(r, t); alive(r.face, t); }, moves: { cruzar: { dur: 11, label: "Cruzar con el semáforo", f(a, k, t) { crossing(a, k, t); } } }
+  }));
 
   /* ---------- «Luz roja, luz verde»: the flag at the end of the way ---------- */
-  K.define("meta", {
-    kind: "thing", name: "La meta de «Luz roja, luz verde»", today: "../3d/models/inventos/hoy/meta.svg",
+  /* The cloth moves point by point: ``wind`` how much it blows. */
+  const NX = 34, NY = 20, FW = 1.02, FH = .64;
+  function wave(geometry, t, wind) { const p = geometry.attributes.position; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const u = i / NX, v = j / NY, k = Math.pow(u, .75), s = t * (3.4 + wind * 5), z = k * (.075 + .07 * wind) * sin(u * 7.4 - s + v * 1.1) + k * .03 * sin(u * 13 - s * 1.4 + v * 3); p.setXYZ(j * (NX + 1) + i, u * FW * (.965 - .03 * wind), v * FH - .05 * u * u * (1 - wind) - .02 * k * sin(u * 5 - s * .8), z); } p.needsUpdate = true; geometry.computeVertexNormals(); geometry.attributes.normal.needsUpdate = true; }
+  K.define("meta", W.model({
+    kind: "thing", name: "La meta de «Luz roja, luz verde»", today: "../3d/models/inventos/hoy/meta.svg", look: { sky: ["#8ad0b4", "#effaf2"], floor: "#d8eee1", yaw: .25, up: .1, room: 1.5 },
     build(K) {
-      const r = K.rig(); K.rod(r.body, 0xd6d9e0, [-.45, .05, 0], [-.45, 1.4, 0], .035); K.ball(r.body, 0xffc83d, [-.45, 1.43, 0], .07); K.put(r.body, K.lathe([[0, 0], [.26, 0], [.24, .08], [.08, .14], [0, .14]], 18), 0x1fa463, { p: [-.45, 0, 0] });
-      let p = r.body, x = -.42, y = 1.06; for (let i = 0; i < 5; i++) { const j = r.add("cloth" + i, p, [x, y, 0]); for (let q = 0; q < 4; q++) box(j, (i + q) % 2 ? 0xffffff : INK, .1, .24 - q * .155, 0, .2, .155, .03, { line: true }); p = j; x = .2; y = 0; }
-      r.anchor("eyes", r.cloth1, [.2, .02, .03]).userData.size = .085; return r;
+      const r = K.rig(), b = r.body, X = -.47; put(b, plate(.62, .62, .09, .12, .03, { n: 4 }), 0x8a6a4f, "stone", { p: [X, .045, 0], r: [-PI / 2, 0, 0] }); E.lawn(b, X, .1, 0, .58, .58, 420); put(b, lathe([[0, .07], [.12, .07], [.12, .12, .02], [.05, .15, .01], [.042, .2], [0, .2]], 36), 0x1fa463, "enamel", { p: [X, 0, 0] });
+      put(b, once("flag pole", () => lathe([[.03, .1], [.03, 1.62], [0, 1.62]], 28)), 0xf3f4f7, "enamel", { p: [X, 0, 0] }); for (let i = 0; i < 9; i++) put(b, once("helix", () => lathe([[.0312, 0], [.0312, .06]], 28)), 0xe5484a, "enamel", { p: [X, .24 + i * .15, 0] }); put(b, ball(28), 0xffd15c, "gold", { p: [X, 1.67, 0], s: .062 }); put(b, lathe([[.03, 0], [.045, .01], [.045, .03], [.03, .04]], 28), 0xffd15c, "gold", { p: [X, 1.6, 0] });
+      for (const y of [.93, 1.24, 1.55]) { put(b, ring(.038, .007, { seg: 28, sides: 8 }), 0xe6e9ef, "steel", { p: [X, y, 0], r: FACE }); put(b, ring(.014, .0045, { seg: 18, sides: 6 }), 0xe6e9ef, "steel", { p: [X + .048, y, 0] }); } put(b, pipe([[X + .035, 1.57, .02], [X + .05, 1, .024], [X + .042, .4, .03], [X + .034, .3, .02]], .0055, { sides: 6 }), 0xffffff, "cloth"); put(b, ball(10), 0xe6e9ef, "steel", { p: [X + .036, .32, .012], s: [.012, .03, .012] });
+      const g = new T.PlaneGeometry(FW, FH, NX, NY), n = (NX + 1) * (NY + 1), uv = g.attributes.uv; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) uv.setXY(j * (NX + 1) + i, i / NX, j / NY); g.setIndex([...Array(NX * NY)].flatMap((_, q) => { const A = Math.floor(q / NX) * (NX + 1) + q % NX; return [A, A + 1, A + NX + 2, A, A + NX + 2, A + NX + 1]; })); g.setAttribute("color", new T.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); g.setAttribute("gs", new T.BufferAttribute(new Float32Array(n).fill(1), 1));
+      const map = once("chequers", () => picture(1024, 640, x => { for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) { x.fillStyle = (i + j) % 2 ? "#f7f8fc" : "#262348"; x.fillRect(i * 128, j * 128, 128, 128); } x.strokeStyle = "#e5484a"; x.lineWidth = 26; x.strokeRect(0, 0, 1024, 640); x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 3; x.setLineDash([11, 8]); x.strokeRect(20, 20, 984, 600); })), cloth = new T.Mesh(g, material("cloth", { map, side: T.DoubleSide, grain: [38, .22, .05, 0] })); cloth.position.set(X + .06, .92, 0); cloth.castShadow = cloth.receiveShadow = true; cloth.userData = { own: true, line: false, color: 0xffffff }; b.add(cloth); r.cloth = g; wave(g, 0, 0); r.anchor("eyes", b, [X + .5, 1.25, .1]).userData.size = .085; return r;
     },
-    idle(a, t) { for (let i = 0; i < 5; i++) a("cloth" + i, "ry", (i ? .3 : .18) * sin(t * 3.2 - i * .9)); a("body", "ry", .15 * sin(t)); },
-    moves: { llegada: { dur: 2.2, label: "¡Has llegado!", f(a, k, t) { const u = up(k); for (let i = 0; i < 5; i++) a("cloth" + i, "ry", .4 * u * sin(t * 13 - i)); a("body", "rz", .35 * u * sin(t * 7)); a("body", "y", .1 * up(k * 3 % 1)); } } }
-  });
+    idle(a, t) { a("body", "ry", .15 * sin(t)); }, tick(r, t, m) { const w = m.now && m.now.n === "llegada" ? r.wind || 0 : 0; wave(r.cloth, t, w); },
+    moves: { llegada: { dur: 2.2, label: "¡Has llegado!", f(a, k, t, r) { const u = up(k); if (r) r.wind = u; a("body", "rz", .3 * u * sin(t * 7)); a("body", "y", .1 * up(k * 3 % 1)); } } }
+  }));
+  K.labCar = car; K.labKid = kid;
 })();
