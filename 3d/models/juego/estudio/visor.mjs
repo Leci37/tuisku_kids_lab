@@ -33,8 +33,8 @@
   function frame(ms) {
     requestAnimationFrame(frame); const gone = ms - last, dt = Math.min(.05, gone / 1000); last = ms; if (!seen || document.hidden || !m || busy) { count = slow = 0; return; } if (!quiet || m.now) clock += dt; else if (!dirty && drag === null && Math.abs(vy) < 1e-4) return; dirty = false;
     if (drag === null) vy *= .92; yaw += vy; const was = m.now; m.tick(clock); if (was && !m.now) document.querySelectorAll("[data-mov]").forEach(q => q.setAttribute("aria-pressed", false)); room += (target() - room) * .09; draw();
-    /* Few pictures but very slow ones are enough to know: waiting for 24 of them would take longest where it is most needed. */
-    if (ms > rest) { slow += gone; if (++count >= 24 || (slow > 900 && count > 2)) { const w = big(); if (slow / count > 42 && levels[w] < LEVELS.length - 1) { levels[w] = Math.min(LEVELS.length - 1, levels[w] + (slow / count > 150 ? 2 : 1)); size(); rest = ms + 500; } slow = count = 0; } }
+    /* Few pictures but very slow ones are enough to know: waiting for 24 of them would take longest where it is most needed. One hiccup alone does not count. */
+    if (ms > rest) { slow += Math.min(gone, 400); if (++count >= 24 || (slow > 900 && count > 2)) { const w = big(); if (slow / count > 42 && levels[w] < LEVELS.length - 1) { levels[w] = Math.min(LEVELS.length - 1, levels[w] + (slow / count > 150 ? 2 : 1)); size(); rest = ms + 500; } slow = count = 0; } }
   }
   const load = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); });
   (async () => {
