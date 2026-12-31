@@ -8,7 +8,7 @@ const ids=PAGINA.ids.filter(i=>K.defs[i]),R=new T.WebGLRenderer({canvas:$('lienz
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.1,80),floor=new T.Mesh(new T.CircleGeometry(4,48),new T.ShadowMaterial({opacity:.2}));K.lights(scene);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
 let m=null,fit=null,opt={stage:'',paint:'normal',eyes:PAGINA.eyes!==false},yaw=.45,vy=0,drag=null,seen=true,clock=0,last=0,dirty=true;
 const today=(d,st)=>d.today&&PAGINA.svg[d.today.replace('{stage}',st)];
-function box(o){const b=new T.Box3(),q=new T.Box3();o.updateMatrixWorld(true);o.traverse(c=>{if(!c.isMesh)return;let v=c;while(v){if(!v.visible)return;v=v.parent}c.geometry.computeBoundingBox();b.union(q.copy(c.geometry.boundingBox).applyMatrix4(c.matrixWorld))});const s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());return{h:Math.max(s.y,s.x*.95,.2),y:c.y}}
+function box(o){const b=new T.Box3(),q=new T.Box3();o.updateMatrixWorld(true);o.traverse(c=>{if(!c.isMesh)return;let v=c;while(v){if(!v.visible)return;v=v.parent}c.geometry.computeBoundingBox();b.union(q.copy(c.geometry.boundingBox).applyMatrix4(c.matrixWorld))});const s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());return{h:Math.max(s.y,...[b.max.x,-b.min.x,b.max.z,-b.min.z].map(v=>v*1.9),.2),y:c.y}}
 function aim(f,a,up,asp,room=1.5){const h=f.h*room/Math.min(1,asp),d=h/2/Math.tan(13*Math.PI/180);cam.aspect=asp;cam.updateProjectionMatrix();cam.position.set(Math.sin(a)*Math.cos(up)*d,f.y+Math.sin(up)*d,Math.cos(a)*Math.cos(up)*d);cam.lookAt(0,f.y,0)}
 function use(id,o){if(m)m.dispose();m=K.make(id,o);scene.add(m.root);fit=box(m.root);dirty=true;return m}
 const btn=(k,v,t,on)=>`<button type="button" data-${k}="${v}" aria-pressed="${!!on}">${t}</button>`;

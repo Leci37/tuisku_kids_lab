@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>{{TITLE}}</title>
+<meta name="claude:search" content="{{SEARCH}}">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap">
+<style>
+:root{--ink:{{INK}};--pri:{{PRI}};--si:#1c6b3c;--no:#a3243b;--raya:#ddd7ea}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);color-scheme:light;font:17px/1.5 Ubuntu,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,button,select{font-family:inherit}.w{max-width:1240px;margin:auto;padding:0 max(16px,4vw)}
+#escena{position:relative;height:min(68vh,720px);min-height:400px;background:linear-gradient(#cfe6fb,#fff);overflow:hidden}
+#lienzo{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}#lienzo:active{cursor:grabbing}#lienzo:focus-visible{outline:4px solid var(--ink);outline-offset:-4px}
+h1{position:absolute;left:max(16px,4vw);top:16px;margin:0;font-size:clamp(17px,2vw,22px);font-weight:700;line-height:1.2;pointer-events:none;color:var(--tx,var(--ink))}
+#nombre{position:absolute;left:max(16px,4vw);top:42px;margin:0;max-width:min(60vw,620px);font-size:clamp(26px,4vw,44px);font-weight:700;line-height:1.08;pointer-events:none;color:var(--tx,var(--ink));text-wrap:balance}
+#hoy{position:absolute;right:max(16px,4vw);bottom:14px;width:116px;background:#fff;border-radius:16px;padding:8px 8px 5px;text-align:center;font-size:14px;margin:0;box-shadow:0 6px 22px rgba(20,12,50,.22)}#hoy img{width:100px;height:92px;object-fit:contain;display:block;margin:auto}
+#lupa{position:absolute;left:max(16px,4vw);bottom:14px;display:flex;gap:8px}#lupa button{width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(20,12,50,.2)}
+.m{background:var(--ink);color:#fff;padding:14px 0 18px}.f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.f+.f{margin-top:10px}
+.m button,.m select{min-height:44px;border:0;border-radius:11px;padding:6px 15px;font-size:16px;font-weight:500;background:rgba(255,255,255,.15);color:#fff;cursor:pointer}.m select option{color:#111}.m [aria-pressed=true]{background:#fff;color:var(--ink)}
+button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #1f6fd6;outline-offset:2px}
+h2{font-size:clamp(25px,3vw,34px);line-height:1.1;margin:36px 0 6px}h3{font-size:20px;margin:26px 0 0}p{margin:0;max-width:66ch}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin:12px 0 10px}
+.c{border:1px solid var(--raya);border-radius:18px;overflow:hidden;background:#fff}.c>button{display:block;width:100%;border:0;background:#fff;padding:0;cursor:pointer;font-size:17px;font-weight:500;color:var(--ink)}.c img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#eef2fa}.c span{display:block;padding:9px 10px 10px;line-height:1.25}
+.v{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--raya)}.v button{min-height:46px;border:0;background:#fff;font-size:16px;font-weight:500;color:var(--ink);cursor:pointer}.v button+button{border-left:1px solid var(--raya)}.v [data-v=vale][aria-pressed=true]{background:var(--si);color:#fff}.v [data-v=cambiar][aria-pressed=true]{background:var(--no);color:#fff}
+.fin{background:#f5f3fa;margin-top:30px;padding:4px 0 40px}textarea{width:100%;min-height:110px;border:1px solid #8d86a3;border-radius:14px;padding:12px;font:17px/1.45 inherit;font-family:inherit;color:var(--ink);background:#fff;margin-top:8px;display:block}#estado{min-height:1.5em;margin-top:8px;font-weight:700}
+@media(max-width:520px){.g{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#hoy{width:92px}#hoy img{width:76px;height:70px}.v button,.c>button{font-size:15px}#nombre{max-width:88vw}}
+</style></head><body>
+<div id="escena"><canvas id="lienzo" tabindex="0" role="img" aria-label="Modelo en 3D. Arrastra o usa las flechas para girarlo; con más y menos lo acercas."></canvas><h1>{{TITLE}}</h1><p id="nombre"></p><div id="lupa"><button type="button" id="mas" aria-label="Acercar">+</button><button type="button" id="menos" aria-label="Alejar">−</button></div><figure id="hoy"><img alt="Dibujo de hoy"><figcaption>Hoy</figcaption></figure></div>
+<div class="m"><div class="w"><div class="f"><select id="etapa" aria-label="Versión"></select><span id="movs" class="f" role="group" aria-label="Movimientos"></span></div><div class="f" id="caras" role="group" aria-label="Caras"></div></div></div>
+<div class="w"><h2>Todas las piezas</h2><p>Toca una para verla arriba. Marca <b>Vale</b> o <b>Cambiar</b>, y escribe abajo qué cambiarías.</p><div id="todos"></div></div>
+<div class="fin"><div class="w"><h2><label for="nota">¿Qué cambiarías?</label></h2><textarea id="nota" maxlength="3000" placeholder="Escribe o dicta aquí"></textarea><p id="estado" role="status"></p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>const PAGINA={{DATA}};window.M3D_INK=parseInt('{{INK}}'.slice(1),16);</script>
+{{CODE}}
+</body></html>

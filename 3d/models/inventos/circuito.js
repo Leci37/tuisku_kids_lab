@@ -1,128 +1,22 @@
-/* The real pieces of the Laboratorio (the NodeMCU, the LEDs, the sensor…) and the circuit wired cable by cable.
-   Everything is measured in holes of the breadboard (2.54 mm = 1), so that a leg falls in its hole and a cable in its pin.
+/* The electronic pieces one by one, and the circuit wired cable by cable. The pieces are made in ``_3_piezas.js``.
    ``m3d.lab`` keeps the board, the holes and the list of cables: ``check_wiring.mjs`` reads it to compare every pin with
    web/esquema.js and laboratorio/config.h. Nobody writes a pin twice: the drawing is made from that same list. */
 (function () {
   "use strict";
-  if (!window.m3d) return;
-  const K = window.m3d, T = K.T, PI = Math.PI, sin = Math.sin, up = k => sin(Math.max(0, Math.min(1, k)) * PI), clamp = k => Math.max(0, Math.min(1, k)), ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
-  const RED = 0xff4f4f, YELLOW = 0xffc83d, GREEN = 0x22d47b, INK = 0x23214a, METAL = 0xc9ced8, GOLD = 0xe0b44c, PLUG = 0x2b2d42;
+  if (!window.m3d || !window.m3d.lab) return;
+  const K = window.m3d, T = K.T, W = K.taller, L = K.lab, { clamp, ease, up, once, put, rbox, plate, lathe, pipe, ring, ball, group, print, light, halo, tiny, show, zoom, screw } = W, PI = Math.PI, sin = Math.sin, cos = Math.cos;
+  const { RED, YELLOW, GREEN, INK, STEEL, TIN, GOLD, SENSOR, MIC, hole, rowY, nodemcu, led, shine, resistor, buzzer, sonar, mic, breadboard, cable, box, FACE } = L;
+  /* A ring of light that goes out: sound, noise, an echo. */
+  const wave = (j, R, r, color, o = {}) => { put(j, ring(R, r, { seg: 56, sides: 10 }), 0xffffff, light(color, 1.5), { r: o.r || [0, 0, 0] }); put(j, ring(R, r * 2.6, { seg: 56, sides: 10 }), 0xffffff, light(color, .8, .22), { r: o.r || [0, 0, 0] }); };
+  /* A bent leg of tinned wire. */
+  const leg = (g, pts, r = .13, bend = .5) => put(g, pipe(pts, r, { bend, sides: 10 }), TIN, "tin");
 
-  /* ---------- light pieces: a thing has 2,500 triangles, and one rod of the kit already takes 80 ---------- */
-  const BOX = new T.BoxGeometry(1, 1, 1), QUAD = new T.PlaneGeometry(1, 1), DRUM = {}, drum = n => (DRUM[n] = DRUM[n] || new T.CylinderGeometry(1, 1, 1, n));
-  const box = (g, c, x, y, z, w, h, d, o) => K.put(g, BOX, c, { p: [x, y, z], s: [w, h, d], ...o });
-  const quad = (g, c, x, y, z, w, h, o) => K.put(g, QUAD, c, { p: [x, y, z], s: [w, h, 1], line: false, ...o });
-  const plate = (w, h, d, r, bevel = .08) => K.thick(K.round(w, h, r), d, bevel, 2);
-  /* A disc that looks at +z. */
-  const disc = (g, c, x, y, z, r, d, n = 12, o) => K.put(g, drum(n), c, { p: [x, y, z], r: [PI / 2, 0, 0], s: [r, d, r], ...o });
-  function stick(g, c, a, b, r, n = 5, o) { const A = new T.Vector3(...a), B = new T.Vector3(...b), m = K.put(g, drum(n), c, { line: false, ...o, s: [r, A.distanceTo(B), r] }); m.position.copy(A).lerp(B, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); return m; }
-  const glow = (color, opacity) => new T.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 });
-  /* What is printed on a board: one picture for all the words, because each ``K.text`` would be one more mesh. */
-  function print(g, w, h, p, paint, o = {}) {
-    const c = document.createElement("canvas"); c.width = o.px || 512; c.height = c.width * 2 ** Math.round(Math.log2(h / w)); const x = c.getContext("2d");
-    x.scale(c.width / w, c.height / h); x.translate(w / 2, h / 2); x.textBaseline = "middle";
-    paint((s, px, py, size, color, align) => { x.font = `700 ${size}px Ubuntu, "Segoe UI", sans-serif`; x.fillStyle = color || "#fff"; x.textAlign = align || "center"; x.fillText(s, px, -py); }, x);
-    const t = new T.CanvasTexture(c); t.anisotropy = 4; return K.put(g, new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }), { p, r: o.back ? [0, PI, 0] : [0, 0, 0] });
-  }
-  const group = (parent, p, s = 1, r) => { const g = new T.Group(); g.position.set(...(p || [0, 0, 0])); g.scale.setScalar(s); if (r) g.rotation.set(...r); parent.add(g); return g; };
-
-  /* ---------- the NodeMCU, seen as in the diagram: the antenna up, the USB down ---------- */
-  const LEFT = ["A0", "RSV", "RSV", "SD3", "SD2", "SD1", "CMD", "SD0", "CLK", "GND", "3V3", "EN", "RST", "GND", "VIN"];
-  const RIGHT = ["D0", "D1", "D2", "D3", "D4", "3V3", "GND", "D5", "D6", "D7", "D8", "RX", "TX", "GND", "3V3"];
-  /* ``used``: the pins in yellow, as today («L0» is the first one on the left). ``at(name)``: where to hang what moves. */
-  function nodemcu(g, used = [], at = n => g) {
-    const edge = K.round(10.08, 19.2, .9); for (const x of [-4.2, 4.2]) for (const y of [-8.75, 8.75]) { const h = new T.Path(); h.absarc(x, y, .58, 0, PI * 2, true); edge.holes.push(h); }
-    K.put(g, K.thick(edge, .6, 0, 4), 0x2b3445);
-    [[LEFT, -4.5, "L"], [RIGHT, 4.5, "R"]].forEach(([names, x, side]) => {
-      box(g, 0x14161d, x, 0, -.78, .96, 15, .95, { line: false });
-      names.forEach((_, i) => { const on = used.includes(side + i); K.put(g, new T.ConeGeometry(on ? .52 : .42, on ? .5 : .34, 7, 1, true), on ? 0xffd84d : 0xaab0bd, { p: [x, 7 - i, .3 + (on ? .25 : .17)], r: [PI / 2, 0, 0], line: false }); box(g, GOLD, x, 7 - i, -2.35, .24, .24, 2.3, { line: false }); });
-    });
-    /* The ESP module: its little board, the metal lid and the antenna, which is a drawing in gold. */
-    box(g, 0x14161d, 0, 5.15, .46, 4.7, 8.7, .32, { line: false }); K.put(g, plate(3.9, 5.7, .8, .3, .12), [0xeef1f5, METAL, 0xa3abb9], { p: [0, 4.1, 1] });
-    for (let i = 0; i < 7; i++) for (const x of [-2.32, 2.32]) box(g, GOLD, x, 6.4 - i * .82, .56, .3, .4, .2, { line: false });
-    for (let i = 0; i < 6; i++) { box(g, GOLD, -1.75 + i * .7, 8.35, .65, .17, 1, .08, { line: false }); if (i < 5) box(g, GOLD, -1.4 + i * .7, i % 2 ? 7.93 : 8.77, .65, .87, .17, .08, { line: false }); }
-    /* What the photo of the real board has below: the regulator, its yellow capacitor and the chip of the USB. */
-    box(g, 0x101218, .7, -1.7, .62, 1.3, 2.3, .64, { line: false }); box(g, METAL, 1.65, -1.7, .45, .7, 1.5, .25, { line: false }); box(g, 0xe8a33d, -1.5, -1.6, .6, 1.05, 1.9, .6, { line: false }); box(g, 0xb9802a, -1.5, -.85, .61, 1.07, .4, .61, { line: false });
-    box(g, 0x101218, 0, -5.35, .48, 1.9, 1.9, .36, { line: false }); for (let i = 0; i < 6; i++) box(g, i % 2 ? METAL : 0x9a6b3f, -2 + i * .8, -3.85, .4, .42, .62, .2, { line: false });
-    K.put(g, plate(3.1, 2.5, 1.1, .3, .1), [0xe6e9ee, 0x9aa3b5, 0x7d8696], { p: [0, -8.95, .85] }); box(g, 0x14161d, 0, -10.2, .85, 2.3, .06, .6, { line: false });
-    [["rst", -2.9], ["flash", 2.9]].forEach(([n, x]) => { box(g, 0xd6d9e0, x, -7.75, .55, 1.7, 1.7, .5); disc(at(n), n === "flash" ? 0xff9f1c : 0x3b3d55, x, -7.75, .98, .52, .4, 10, { line: false }); });
-    disc(g, 0x2f6fb0, 1.9, 7.35, .68, .2, .14, 6, { line: false });
-    print(g, 10.08, 19.2, [0, 0, .315], word => {
-      [[LEFT, -3.95, "left", "L"], [RIGHT, 3.95, "right", "R"]].forEach(([names, x, al, side]) => names.forEach((n, i) => word(n, x, 7 - i - .02, .8, used.includes(side + i) ? "#ffd84d" : "#e8ebf2", al)));
-      word("NodeMCU", 0, .35, .72); word("RST", -2.9, -6.45, .55); word("FLASH", 2.8, -6.45, .55);
-    });
-    /* The back: its tracks and its name, because the child turns it round. */
-    for (const [x, y, w, h] of [[-1.6, 1.2, .16, 9], [-.8, 2.4, .16, 6.4], [1.2, -2, .16, 8.6], [2, 1, .16, 7], [-.2, 5.6, 1.4, .16], [2.9, 4.5, 1.8, .16], [-2.9, 5.7, 2.6, .16], [-2.4, -3.3, 1.8, .16], [2.3, -6.3, 2.2, .16]]) quad(g, 0x56657f, x, y, -.312, w, h, { r: [0, PI, 0] });
-    print(g, 7.4, 3, [0, -.6, -.32], word => word("NodeMCU", 0, 0, 1.5), { px: 256, back: true });
-    print(g, 3.6, 5.4, [0, 4.1, 1.41], word => { word("ESP", 0, 1.2, 1.25, "#4a5266"); word("8266", 0, -.1, .95, "#4a5266"); word("wifi", 0, -1.5, .9, "#1f7a4d"); }, { px: 128 });
-  }
-
-  /* ---------- the loose pieces ---------- */
-  /* An LED: the dome up (+y), the long leg (+) at the right. ``legs`` false: its legs are drawn by the circuit. */
-  function led(g, c, o = {}) {
-    const dome = K.lathe([[1.16, 0], [1.16, .4], [.98, .42], [.98, 1.9], [.9, 2.32], [.68, 2.68], [.36, 2.9], [0, 2.97]], o.seg || 18);
-    if (o.glass) { K.put(g, K.lathe([[0, 0], [1.18, 0], [1.18, .42], [.96, .44], [0, .44]], 22), c); K.put(g, dome, K.glass(c, .72)); box(g, METAL, -.36, 1.1, 0, .5, 1.3, .2, { line: false }); box(g, METAL, .3, 1, 0, .22, 1.1, .2, { line: false }); K.put(g, K.lathe([[.12, 0], [.36, .3], [.3, .3], [0, .12]], 8), METAL, { p: [-.3, 1.7, 0], line: false }); }
-    else { K.put(g, dome, c); K.ball(g, 0xffffff, [-.4, 2.3, .55], [.16, .3, .1], { line: false, r: [-.6, -.5, .4] }); }
-  }
-  /* A resistor lying along x, with the four stripes that say how much it holds back. */
-  const BANDS = { "220 Ω": [0xd32f2f, 0xd32f2f, 0x6d4c41, 0xc9a227], "1 kΩ": [0x6d4c41, 0x111111, 0xd32f2f, 0xc9a227], "2 kΩ": [0xd32f2f, 0x111111, 0xd32f2f, 0xc9a227] };
-  function resistor(g, value, seg = 10) {
-    const lie = { r: [0, 0, -PI / 2] }; K.put(g, K.lathe([[0, -1.25], [.36, -1.2], [.5, -.95], [.5, -.62], [.4, -.45], [.4, .45], [.5, .62], [.5, .95], [.36, 1.2], [0, 1.25]], seg), 0xe8d3a7, lie);
-    BANDS[value].forEach((c, i) => { const x = [-.78, -.28, .16, .78][i], r = i % 3 ? .43 : .53; K.put(g, new T.CylinderGeometry(r, r, .2, seg, 1, true), c, { ...lie, p: [x, 0, 0], line: false }); });
-  }
-  /* The buzzer, its hole looking at +y; the long leg (+) at the left, under its cross. */
-  function buzzer(g, r = 2, h = 3.2) {
-    K.put(g, K.lathe([[0, 0], [r, 0], [r, h - .25], [r - .22, h], [.62, h], [.5, h - .5], [0, h - .5]], 24), 0x2a2850); K.put(g, new T.TorusGeometry(.62, .1, 5, 14), 0x8a8fa8, { p: [0, h, 0], r: [PI / 2, 0, 0], line: false }); K.put(g, drum(12), 0x0c0b1c, { p: [0, h - .4, 0], s: [.55, .04, .55], line: false });
-    box(g, 0xffffff, -r * .66, h + .02, 0, .7, .06, .18, { line: false }); box(g, 0xffffff, -r * .66, h + .03, 0, .18, .06, .7, { line: false });
-  }
-  /* The distance sensor, looking at +z, its four pins down. */
-  const SENSOR = ["VCC", "TRIG", "ECHO", "GND"];
-  function sonar(g, words = true) {
-    K.put(g, plate(17.7, 8, .6, .5, .06), 0x1565c0);
-    for (const x of [-5.1, 5.1]) { K.put(g, K.lathe([[0, 0], [3.15, 0], [3.15, 4.4], [2.95, 4.6], [2.6, 4.6], [2.55, 4.1], [0, 4.1]], 26), 0xcfd5df, { p: [x, .3, .3], r: [PI / 2, 0, 0] }); disc(g, 0x4a5163, x, .3, 4.42, 2.5, .06, 18, { line: false }); K.put(g, new T.TorusGeometry(1.5, .1, 4, 16), 0x7d8696, { p: [x, .3, 4.48], line: false }); K.put(g, new T.TorusGeometry(.7, .1, 4, 12), 0x7d8696, { p: [x, .3, 4.48], line: false }); }
-    K.put(g, plate(2.2, 1, .7, .5, .1), 0xdfe3ea, { p: [0, 2.9, .6], line: false }); box(g, 0x101218, 0, -.1, .5, 1.3, 2.4, .4, { line: false });
-    box(g, 0x101218, -4.6, 0, -.5, 2.2, 1.4, .4, { line: false }); box(g, 0x101218, 0, 0, -.5, 2.2, 1.4, .4, { line: false }); box(g, 0x101218, 4.6, 0, -.5, 2.2, 1.4, .4, { line: false });
-    box(g, 0x14161d, 0, -4.35, 0, 4.1, .9, .9, { line: false }); SENSOR.forEach((_, i) => box(g, GOLD, -1.5 + i, -5.4, 0, .24, 1.7, .24, { line: false }));
-    if (words) print(g, 17.7, 8, [0, 0, .32], word => { word("HC-SR04", 0, 1.55, .95); SENSOR.forEach((n, i) => word(n, [-3.15, -1.05, 1.05, 3.15][i], -2.75, .62)); }, { px: 1024 });
-  }
-  /* The microphone module, its three pins at the right, in the order of the diagram. */
-  const MIC = ["OUT", "GND", "VCC"];
-  function mic(g, at = g) {
-    K.put(g, plate(9, 6, .6, .6, .06), 0x7b2ff7); K.put(at, K.lathe([[0, 0], [2, 0], [2, 1.7], [1.85, 1.9], [1.6, 1.9], [1.55, 1.6], [0, 1.6]], 22), METAL, { p: [-1.6, 0, .3], r: [PI / 2, 0, 0] }); disc(at, 0x2b2b2b, -1.6, 0, 1.92, 1.56, .06, 16, { line: false });
-    for (const [x, y] of [[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7]]) disc(at, 0x6e6e78, -1.6 + x, y, 1.96, .17, .04, 6, { line: false });
-    box(g, 0x101218, 1.4, 1.9, .5, 1.2, .8, .4, { line: false }); box(g, 0x2f6fb0, 1.3, -1.9, .55, 1.2, 1.2, .5, { line: false }); K.put(g, new T.CylinderGeometry(.34, .34, .2, 8), GOLD, { p: [1.3, -1.9, .85], r: [PI / 2, 0, 0], line: false });
-    box(g, 0x14161d, 4.2, 0, .4, .9, 3, .9, { line: false }); MIC.forEach((_, i) => box(g, GOLD, 5.4, 1 - i, .4, 1.7, .24, .24, { line: false }));
-    for (let i = 0; i < 3; i++) disc(g, METAL, 4.2, 1 - i, -.36, .3, .16, 8, { line: false }); for (const y of [.8, -.8]) disc(g, METAL, -1.6, y, -.36, .34, .16, 8, { line: false }); quad(g, 0xb48cff, 1.2, .8, -.312, 5, .16, { r: [0, PI, 0] }); quad(g, 0xb48cff, 1.2, -.8, -.312, 5, .16, { r: [0, PI, 0] });
-    print(g, 9, 6, [0, 0, .32], word => MIC.forEach((n, i) => word(n, 3.65, 1 - i, .72, "#fff", "right")), { px: 256 });
-  }
-
-  /* ---------- the breadboard and the name of each of its holes: «j22», «-27» (the blue line at the right)… ---------- */
-  const COL = "abcde fghij", colX = c => { const i = COL.indexOf(c); return i < 5 ? i - 5.5 : i - 4.5; }, rowY = r => 15.5 - r, railRow = r => (r - 1) % 6 !== 5;
-  const RAIL = { "-": 8.5, "+": 9.5, "l-": -9.5, "l+": -8.5 };
-  function hole(name) { const m = /^(l?[-+]|[a-j])(\d+)$/.exec(name), r = +m[2]; if (r < 1 || r > 30 || (RAIL[m[1]] && !railRow(r))) throw Error("no hole " + name); return [RAIL[m[1]] === undefined ? colX(m[1]) : RAIL[m[1]], rowY(r), 0]; }
-  /* z = 0 is its face; its four blocks are apart so that the grooves are real. */
-  function breadboard(g) {
-    K.put(g, plate(21.8, 32.4, 2.4, .7, .1), 0xeceae2, { p: [0, 0, -2.1] });
-    K.put(g, plate(19, 29.6, .3, .4, .04), 0xf2d27a, { p: [0, 0, -3.35], line: false });
-    for (const x of [-3.5, 3.5]) box(g, 0xfaf8f2, x, 0, -.5, 5.9, 31.6, 1, { line: false }); for (const x of [-9, 9]) { box(g, 0xfaf8f2, x, 0, -.5, 3.3, 31.6, 1, { line: false }); quad(g, 0x2b6fd6, x - 1.3 * (x < 0 ? 1 : 1), 0, .012, .16, 29.6); quad(g, 0xe53935, x + 1.3, 0, .012, .16, 29.6); }
-    for (let r = 1; r <= 30; r++) { for (const c of "abcdefghij") quad(g, 0x4a4b58, colX(c), rowY(r), .012, .4, .4); if (railRow(r)) for (const k in RAIL) quad(g, 0x4a4b58, RAIL[k], rowY(r), .012, .4, .4); }
-    for (const y of [15.3, -15.3]) for (const x of [-9, 9]) { quad(g, 0x2b6fd6, x - .5, y, .012, .5, .14); quad(g, 0xe53935, x + .5, y, .012, .5, .14); quad(g, 0xe53935, x + .5, y, .013, .14, .5); }
-  }
-
-  /* ---------- the cables ---------- */
-  /* From a to b; ``da``/``db`` say where each plug points out to. ``rise``: how far it arches; ``via``: a point to pass by. */
-  function cable(g, color, a, b, o = {}) {
-    const A = new T.Vector3(...a), B = new T.Vector3(...b), da = new T.Vector3(...(o.da || [0, 0, 1])), db = new T.Vector3(...(o.db || [0, 0, 1])), L = 1.9, rise = o.rise || 3;
-    const pts = [A.clone().addScaledVector(da, L * .8), A.clone().addScaledVector(da, L + .7)]; (o.via || [A.clone().lerp(B, .5).setZ(Math.max(A.z, B.z) + rise).toArray()]).forEach(v => pts.push(new T.Vector3(...v))); pts.push(B.clone().addScaledVector(db, L + .7), B.clone().addScaledVector(db, L * .8));
-    K.put(g, K.tube(pts.map(v => v.toArray()), .36, false, o.seg || 26), color, { line: false });
-    for (const [p, d] of [[A, da], [B, db]]) { const m = K.put(g, BOX, PLUG, { s: [.86, L, .86], line: false }); m.position.copy(p).addScaledVector(d, L / 2 + .06); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); stick(g, GOLD, p.clone().addScaledVector(d, -.9).toArray(), p.clone().addScaledVector(d, .1).toArray(), .13, 4); }
-  }
   /* A piece with two legs in two holes: a resistor lying down or an LED with its dome towards whoever looks. */
   function lying(g, value, a, b) {
-    const A = new T.Vector3(...a), B = new T.Vector3(...b), n = group(g, A.clone().lerp(B, .5).setZ(.62).toArray(), 1, [0, 0, Math.atan2(B.y - A.y, B.x - A.x)]), h = A.distanceTo(B) / 2; resistor(n, value, 8);
-    for (const s of [-1, 1]) { stick(n, METAL, [s * 1.1, 0, 0], [s * h, 0, 0], .11, 4); stick(n, METAL, [s * h, 0, .08], [s * h, 0, -1.4], .11, 4); }
+    const A = new T.Vector3(...a), B = new T.Vector3(...b), n = group(g, A.clone().lerp(B, .5).setZ(.68).toArray(), 1, [0, 0, Math.atan2(B.y - A.y, B.x - A.x)]), h = A.distanceTo(B) / 2; resistor(n, value, 28);
+    for (const s of [-1, 1]) leg(n, [[s * 1.2, 0, 0], [s * h, 0, 0], [s * h, 0, -1.4]], .1, .34);
   }
-  function standing(g, c, a, b) { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; led(group(g, [x, y, 1.5], 1, [PI / 2, 0, 0]), c, { seg: 14 }); for (const p of [a, b]) { const q = [x + Math.sign(p[0] - x) * .5, y, 1.5]; stick(g, METAL, q, [p[0], p[1], .7], .12, 4); stick(g, METAL, [p[0], p[1], .72], [p[0], p[1], -.8], .12, 4); } }
+  function standing(g, c, a, b) { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, z = 1.5; led(group(g, [x, y, z], 1, [PI / 2, 0, 0]), c); for (const p of [a, b]) { const s = Math.sign(p[0] - x); leg(g, [[x + s * .5, y, z + .1], [x + s * .5, y, z - .25], [p[0], p[1], .75], [p[0], p[1], -.8]], .12, .3); } }
 
   /* The first pin of the NodeMCU goes in row 15: fifteen pins, rows 15 to 29, columns b and i. One hole of each pin stays
      free, in the columns a and j, and that is where the cables go. */
@@ -150,115 +44,107 @@
       { id: "divider", label: "La de 2 kΩ, de D2 a GND", pin: "R2", tag: "2 kΩ", parts: [{ resistor: "2 kΩ", a: "j1", b: "-1" }] }
     ]
   };
-  K.lab = { BOARD_AT: [0, rowY(FIRST + 7), 1.3], LEFT, RIGHT, FIRST, CIRCUIT, SENSOR, MIC, hole, pinHole, nodemcu, led, resistor, buzzer, sonar, mic, breadboard, cable, box, quad, disc, stick, plate, print, group, glow };
+  Object.assign(L, { BOARD_AT: [0, rowY(FIRST + 7), 1.3], FIRST, CIRCUIT, pinHole });
 
   /* ---------- each piece on its own ---------- */
-  const HIDE = .001, SHOW = 1 / HIDE - 1, tiny = n => { n.scale.setScalar(HIDE); return n; }, show = (a, n, k = 1) => { for (const x of ["sx", "sy", "sz"]) a(n, x, SHOW * k); };
-
-  K.define("nodemcu", {
-    kind: "thing", name: "La placa NodeMCU", today: "../3d/models/inventos/hoy/placa.svg",
+  K.define("nodemcu", W.model({
+    kind: "thing", name: "La placa NodeMCU", today: "../3d/models/inventos/hoy/placa.svg", look: { sky: ["#9fc3ee", "#eef4ff"], floor: "#dfe8f8", yaw: .5, up: .1 },
     build(K) {
-      const r = K.rig(), s = .066, g = group(r.body, [0, .72, 0], s), cap = r.add("flash", r.body, [0, .72, 0]), on = tiny(r.add("blue", r.body, [1.9 * s, .72 + 7.35 * s, .07]));
-      nodemcu(g, [], n => n === "flash" ? group(cap, [0, 0, 0], s) : g); K.ball(on, 0, [0, 0, 0], .03); on.children[0].material = glow(0x7fd4ff, 1); on.children[0].userData = { own: true }; K.ball(on, 0, [0, 0, 0], .1); on.children[1].material = glow(0x3aa8ff, .4); on.children[1].userData = { own: true };
+      const r = K.rig(), s = .066, g = group(r.body, [0, .72, 0], s), cap = r.add("flash", r.body, [0, .72, 0]), on = tiny(r.add("blue", r.body, [1.75 * s, .72 + 7.7 * s, .055]));
+      nodemcu(g, [], n => (n === "flash" ? group(cap, [0, 0, 0], s) : g)); put(on, rbox(.022, .034, .012, .003), 0xffffff, light(0x5db9ff, 6)); halo(on, 0x3aa8ff, .5, .8); W.lamp(r, "blue", 0x4db2ff, 1.4, .8, [0, 0, .1]);
       r.anchor("eyes", r.body, [0, .72 + 5.2 * s, .1]).userData.size = .062; return r;
     },
     moves: {
       viva: { dur: 2.4, label: "Estoy viva", f(a, k) { const n = Math.floor(k * 6); if (n % 2 === 0) show(a, "blue"); a("body", "y", .05 * up(k * 3 % 1)); } },
-      flash: { dur: 1.2, label: "Botón FLASH", f(a, k) { const q = up(k * 2 % 1); a("flash", "z", -.018 * q); a("body", "rx", .12 * q); a("body", "ry", -.35 * up(k)); } },
+      flash: { dur: 1.2, label: "Botón FLASH", f(a, k) { const q = up(k * 2 % 1); a("flash", "z", -.012 * q); a("body", "rx", .12 * q); a("body", "ry", -.35 * up(k)); } },
       reves: { dur: 3, label: "Mírala por detrás", f(a, k) { const q = ease(k * 3) - ease(k * 3 - 2); a("root", "ry", PI * q); a("body", "rx", -.3 * q); } }
     }
-  });
+  }));
 
   const COLORS = { rojo: RED, amarillo: YELLOW, verde: GREEN };
-  K.define("led", {
-    kind: "thing", name: "LED rojo, amarillo y verde", today: "../3d/models/inventos/hoy/led-rojo.svg", stages: ["rojo", "amarillo", "verde"],
+  K.define("led", W.model({
+    kind: "thing", name: "LED rojo, amarillo y verde", today: "../3d/models/inventos/hoy/led-rojo.svg", stages: ["rojo", "amarillo", "verde"], look: { sky: ["#8d9fd6", "#e3e8fb"], floor: "#cfd6f0", yaw: .3, up: .12 },
     build(K, o) {
-      const r = K.rig(), s = .235, c = COLORS[o.stage], g = group(r.body, [0, .52, 0], s), on = tiny(r.add("on", r.body, [0, .9, 0]));
-      led(g, c, { glass: true });
+      const r = K.rig(), s = .235, c = COLORS[o.stage], g = group(r.body, [0, .52, 0], s), on = tiny(r.add("on", r.body, [0, .52, 0])); led(g, c, { seg: 64 });
       /* The long leg is the + one: that is how a child tells them apart. */
-      stick(g, 0xb4bbc8, [.5, .05, 0], [.5, -2.1, 0], .13, 6); stick(g, 0xb4bbc8, [-.5, .05, 0], [-.5, -1.45, 0], .13, 6);
-      for (const [x, y, tint] of [[1.15, -1.5, 0xe53935], [-1.15, -.95, INK]]) { disc(g, tint, x, y, 0, .46, .22, 14); for (const z of [.12, -.12]) { box(g, 0xffffff, x, y, z, .54, .15, .03, { line: false }); if (x > 0) box(g, 0xffffff, x, y, z, .15, .54, .04, { line: false }); } }
-      const m = K.put(on, K.egg(.21, .3, 0), glow(new T.Color(c).lerp(new T.Color(0xffffff), .45).getHex(), .85), { p: [0, 0, 0] }); K.ball(on, 0, [0, .02, 0], .5).material = glow(c, .3); on.children[1].userData = { own: true };
-      r.anchor("eyes", r.body, [0, .85, .23]).userData.size = .068; return r;
+      for (const [x, y] of [[.5, -2.12], [-.5, -1.45]]) { put(g, rbox(.24, 2.12 - (x > 0 ? 0 : .67) + .02, .24, .05), TIN, "tin", { p: [x, y / 2, 0] }); box(g, TIN, "tin", x, -.42, 0, .4, .22, .26, .06); }
+      for (const [x, y, tint] of [[1.25, -1.35, 0xe0303a], [-1.25, -.95, 0x2b2a55]]) { put(g, once("badge", () => lathe([[0, -.13], [.5, -.13, .05], [.5, .13, .06], [.42, .13, .03], [.4, .09], [0, .09]], 40)), tint, "enamel", { p: [x, y, 0], r: FACE }); for (const [w, h] of x > 0 ? [[.5, .13], [.13, .5]] : [[.5, .13]]) box(g, 0xffffff, "enamel", x, y, .1, w, h, .07, .03); }
+      shine(group(on, [0, 0, 0], s), c); W.lamp(r, "on", c, 1.7, 2.6, [0, .42, .05]); r.anchor("eyes", r.body, [0, .85, .23]).userData.size = .068; return r;
     },
     moves: {
-      enciende: { dur: 2.2, label: "Enciende", f(a, k) { const q = clamp(Math.min(k * 8, (1 - k) * 8)); if (q > .02) show(a, "on", q); a("body", "sy", .08 * up(k * 6)); } },
+      enciende: { dur: 2.2, label: "Enciende", f(a, k) { const q = clamp(Math.min(k * 8, (1 - k) * 8)); if (q > .02) show(a, "on", q > .98 ? 1 : q * q); a("body", "sy", .05 * up(k * 6)); } },
       parpadea: { dur: 2.4, label: "Parpadea", f(a, k) { if (k * 5 % 1 < .5) show(a, "on"); a("body", "y", .04 * up(k * 5 % 1)); } },
       reves: { dur: 2.8, label: "Al revés no luce", f(a, k) { const q = ease(k * 4) - ease(k * 4 - 3); a("root", "ry", PI * q); a("body", "rz", k > .3 && k < .7 ? .1 * sin(k * 60) : 0); } }
     }
-  });
+  }));
 
-  K.define("resistencia", {
-    kind: "thing", name: "Resistencias de 220 Ω, 1 kΩ y 2 kΩ", today: "../3d/models/inventos/hoy/resistencia.svg", stages: ["220 Ω", "1 kΩ", "2 kΩ"],
+  K.define("resistencia", W.model({
+    kind: "thing", name: "Resistencias de 220 Ω, 1 kΩ y 2 kΩ", today: "../3d/models/inventos/hoy/resistencia.svg", stages: ["220 Ω", "1 kΩ", "2 kΩ"], look: { sky: ["#f0c48f", "#fff4e3"], floor: "#f6e3c8", yaw: .28, up: .2, room: 1.45 },
     build(K, o) {
-      const r = K.rig(), s = .36, g = group(r.body, [0, .62, 0], s); resistor(g, o.stage, 20);
-      for (const d of [-1, 1]) { K.put(g, K.tube([[d * 1.15, 0, 0], [d * 1.7, 0, 0], [d * 1.95, -.25, 0], [d * 2, -.8, 0], [d * 2, -1.6, 0]], .09, false, 12), 0xb4bbc8, { line: false }); }
+      const r = K.rig(), s = .36, g = group(r.body, [0, .62, 0], s); resistor(g, o.stage, 72); for (const d of [-1, 1]) leg(g, [[d * 1.2, 0, 0], [d * 2, 0, 0], [d * 2, -1.7, 0]], .1, .42);
       /* The current: it runs up to the resistor and leaves slowly, like a tap half closed. */
-      for (let i = 0; i < 5; i++) { const e = tiny(r.add("spark" + i, r.body, [0, .62, 0])); K.ball(e, 0xffd23d, [0, 0, 0], .055); }
+      for (let i = 0; i < 5; i++) { const e = tiny(r.add("spark" + i, r.body, [0, .62, 0])); put(e, ball(18), 0xffffff, light(0xffd23d, 4), { s: .05 }); halo(e, 0xffb300, .36, .8); }
       r.anchor("eyes", r.body, [0, .63, .16]).userData.size = .07; return r;
     },
     moves: { frena: { dur: 4, label: "Frena la corriente", f(a, k, t) {
       for (let i = 0; i < 3; i++) { const q = (k * 9 + i / 3) % 1; if (q > .04 && q < .96) { show(a, "spark" + i); a("spark" + i, "x", -1.15 + .68 * q); a("spark" + i, "y", .02 * sin(t * 30 + i)); } }
       for (let i = 0; i < 2; i++) { const q = (k * 2.5 + i / 2) % 1; if (q > .04 && q < .96) { show(a, "spark" + (3 + i)); a("spark" + (3 + i), "x", .5 + .65 * q); } }
       a("body", "sx", .05 * sin(t * 18) * up(k)); a("body", "rz", .03 * sin(t * 9) * up(k)); } } }
-  });
+  }));
 
-  K.define("zumbador", {
-    kind: "thing", name: "Zumbador", today: "../3d/models/inventos/hoy/zumbador.svg",
+  K.define("zumbador", W.model({
+    kind: "thing", name: "Zumbador", today: "../3d/models/inventos/hoy/zumbador.svg", look: { sky: ["#b9a3ea", "#f3edff"], floor: "#e2d8f8", yaw: .35, up: .1, room: 1.5 },
     build(K) {
-      const r = K.rig(), s = .2, tilt = r.add("tilt", r.body, [0, .52, 0]), g = group(tilt, [0, -.1, 0], s); tilt.rotation.x = .62; buzzer(g, 2.3, 2.7);
-      stick(g, 0xb4bbc8, [-1.4, 0, 0], [-1.4, -1.9, 0], .13, 6); stick(g, 0xb4bbc8, [1.4, 0, 0], [1.4, -1.3, 0], .13, 6);
-      for (let i = 0; i < 3; i++) { const w = tiny(r.add("wave" + i, tilt, [0, .6, 0])); K.put(w, new T.TorusGeometry(.3, .022, 5, 22), 0xb06be0, { r: [PI / 2, 0, 0], line: false }); }
+      const r = K.rig(), s = .2, tilt = r.add("tilt", r.body, [0, .56, 0]), g = group(tilt, [0, -.1, 0], s); tilt.rotation.x = .62; buzzer(g, 2.3, 2.7);
+      leg(g, [[-1.4, .2, 0], [-1.4, -1.9, 0]], .13); leg(g, [[1.4, .2, 0], [1.4, -1.3, 0]], .13);
+      for (let i = 0; i < 3; i++) wave(tiny(r.add("wave" + i, tilt, [0, .6, 0])), .3, .018, 0xb06be0, { r: FACE });
       r.anchor("eyes", tilt, [0, .2, .465]).userData.size = .1; return r;
     },
-    moves: { pita: { dur: 1.8, label: "Pita", f(a, k, t) { for (let i = 0; i < 3; i++) { const q = (k * 3 + i / 3) % 1; if (q > .06 && k < .95) { show(a, "wave" + i, .4 + q); a("wave" + i, "y", .5 * q); } } a("tilt", "x", .016 * sin(t * 90)); a("body", "sy", .03 * sin(t * 40)); a("body", "y", .05 * up(k * 6 % 1)); } } }
-  });
+    moves: { pita: { dur: 1.8, label: "Pita", f(a, k, t) { for (let i = 0; i < 3; i++) { const q = (k * 3 + i / 3) % 1; if (q > .06 && k < .95) { show(a, "wave" + i, .4 + q); a("wave" + i, "y", .5 * q); } } a("tilt", "x", .012 * sin(t * 90)); a("body", "sy", .03 * sin(t * 40)); a("body", "y", .05 * up(k * 6 % 1)); } } }
+  }));
 
-  K.define("sensor", {
-    kind: "thing", name: "Sensor de distancia HC-SR04", today: "../3d/models/inventos/hoy/sensor.svg",
+  K.define("sensor", W.model({
+    kind: "thing", name: "Sensor de distancia HC-SR04", today: "../3d/models/inventos/hoy/sensor.svg", look: { sky: ["#93c4ee", "#eaf5ff"], floor: "#d8e8f7", yaw: .42, up: .18, room: 1.4 },
     build(K) {
-      const r = K.rig(), s = .08; sonar(group(r.body, [0, .55, 0], s));
-      for (const n of ["go", "back"]) { const w = tiny(r.add(n, r.body, [(n === "go" ? -5.1 : 5.1) * s, .57, .45])); K.put(w, new T.TorusGeometry(.2, .02, 5, 24), n === "go" ? 0xfb8c00 : 0x8e24aa, { line: false }); }
+      const r = K.rig(), s = .08; sonar(group(r.body, [0, .55, 0], s)); for (const n of ["go", "back"]) wave(tiny(r.add(n, r.body, [(n === "go" ? -5.1 : 5.1) * s, .57, .45])), .2, .015, n === "go" ? 0xfb8c00 : 0x9c3ad0);
       r.anchor("eyes", r.body, [0, .73, .09]).userData.size = .05; return r;
     },
-    /* It shouts through one eye and listens to the echo with the other: TRIG in orange and ECHO in purple, as their cables. */
+    /* It shouts through one side and listens to the echo with the other: TRIG in orange and ECHO in purple, as their cables. */
     moves: { eco: { dur: 2.6, label: "Grita y escucha", f(a, k) { const g = k * 2 % 1, out = g < .5, q = out ? g * 2 : (g - .5) * 2, n = out ? "go" : "back"; if (q > .03 && q < .97) { show(a, n, out ? .6 + q * .9 : 1.5 - q * .9); a(n, "z", out ? 1.3 * q : 1.3 * (1 - q)); a(n, "x", (out ? 1 : -1) * .4 * (out ? q : 1 - q)); } a("body", "z", out ? -.05 * up(q * 2) : 0); a("body", "ry", .06 * sin(k * 12)); } } }
-  });
+  }));
 
-  K.define("modulo-microfono", {
-    kind: "thing", name: "Módulo de micrófono", today: "../3d/models/inventos/hoy/modulo-microfono.svg",
+  K.define("modulo-microfono", W.model({
+    kind: "thing", name: "Módulo de micrófono", today: "../3d/models/inventos/hoy/modulo-microfono.svg", look: { sky: ["#b7a0ee", "#f2ecff"], floor: "#e2d8fa", yaw: .4, up: .2, room: 1.45 },
     build(K) {
       const r = K.rig(), s = .115, g = group(r.body, [-.06, .5, 0], s), cap = r.add("capsule", r.body, [-.06 - 1.6 * s, .5, 0]); mic(g, group(cap, [1.6 * s, 0, 0], s));
-      for (let i = 0; i < 2; i++) { const w = tiny(r.add("wave" + i, r.body, [-.24, .5, .3])); K.put(w, new T.TorusGeometry(.26, .022, 5, 24), 0x00a591, { line: false }); }
-      r.anchor("eyes", cap, [0, .02, .245]).userData.size = .075; return r;
+      for (let i = 0; i < 2; i++) wave(tiny(r.add("wave" + i, r.body, [-.24, .5, .3])), .26, .017, 0x00bfa5); r.anchor("eyes", cap, [0, .02, .245]).userData.size = .075; return r;
     },
-    moves: { oye: { dur: 2.2, label: "Oye un ruido", f(a, k, t) { for (let i = 0; i < 2; i++) { const q = (k * 3 + i / 2) % 1; if (q > .05 && k < .95) { show(a, "wave" + i, 1.6 - q * 1.1); a("wave" + i, "z", .7 * (1 - q)); } } const b = up(k * 6 % 1); for (const x of ["sx", "sy"]) a("capsule", x, .14 * b); a("capsule", "sz", .3 * b); a("body", "rz", .03 * sin(t * 30) * b); } } }
-  });
+    moves: { oye: { dur: 2.2, label: "Oye un ruido", f(a, k, t) { for (let i = 0; i < 2; i++) { const q = (k * 3 + i / 2) % 1; if (q > .05 && k < .95) { show(a, "wave" + i, 1.6 - q * 1.1); a("wave" + i, "z", .7 * (1 - q)); } } const b = up(k * 6 % 1); for (const x of ["sx", "sy"]) a("capsule", x, .06 * b); a("capsule", "sz", .14 * b); a("body", "rz", .03 * sin(t * 30) * b); } } }
+  }));
 
-  K.define("cables", {
-    kind: "thing", name: "Cables", 
+  K.define("cables", W.model({
+    kind: "thing", name: "Cables", look: { sky: ["#9fd3cf", "#effaf8"], floor: "#d9eeeb", yaw: .55, up: .22 },
     build(K) {
-      const r = K.rig(), s = .072; [0xe53935, 0xfb8c00, 0xffc83d, 0x22b86a, 0x1e88e5, 0x23214a].forEach((c, i) => {
-        const j = r.add("c" + i, r.body, [0, .13, .25 - i * .1]), w = 3.2 + i * 1.1, h = 5.6 + i * 1.45, g = group(j, [0, 0, 0], s); cable(g, c, [-w, 0, 0], [w, 0, 0], { da: [0, 1, 0], db: [0, 1, 0], via: [[-w * .72, h * .78, 0], [0, h, 0], [w * .72, h * .78, 0]], seg: 22 }); });
+      const r = K.rig(), s = .072; [0xe53935, 0xfb8c00, 0xffc31f, 0x1fb566, 0x1e88e5, 0x23214a].forEach((c, i) => {
+        const j = r.add("c" + i, r.body, [0, .13, .3 - i * .12]), w = 3.2 + i * 1.1, h = 5.6 + i * 1.45, g = group(j, [0, 0, 0], s); cable(g, c, [-w, 0, 0], [w, 0, 0], { da: [0, 1, 0], db: [0, 1, 0], via: [[-w * .72, h * .78, 0], [0, h, 0], [w * .72, h * .78, 0]], seg: 72 }); });
       r.anchor("eyes", r.c0, [0, 5.6 * s, .04]).userData.size = .07; return r;
     },
     moves: { enchufa: { dur: 2.6, label: "¡A enchufar!", f(a, k) { for (let i = 0; i < 6; i++) { const q = clamp(k * 2.2 - i * .2); a("c" + i, "y", .3 * up(q)); a("c" + i, "sy", -.12 * up(q * 1.2 - .2) + .1 * up(q)); } } } }
-  });
+  }));
 
-  K.define("protoboard", {
-    kind: "thing", name: "Placa de pruebas (protoboard)",
+  K.define("protoboard", W.model({
+    kind: "thing", name: "Placa de pruebas (protoboard)", look: { sky: ["#a4c6ea", "#f1f6ff"], floor: "#e0e9f7", yaw: .5, up: .16 },
     build(K) {
       const r = K.rig(), s = .04, g = group(r.body, [0, .72, 0], s); breadboard(g);
-      const bar = (n, c, x, y, w, h) => { const j = tiny(r.add(n, r.body, [x * s, .72 + y * s, .012])); K.put(j, plate(w * s, h * s, .03, .35 * s, .006), c, { line: false }); };
-      bar("five", 0xffb000, -3.5, rowY(8), 5.4, 1.2); bar("five2", 0x1fa463, 3.5, rowY(8), 5.4, 1.2); bar("minus", 0x2b6fd6, 8.5, 0, .9, 30); bar("plus", 0xe53935, 9.5, 0, .9, 30);
-      r.anchor("eyes", r.body, [0, .72 + 9.5 * s, .035]).userData.size = .07; return r;
+      const bar = (n, c, x, y, w, h) => { const j = tiny(r.add(n, r.body, [x * s, .72 + y * s, .014])); put(j, plate(w * s, h * s, .02, .35 * s, .006), 0xffffff, light(c, 1.5, .6)); };
+      bar("five", 0xffb000, -3.5, rowY(8), 5.4, 1.2); bar("five2", 0x1fc46a, 3.5, rowY(8), 5.4, 1.2); bar("minus", 0x2b7bff, 8.5, 0, .9, 30); bar("plus", 0xff3b38, 9.5, 0, .9, 30); r.anchor("eyes", r.body, [0, .72 + 9.5 * s, .035]).userData.size = .07; return r;
     },
     /* Which holes are joined underneath: what a child has to know to use it. */
     moves: {
       cinco: { dur: 3.2, label: "Cinco agujeros unidos", f(a, k) { if (k < .94) { show(a, "five"); a("five", "y", -.04 * Math.floor(k * 8)); if (k > .3) { show(a, "five2"); a("five2", "y", -.04 * Math.floor(k * 8)); } } a("body", "ry", .25 * up(k)); } },
       filas: { dur: 2.8, label: "La fila azul y la roja", f(a, k) { if (k < .94) { if (k * 6 % 1 < .7) show(a, "minus"); if (k > .4 && k * 6 % 1 < .7) show(a, "plus"); } a("body", "ry", -.3 * up(k)); } }
     }
-  });
+  }));
 
   /* ---------- the circuit, wired step by step ---------- */
   const SONAR_AT = [2, 26, -1.6], MIC_AT = [-20.6, -3.4, -2.2], P = .13;
@@ -269,34 +155,41 @@
     if (piece === "mic") return { p: [MIC_AT[0] + 5.9, MIC_AT[1] + 1 - MIC.indexOf(pin), MIC_AT[2] + .4], d: [1, 0, 0] };
     return { p: hole(name), d: [0, 0, 1] };
   }
-  K.lab.end = end;
+  L.end = end;
   function part(g, q) {
     const a = end(q.a), b = end(q.b);
     if (q.cable !== undefined) cable(g, q.cable, a.p, b.p, { da: a.d, db: b.d, via: q.via, rise: q.rise });
     else if (q.resistor) lying(g, q.resistor, a.p, b.p); else if (q.led) standing(g, q.led, a.p, b.p);
-    else if (q.buzzer) { const c = [7.4, rowY(26.2), .35]; buzzer(group(g, c, 1, [PI / 2, 0, 0]), 2, 3.2); for (const [p, x] of [[a.p, -1.4], [b.p, 1.4]]) { stick(g, METAL, [c[0] + x, c[1], .3], [p[0], p[1], .25], .13, 4); stick(g, METAL, [p[0], p[1], .3], [p[0], p[1], -.8], .13, 4); } }
+    else if (q.buzzer) { const c = [7.4, rowY(26.2), .35]; buzzer(group(g, c, 1, [PI / 2, 0, 0]), 2, 3.2); for (const [p, x] of [[a.p, -1.4], [b.p, 1.4]]) leg(g, [[c[0] + x, c[1], .5], [c[0] + x, c[1], .26], [p[0], p[1], .24], [p[0], p[1], -.8]], .13, .1); }
   }
+  /* The wooden stand: everything is held up, so that it is seen from the front and one can go round it. */
+  function stand(g, x0, x1, y0, y1) {
+    const w = x1 - x0, h = y1 - y0, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, OAK = 0xe9bf84, DARK = 0xc98d4e;
+    put(g, W.thick(K.round(w, h, 1.6), 1.2, .28, { n: 5, curve: 20 }), OAK, "wood", { p: [mx, my, -4.2] }); put(g, rbox(w + 1.6, 1.9, 5.8, .42, 5), DARK, "beam", { p: [mx, y0 - .6, -2.7] }); put(g, rbox(w + 1.6, .62, .8, .28, 4), DARK, "beam", { p: [mx, y0 + .5, -.2] });
+    for (const x of [x0 + 1.3, x1 - 1.3]) for (const y of [y0 + 1.9, y1 - 1.3]) screw(g, [x, y, -3.6], .42, 0xe2b04e, { mat: "brass" });
+    print(g, 10.4, 1.4, [-7.9, y0 - .62, .21], (x, word) => word("Laboratorio de inventos", 0, 0, .92, "rgba(70,34,10,.8)"), { px: 768, key: "burnt" });
+    for (const x of [x0 + 4, x1 - 4]) { const m = put(g, rbox(1.5, 1, .8, .22, 4), DARK, "wood"); W.between(m, [x, y1 - 6, -5.1], [x, y0 + .2, -18.6]); m.scale.y = Math.hypot(h - 6.2, 13.5); box(g, 0xe2b04e, "brass", x, y1 - 6.2, -5, 2, 1.8, .3, .1); for (const s of [-.6, .6]) screw(g, [x + s, y1 - 5.8, -5.18], .24, 0xe2b04e, { mat: "brass", r: [0, PI, 0] }); put(g, W.drum(24, .3), 0x2b2c36, "rubber", { p: [x, y0 - .1, -18.7], s: [.9, .9, .9] }); }
+    put(g, rbox(w - 8, 1.1, .7, .2, 4), DARK, "beam", { p: [mx, y0 + 6.2, -14.6] }); for (const x of [x0 + 1, x1 - 1]) for (const z of [-5, -.6]) put(g, W.drum(24, .3), 0x2b2c36, "rubber", { p: [x, y0 - 1.6, z], s: [.7, .4, .7] });
+  }
+  const spacer = (g, x, y, z0, z1) => { put(g, once("spacer" + (z1 - z0), () => lathe([[0, 0], [.52, 0], [.52, z1 - z0], [0, z1 - z0]], 6)), 0xe2b04e, "brass", { p: [x, y, z0], r: FACE }); screw(g, [x, y, z1 + .62], .42); };
   /* ``steps``: the groups of cables that go in one by one; ``done``: what was already wired. */
   function circuit(K, steps, done) {
     const r = K.rig(), all = [...done, ...steps].flatMap(n => CIRCUIT[n]), sound = [...done, ...steps].includes("sonar"), ear = [...done, ...steps].includes("mic");
     const x0 = ear ? -27 : -13, x1 = 13, y1 = sound ? 32 : 18.4, y0 = -19.6, tilt = group(r.body, [-(x0 + x1) / 2 * P, 2.95, 0], P, [-.17, 0, 0]);
-    /* The wooden stand: everything is held up, so that it is seen from the front and one can go round it. */
-    K.put(tilt, K.thick(K.round(x1 - x0, y1 - y0, 1.4), 1.2, .25, 4), [0xf0c890, 0xe4b679, 0xd5a265], { p: [(x0 + x1) / 2, (y0 + y1) / 2, -4.2] }); K.put(tilt, plate(x1 - x0 + 1.6, 1.8, 5.8, .5, .2), 0xc98f52, { p: [(x0 + x1) / 2, y0 - .6, -2.7] });
-    for (const x of [x0 + 5, x1 - 5]) K.rod(tilt, 0xc98f52, [x, y1 - 7, -4.8], [x, y0 + .7, -18.5], .62);
-    breadboard(tilt); if (sound) { sonar(group(tilt, SONAR_AT)); for (const x of [-7.6, 7.6]) for (const y of [-3.2, 3.2]) stick(tilt, GOLD, [SONAR_AT[0] + x, SONAR_AT[1] + y, -3.7], [SONAR_AT[0] + x, SONAR_AT[1] + y, -1.6], .35, 6); }
-    if (ear) { mic(group(tilt, MIC_AT)); for (const x of [-3.8, 3]) for (const y of [-2.3, 2.3]) stick(tilt, GOLD, [MIC_AT[0] + x, MIC_AT[1] + y, -3.7], [MIC_AT[0] + x, MIC_AT[1] + y, -2.2], .35, 6); }
-    const chip = r.add("board", tilt, K.lab.BOARD_AT); nodemcu(chip, all.map(s => s.pin));
-    done.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach(q => part(tilt, q)));
+    stand(tilt, x0, x1, y0, y1); breadboard(tilt); if (sound) { sonar(group(tilt, SONAR_AT)); for (const [x, y] of [[-8.2, 3.4], [8.2, 3.4], [-7.4, -3.5], [7.4, -3.5]]) spacer(tilt, SONAR_AT[0] + x, SONAR_AT[1] + y, -3.6, -1.92); }
+    if (ear) { mic(group(tilt, MIC_AT)); for (const y of [-2.3, 2.3]) spacer(tilt, MIC_AT[0] - 3.9, MIC_AT[1] + y, -3.6, -2.52); }
+    const chip = r.add("board", tilt, L.BOARD_AT); nodemcu(chip, all.map(s => s.pin)); done.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach(q => part(tilt, q)));
     steps.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach((q, i) => { const a = end(q.a).p, b = end(q.b).p, c = a.map((v, j) => (v + b[j]) / 2), j = r.add(s.id + i, tilt, c); part(group(j, c.map(v => -v)), q); }));
-    all.forEach(s => s.parts.forEach(q => { if (!q.led) return; const a = end(q.a).p, b = end(q.b).p, j = tiny(r.add("lit-" + q.name, tilt, [(a[0] + b[0]) / 2, a[1], 3])); const h = K.ball(j, 0, [0, 0, 0], 2.5), c = K.ball(j, 0, [0, 0, .1], [1.2, 1.2, 1.75]); h.material = glow(q.led, .34); c.material = glow(new T.Color(q.led).lerp(new T.Color(0xffffff), .4).getHex(), .9); h.userData = c.userData = { own: true }; }));
+    all.forEach(s => s.parts.forEach(q => { if (!q.led) return; const a = end(q.a).p, b = end(q.b).p, j = tiny(r.add("lit-" + q.name, tilt, [(a[0] + b[0]) / 2, a[1], 1.5])); shine(group(j, [0, 0, 0], 1, [PI / 2, 0, 0]), q.led, 1, { halo: .22 }); W.lamp(r, j, q.led, .5, 1.3, [0, .4, 2.6]); }));
     /* What points at the two ends of the cable, and the sign with the name of the pin over the metal lid. */
-    for (const n of ["ringA", "ringB"]) { const j = tiny(r.add(n, tilt, [0, 0, .35])); K.put(j, new T.TorusGeometry(1.15, .2, 5, 18), 0xffd84d); }
-    const sign = tiny(r.add("sign", tilt, [0, rowY(FIRST + 7) + 4.4, 4.6])); K.put(sign, plate(6.2, 3.6, .8, .8, .15), 0xffd84d); [...new Set(steps.flatMap(n => CIRCUIT[n]).map(s => s.tag))].forEach(n => { const j = tiny(r.add("tag-" + n, sign, [0, 0, .43])); print(j, 5.6, 3, [0, 0, 0], word => word(n, 0, 0, n.length > 2 ? 2.2 : 2.7, "#23214a"), { px: 256 }); });
-    const usb = r.add("usb", tilt, [0, -16.6, 2.1]); K.put(usb, plate(3.2, 3, 1.7, .4, .12), 0x2b2d42, { p: [0, -1.9, 0] }); K.put(usb, K.tube([[0, -3.2, 0], [0, -4.3, .8], [1.4, -5.3, 2], [4.6, -5.5, 1.6], [7.4, -5.2, -1.6], [8, -4.6, -8]], .5), 0x2b2d42, { line: false });
-    if (sound) for (const n of ["go", "back"]) { const j = tiny(r.add(n, tilt, [SONAR_AT[0] + (n === "go" ? -5.1 : 5.1), SONAR_AT[1] + .3, 4])); K.put(j, new T.TorusGeometry(2.6, .26, 5, 22), n === "go" ? 0xfb8c00 : 0x8e24aa, { line: false }); }
-    if (ear) { const j = tiny(r.add("noise", tilt, [MIC_AT[0] - 1.6, MIC_AT[1], 1])); K.put(j, new T.TorusGeometry(2.6, .26, 5, 22), 0x00a591, { line: false }); }
-    { const j = tiny(r.add("beep", tilt, [7.4, rowY(26.2), 4])); K.put(j, new T.TorusGeometry(1.5, .2, 5, 18), 0xb06be0, { line: false }); }
-    return r;
+    for (const n of ["ringA", "ringB"]) { const j = tiny(r.add(n, tilt, [0, 0, .35])); put(j, ring(1.15, .17), 0xffffff, light(0xffcf2e, 1.8)); halo(j, 0xffb300, 5, .3); }
+    const sign = tiny(r.add("sign", tilt, [0, rowY(FIRST + 7) + 4.4, 4.6])); put(sign, plate(6.4, 3.8, .9, .9, .2, { n: 4, curve: 14 }), 0xffc928, "enamel"); put(sign, plate(5.8, 3.2, .06, .65, .02, { curve: 14 }), 0xffe07a, "enamel", { p: [0, 0, .45] });
+    [...new Set(steps.flatMap(n => CIRCUIT[n]).map(s => s.tag))].forEach(n => { const j = tiny(r.add("tag-" + n, sign, [0, 0, .5])); print(j, 5.6, 3, [0, 0, 0], (x, word) => word(n, 0, 0, n.length > 2 ? 2.2 : 2.7, "#23214a"), { px: 256, key: "tag" + n }); });
+    /* The USB cable: its metal tip, the moulded grip and the ribs that let it bend. */
+    const usb = r.add("usb", tilt, [0, -16.6, 2.1]); put(usb, rbox(2.5, 1.4, .72, .2, 3), STEEL, "steel", { p: [0, .1, 0] }); put(usb, plate(3.3, 3, 1.7, .6, .3, { n: 5, curve: 14 }), 0x2a2b36, "rubber", { p: [0, -1.95, 0] }); for (let i = 0; i < 3; i++) put(usb, rbox(1.6, .14, .1, .05), 0x3d3f4e, "rubber", { p: [0, -1.3 - i * .45, .86] });
+    for (let i = 0; i < 4; i++) put(usb, ring(.5 - i * .03, .13, { seg: 28, sides: 8 }), 0x2a2b36, "rubber", { p: [0, -3.55 - i * .3, i * i * .02], r: FACE }); put(usb, pipe([[0, -3.2, 0], [0, -4.4, .3], [.6, -5.4, 1.4], [3, -5.7, 1.8], [6, -5.5, .4], [7.8, -5.2, -4], [8, -4.9, -9]], .42, { seg: 64, sides: 14 }), 0x2a2b36, "silicone");
+    if (sound) for (const n of ["go", "back"]) wave(tiny(r.add(n, tilt, [SONAR_AT[0] + (n === "go" ? -5.1 : 5.1), SONAR_AT[1] + .3, 4])), 2.6, .19, n === "go" ? 0xfb8c00 : 0x9c3ad0);
+    if (ear) wave(tiny(r.add("noise", tilt, [MIC_AT[0] - 1.6, MIC_AT[1], 1])), 2.6, .19, 0x00bfa5); wave(tiny(r.add("beep", tilt, [7.4, rowY(26.2), 4])), 1.5, .15, 0xb06be0); return r;
   }
   /* One movement for each step: what comes later is taken away, and its pieces go in one after another. */
   function wiring(steps, done, last) {
@@ -315,23 +208,24 @@
   }
   const plug = (a, k) => { const e = ease(k * 6); a("usb", "y", -5 * (1 - e)); a("usb", "z", 3 * (1 - e)); };
   /* At rest it is switched on, as the invention it is. */
-  const lamp = (r, n) => { const j = r["lit-" + n]; if (j) { j.visible = true; j.scale.setScalar(1); } }, light = cycle => (r, t, m) => { if (!m.now) cycle(t).forEach(n => lamp(r, n)); };
+  const lamp = (r, n) => { const j = r["lit-" + n]; if (j) { j.visible = true; j.scale.setScalar(1); } }, shown = cycle => (r, t, m) => { if (!m.now) cycle(t).forEach(n => lamp(r, n)); };
   const beep = (a, q) => { if (q > .05 && q < .95) { show(a, "beep", .7 + q * 1.5); a("beep", "z", 5 * q); } };
 
-  K.define("montaje-semaforo", {
-    kind: "scene", name: "Montar el semáforo, cable a cable", today: "../3d/models/inventos/hoy/montar-semaforo.svg",
-    build: K => circuit(K, ["leds", "buzzer"], []), tick: light(t => { const q = t % 7; return [q < 3 ? "green" : q < 4 ? "yellow" : "red"]; }),
+  const BENCH = { sky: ["#8fb6e6", "#f0f5ff"], floor: "#dbe6f7", yaw: .32, up: .14, room: 1.36, still: true };
+  K.define("montaje-semaforo", W.model({
+    kind: "scene", look: BENCH, name: "Montar el semáforo, cable a cable", today: "../3d/models/inventos/hoy/montar-semaforo.svg",
+    build: K => circuit(K, ["leds", "buzzer"], []), tick: shown(t => { const q = t % 7; return [q < 3 ? "green" : q < 4 ? "yellow" : "red"]; }),
     /* As when it starts up: red, yellow and green, each with its note. */
     moves: wiring(["leds", "buzzer"], [], { enciende: { dur: 4.4, label: "¡Enchufa el USB!", f(a, k) { plug(a, k); const q = (k - .2) * 1.25; ["red", "yellow", "green"].forEach((n, i) => { const e = q * 4 - i; if (e > 0 && (e < 1 || q > .75)) { show(a, "lit-" + n); if (e < 1) beep(a, e); } }); } } })
-  });
-  K.define("montaje-sonometro", {
-    kind: "scene", name: "Montar el sonómetro, cable a cable", today: "../3d/models/inventos/hoy/montar-sonometro.svg",
-    build: K => circuit(K, ["mic"], ["leds"]), tick: light(t => { const q = t % 6; return [q < 3.4 ? "green" : q < 4.6 ? "yellow" : "red"]; }),
+  }));
+  K.define("montaje-sonometro", W.model({
+    kind: "scene", look: BENCH, name: "Montar el sonómetro, cable a cable", today: "../3d/models/inventos/hoy/montar-sonometro.svg",
+    build: K => circuit(K, ["mic"], ["leds"]), tick: shown(t => { const q = t % 6; return [q < 3.4 ? "green" : q < 4.6 ? "yellow" : "red"]; }),
     moves: wiring(["mic"], ["leds"], { escucha: { dur: 4.4, label: "¡Enchúfalo y da una palmada!", f(a, k) { plug(a, k); const q = (k - .2) * 1.25; if (q < 0) return; const e = q * 5 % 1; if (e > .05 && e < .9) { show(a, "noise", 2.2 - e * 1.4); a("noise", "z", 5 * (1 - e)); } show(a, "lit-" + (q < .35 ? "green" : q < .6 ? "yellow" : "red")); } } })
-  });
-  K.define("montaje-fantasmas", {
-    kind: "scene", name: "Montar el detector de fantasmas, cable a cable", today: "../3d/models/inventos/hoy/montar-fantasmas.svg",
-    build: K => circuit(K, ["sonar", "buzzer"], ["leds"]), tick: light(t => { const q = t % 6; return [q < 3 ? "green" : q < 4.4 ? "yellow" : "red"]; }),
+  }));
+  K.define("montaje-fantasmas", W.model({
+    kind: "scene", look: BENCH, name: "Montar el detector de fantasmas, cable a cable", today: "../3d/models/inventos/hoy/montar-fantasmas.svg",
+    build: K => circuit(K, ["sonar", "buzzer"], ["leds"]), tick: shown(t => { const q = t % 6; return [q < 3 ? "green" : q < 4.4 ? "yellow" : "red"]; }),
     moves: wiring(["sonar", "buzzer"], ["leds"], { detecta: { dur: 5, label: "¡Enchúfalo y a cazar!", f(a, k) { plug(a, k); const q = (k - .16) * 1.19; if (q < 0) return; const e = q * 4 % 1, out = e < .5, w = out ? e * 2 : e * 2 - 1, n = out ? "go" : "back"; if (w > .05 && w < .95) { show(a, n, out ? .8 + w * .6 : 1.4 - w * .6); a(n, "z", 9 * (out ? w : 1 - w)); a(n, "x", (out ? 4 * w : -4 * (1 - w))); } show(a, "lit-" + (q < .35 ? "green" : q < .65 ? "yellow" : "red")); if (q > .65) beep(a, q * 12 % 1); } } })
-  });
+  }));
 })();

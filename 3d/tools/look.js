@@ -80,7 +80,7 @@ function check(id, stage) {
   for (const mv of m.moves) { let most = 0; const rest = pose(at(id, { stage })); for (const k of [.2, .45, .7]) { const p = pose(at(id, { stage }, mv, k)); if (p.some(v => !isFinite(v))) bad.push(`${mv}: not a number`); most = Math.max(most, gap(p, rest)); } if (most < .05) bad.push(`${mv}: nothing moves`); }
   if (["pet", "boss"].includes(d.kind)) { if (!m.rig.joints.armL) bad.push("no armL joint: it cannot wave"); else { const r = pose(at(id, { stage }, "wave", .3)); if (gap(r, pose(at(id, { stage }, "wave", .5))) < .1) bad.push("wave: the arm is still"); } if (d.kind === "pet" && !Object.keys(d.moves).length) bad.push("no move of its own"); if (d.kind === "boss" && !(d.moves.attack && d.moves.defeated)) bad.push("needs its own attack and defeated"); if (d.kind === "pet") for (const n of ["head", "eyes", "neck", "chest", "back"]) if (!m.anchors[n]) bad.push("no anchor " + n); }
   const first = pose(at(id, { stage }, m.moves[0], .45)); delete made[id + JSON.stringify({ stage })]; if (["thing", "icon"].includes(d.kind) && !m.anchors.eyes) bad.push("no eyes anchor"); if (gap(first, pose(at(id, { stage }, m.moves[0], .45))) > 0) bad.push("not the same twice: something is random");
-  const src = fs.readFileSync(from[id], "utf8"); if (/console\.|fetch\(|localStorage|Math\.random|Date\.now/.test(src)) bad.push("uses console, network, storage, random or the clock");
+  const src = fs.readFileSync(from[id], "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1"); if (/console\.|fetch\(|localStorage|Math\.random|Date\.now/.test(src)) bad.push("uses console, network, storage, random or the clock");
   return { s, joints, size, bad };
 }
 
@@ -90,7 +90,7 @@ if (!out || !names.length) { console.log("node 3d/tools/look.js <out.png> <id[:s
 const px = +(opt.px || (names.length > 6 ? 140 : 180)), ks = String(opt.k || .45).split(",").map(Number), rows = [];
 for (const w of names) { let small = false;
   const [id, st] = w.split(":"), d = K.defs[id]; if (!d) { console.log(`FAIL no model called ${id}`); process.exitCode = 1; continue; } const stage = st || (d.stages ? d.stages[0] : "adulta"), r = check(id, stage), base = K.make(id, { stage }); base.tick(.4); if (!base.moods.length && base.anchors.eyes) small = true;
-  const b = boxOf(base.root), fit = { h: Math.max(b.max.y - b.min.y, (b.max.x - b.min.x) * .95, .2), y: (b.max.y + b.min.y) / 2 }, cells = [], put = (label, m, yaw, room = 1.25) => cells.push([label, draw(m.root, room > 1.5 ? { h: fit.h, y: fit.y + fit.h * .2 } : fit, yaw, .12, px, room)]);
+  const b = boxOf(base.root), fit = { h: Math.max(b.max.y - b.min.y, ...[b.max.x, -b.min.x, b.max.z, -b.min.z].map(v => v * 1.9), .2), y: (b.max.y + b.min.y) / 2 }, cells = [], put = (label, m, yaw, room = 1.25) => cells.push([label, draw(m.root, room > 1.5 ? { h: fit.h, y: fit.y + fit.h * .2 } : fit, yaw, .12, px, room)]);
   put("front", base, 0); put("3/4", base, .75); put("side", base, 1.57); put("back", base, 3.14);
   if (small) put("eyes", at(id, { stage, eyes: true }), .15); if (opt.moods) base.moods.forEach(q => put(q, at(id, { stage }).setMood(q).tick(.4), 0)); else if (opt.paint) ["rainbow", "silhouette"].forEach(q => { put(q, at(id, { stage, paint: q }), .3); });
   else (opt.moves ? opt.moves.split(",") : base.moves).filter(q => base.moves.includes(q)).forEach(q => (opt.k ? ks : [q === "wave" ? .6 : .45]).forEach(k => put(ks.length > 1 ? q + "@" + k : q, at(id, { stage }, q, k), .3, 1.7)));

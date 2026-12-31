@@ -14,7 +14,7 @@ let bad = 0; const say = (ok, text) => { if (!ok) bad++; console.log((ok ? "ok  
 /* ---------- the 3D circuit ---------- */
 const pen = new Proxy({}, { get: (t, k) => (k === "measureText" ? () => ({ width: 1 }) : k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
 Object.assign(globalThis, { window: globalThis, self: globalThis, document: { createElement: () => ({ width: 1, height: 1, getContext: () => pen, style: {} }), createElementNS: () => ({ style: {} }) } });
-globalThis.THREE = require(path.join(root, "3d/vendor/three.min.js")); require(path.join(root, "3d/kit.js")); require(path.join(here, "circuito.js"));
+globalThis.THREE = require(path.join(root, "3d/vendor/three.min.js")); require(path.join(root, "3d/kit.js")); [...fs.readdirSync(here).filter(f => /^_.*[.]js$/.test(f)).sort(), "circuito.js"].forEach(f => require(path.join(here, f)));
 const L = globalThis.m3d.lab;
 
 /* ---------- 1. the diagram: which colour of line leaves which pin, and where it gets to ---------- */

@@ -1,5 +1,5 @@
 /* m3d: the common base of the 3D models of the tuisku tools (characters, things, icons, scenery).
-   Copied from Mascotas (claude/3d-base 2022bac); only the ink and the first stage changed.
+   Copied from Mascotas (claude/3d-base a69f248); only the ink and the first stage changed.
 
    A model is code, never a downloaded file: ``m3d.define(id, {kind, build})``. The kit gives the pieces (``ball``,
    ``egg``, ``slab``, ``svg``…), the face with its eight moods, a rig with arms and legs, and the movements every model
@@ -47,6 +47,23 @@
   const slab = (w, h, d, r = .08, bevel = .04) => thick(round(w, h, r), d, bevel);
   const tube = (pts, r = .03, closed = false, seg) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], p[2] || 0)), closed), seg || Math.max(8, pts.length * 4), r, 7, closed);
   const ring = (r, t, arc = PI * 2) => new T.TorusGeometry(r, t, 8, 28, arc);
+
+  /* A tube with its own thickness at each point (``rad``: a list) and round ends: tentacles, horns, tails, trunks.
+     ``flat``: its depth over its width; ``n``, ``m``: rings and sides. */
+  function sweep(pts, rad, flat = 1, n = 14, m = 8, ref = [0, 0, 1]) {
+    const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], p[2] || 0))), P = [], I = [], rows = [[0, 0, -1], [0, .5, -.87], [0, .87, -.5]];
+    for (let i = 0; i <= n; i++) rows.push([i, 1, 0]); rows.push([n, .87, .5], [n, .5, .87], [n, 0, 1]);
+    rows.forEach(([i, s, e], j) => { const q = i / n * (rad.length - 1), b = Math.min(rad.length - 2, Math.floor(q)), r = rad[b] + (rad[b + 1] - rad[b]) * (q - b), o = c.getPointAt(i / n), t = c.getTangentAt(i / n), N = new T.Vector3(...ref).addScaledVector(t, -t.dot(new T.Vector3(...ref))).normalize(), B = t.clone().cross(N);
+      for (let k = 0; k < m; k++) { const a = k / m * PI * 2, v = o.clone().addScaledVector(N, Math.cos(a) * r * s * flat).addScaledVector(B, Math.sin(a) * r * s).addScaledVector(t, e * r); P.push(v.x, v.y, v.z); if (j) { const x = (j - 1) * m + k, y = (j - 1) * m + (k + 1) % m; I.push(x, y, x + m, y, y + m, x + m); } } });
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  }
+  /* A piece of skin laid on a body, ``lift`` above it: a belly, a spot, the disc of an eye. ``z``: the ``skin`` of that body. */
+  function patch(z, x, y, w, h, lift = .012, n = 22) {
+    const P = [], I = [], rings = [0, .5, .85, .97, 1], e = .004;
+    rings.forEach((t, i) => { for (let j = 0; j < n; j++) { const a = j / n * PI * 2, X = x + w * t * Math.cos(a), Y = y + h * t * Math.sin(a), Z = z(X, Y), dx = (z(X + e, Y) - z(X - e, Y)) / 2 / e, dy = (z(X, Y + e) - z(X, Y - e)) / 2 / e, l = (i === rings.length - 1 ? -.012 : lift) / Math.hypot(dx, dy, 1); P.push(X - dx * l, Y - dy * l, Z + l); } });
+    for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; I.push(a, a + n, b + n, a, b + n, b); }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  }
 
   /* ---------- today's SVG, puffed up: for icons, accessories and small things ---------- */
   const NUM = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
@@ -142,6 +159,23 @@
     })(el, new T.Matrix4(), { fill: "#000", stroke: "none", "stroke-width": "1", opacity: 1 });
     g.add(holder); return holder;
   }
+  /* An outline of the drawing (the ``d`` of its path) blown up like a cushion: leaves, clouds, stains. ``depth``: half its
+     thickness; o: ``mid`` and ``ground`` (the x and the y of the drawing that are 0 here), ``unit`` (.01), ``n`` points,
+     ``rings``, ``bend(x, y)``. ``geometry.z(x, y)`` is its surface, to lay things on it. */
+  function puff(d, depth, o = {}) {
+    const U = o.unit || .01, ground = o.ground || 0, X = x => (x - (o.mid || 0)) * U, cos = Math.cos, sin = Math.sin;
+    const n = o.n || 28, rings = o.rings || 4, bend = o.bend || (() => 0), raw = pathOf(d).path.subPaths[0].getPoints(8).map(v => [X(v.x), (ground - v.y) * U]), len = [0];
+    raw.push(raw[0]); for (let i = 1; i < raw.length; i++) len.push(len[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+    let pts = []; for (let i = 0, j = 1; i < n; i++) { const w = i / n * len[len.length - 1]; while (len[j] < w) j++; const q = (w - len[j - 1]) / (len[j] - len[j - 1] || 1); pts.push([raw[j - 1][0] + (raw[j][0] - raw[j - 1][0]) * q, raw[j - 1][1] + (raw[j][1] - raw[j - 1][1]) * q]); }
+    if (pts.reduce((s, p, i) => { const q = pts[(i + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) < 0) pts = pts.reverse();
+    const c = o.c ? [X(o.c[0]), (ground - o.c[1]) * U] : pts.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), P = [], I = [], add = (x, y, z) => P.push(x, y, z + bend(x, y));
+    pts.forEach(p => add(p[0], p[1], 0)); for (const s of [1, -1]) { for (let j = 1; j < rings; j++) { const q = j / rings * PI / 2, k = cos(q) ** .75; pts.forEach(p => add(c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k, s * depth * sin(q))); } add(c[0], c[1], s * depth); }
+    const at = (s, j, i) => j ? n + s * ((rings - 1) * n + 1) + (j - 1) * n + i % n : i % n;
+    for (const s of [0, 1]) for (let i = 0; i < n; i++) { const tri = (a, b, e) => I.push(...(s ? [a, e, b] : [a, b, e])); for (let j = 0; j < rings - 1; j++) { tri(at(s, j, i), at(s, j, i + 1), at(s, j + 1, i + 1)); tri(at(s, j, i), at(s, j + 1, i + 1), at(s, j + 1, i)); } tri(at(s, rings - 1, i), at(s, rings - 1, i + 1), n + s * ((rings - 1) * n + 1) + (rings - 1) * n); }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+    g.z = (x, y) => { const dx = x - c[0], dy = y - c[1], q = Math.atan2(dy, dx), far = Math.hypot(dx, dy); let best = 9, R = 1; pts.forEach(p => { const e = Math.abs(Math.atan2(sin(Math.atan2(p[1] - c[1], p[0] - c[0]) - q), cos(Math.atan2(p[1] - c[1], p[0] - c[0]) - q))); if (e < best) { best = e; R = Math.hypot(p[0] - c[0], p[1] - c[1]); } }); const k = Math.min(1, (far / R) ** (1 / .75)); return depth * Math.sqrt(1 - k * k) + bend(x, y); };
+    return g;
+  }
   /* Which outlines are bodies and which are holes: a hole lies inside a body and turns the other way. */
   function solids(polys, area) {
     const inside = (p, q) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i].y > p.y) !== (q[j].y > p.y) && p.x < (q[j].x - q[i].x) * (p.y - q[i].y) / (q[j].y - q[i].y) + q[i].x) c = !c; return c; };
@@ -160,13 +194,13 @@
     m.position.set(...(o.p || [0, 0, 0])); m.rotation.set(...(o.r || [0, 0, 0])); Array.isArray(s) ? m.scale.set(...s) : m.scale.setScalar(s);
     m.castShadow = !own; m.receiveShadow = !own; m.userData = { color, line: o.line !== false && !own, skin: !!o.skin, own }; g.add(m); return m;
   }
-  function ball(g, color, p, s, o = {}) { s = Array.isArray(s) ? s : [s, s, s]; const q = [...s].sort((a, b) => b - a)[1]; return put(g, BALLS[q < .06 ? 2 : q < .2 ? 1 : 0], color, { ...o, p, s }); }
+  function ball(g, color, p, s, o = {}) { s = Array.isArray(s) ? s : [s, s, s]; const q = [...s].sort((a, b) => b - a)[1]; return put(g, BALLS[o.low === undefined ? (q < .06 ? 2 : q < .2 ? 1 : 0) : o.low], color, { ...o, p, s }); }
   const rod = (g, color, a, b, r, o = {}) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), m = put(g, CYL, color, { ...o, s: [r, A.distanceTo(B), r] }); m.position.copy(A).lerp(B, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); return m; };
   /* A word or a number on a flat face. The font is the one of the page. */
   function text(g, str, w, h, o = {}) {
     const c = document.createElement("canvas"), k = 160; c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); const x = c.getContext("2d");
-    let px = c.height * .8; x.font = `700 ${px}px Fredoka, sans-serif`; const tw = x.measureText(str).width; if (tw > c.width * .94) px *= c.width * .94 / tw;
-    x.font = `700 ${px}px Fredoka, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = o.color || "#31231b"; x.fillText(str, c.width / 2, c.height * .54);
+    const font = o.font || window.M3D_FONT || "Fredoka"; let px = c.height * .8; x.font = `700 ${px}px ${font}, sans-serif`; const tw = x.measureText(str).width; if (tw > c.width * .94) px *= c.width * .94 / tw;
+    x.font = `700 ${px}px ${font}, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = o.color || "#" + INK.toString(16).padStart(6, "0"); x.fillText(str, c.width / 2, c.height * .54);
     const t = new T.CanvasTexture(c); t.minFilter = T.LinearFilter; t.anisotropy = 4;
     const m = put(g, new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, transparent: true }), o); return m;
   }
@@ -174,13 +208,16 @@
   /* ---------- the rig: named joints that the movements turn ---------- */
   function joint(parent, name, p) { const n = new T.Group(); n.position.set(...(p || [0, 0, 0])); n.userData.joint = name; parent.add(n); return n; }
   function rig() {
-    const root = new T.Group(), r = { root, joints: {}, swings: [], anchors: {}, face: null };
+    const root = new T.Group(), r = { root, joints: {}, swings: [], standing: [], anchors: {}, face: null };
     root.userData.joint = "root";
     r.body = r.joints.body = joint(root, "body");
     /* ``add("armL", parent, [x, y, z])``: the joint sits at the shoulder or the hip and what you hang goes down from it. */
     r.add = (name, parent, p) => (r[name] = r.joints[name] = joint(parent || r.body, name, p));
     /* What moves by itself all the time: a flame, leaves, ears, tentacles. */
     r.sway = (n, o = {}) => { r.swings.push({ n, axis: "rz", amp: .08, speed: 3, phase: r.swings.length * 1.7, ...o }); return n; };
+    /* What stands on the floor beside the model (a crane, a blackboard): it stays there while the model jumps or falls, and
+       the screen can leave it out with ``make(id, {props: false})``. */
+    r.planted = (name, p) => { const n = r.add(name, root, p); r.standing.push(n); return n; };
     r.anchor = (name, parent, p) => (r.anchors[name] = joint(parent || r.body, "anchor-" + name, p));
     return r;
   }
@@ -297,7 +334,7 @@
   function define(id, d) { defs[id] = { id, kind: "thing", moves: {}, only: null, ...d }; }
   function make(id, o = {}) {
     const d = defs[id]; if (!d) return null;
-    const opt = { stage: (d.stages || ["adulta"])[0], paint: "normal", ...o }, r = d.build(api, opt); if (opt.eyes && !r.face) little(r); const rest = new Map(), all = { ...r.joints, root: r.root };
+    const opt = { stage: (d.stages || ["adulta"])[0], paint: "normal", ...o }, r = d.build(api, opt); if (opt.eyes && !r.face) little(r); if (opt.props === false) r.standing.forEach(n => n.parent.remove(n)); const rest = new Map(), all = { ...r.joints, root: r.root };
     r.swings.forEach((s, i) => { if (!Object.values(all).includes(s.n)) all["sway" + i] = s.n; if (!s.n.userData.joint) s.n.userData.joint = "sway" + i; });
     bake(r.root, opt.paint);
     for (const k in all) { const n = all[k]; rest.set(n, [n.position.clone(), n.rotation.clone(), n.scale.clone()]); }
@@ -316,6 +353,7 @@
         (d.idle || IDLE[d.kind])((j, ax, v) => a(j, ax, v * calm), t, r);
         r.swings.forEach(s => a(s.n, s.axis, s.amp * sin(t * s.speed + s.phase)));
         if (r.face) { if (r.face.mood !== mood) r.face.set(mood); const shut = mood === "happy" && (t + .7) % 3.9 < .12; (r.face.eyes || []).forEach(v => { v.open.scale.y = shut ? .12 : 1; v.pupil.position.y = r.face.look || 0; v.pupil.position.x = glance(t) * .02; v.whirl.rotation.z = -t * 4; }); }
+        if (r.standing.length && w && !["turn", "tap", "appear", "vanish"].includes(w.n)) { const q = rest.get(r.root), h = r.root, back = new T.Matrix4().compose(h.position, h.quaternion, h.scale).invert().multiply(new T.Matrix4().compose(q[0], new T.Quaternion().setFromEuler(q[1]), q[2])); r.standing.forEach(n => { n.updateMatrix(); new T.Matrix4().multiplyMatrices(back, n.matrix).decompose(n.position, n.quaternion, n.scale); }); }
         (r.little || []).forEach(v => { v.e.scale.y = (t + .7) % 3.9 < .12 ? .1 : 1; v.pupil.position.x = glance(t) * v.s * .3; });
         rest.forEach((q, n) => { if (n.visible && Math.min(Math.abs(n.scale.x), Math.abs(n.scale.y), Math.abs(n.scale.z)) < .02) { n.visible = false; n.userData.tiny = true; } });
         if (d.tick) d.tick(r, t, m);
@@ -330,12 +368,12 @@
   function icon(id, text2, o = {}) { define(id, { kind: "icon", ...o, build(K) { const r = K.rig(), h = svg(r.body, o.color ? text2.replace(/#31231b|currentColor|#000000|#000\b/gi, "#" + o.color.toString(16).padStart(6, "0")) : text2, { size: 1, depth: .2, ...o }); h.rotation.x = -(o.tilt || 0); r.anchor("eyes", r.body, o.eyes || [0, .55, (o.depth || .2) / 2 + .03]).userData.size = o.eyeSize || .09; return r; } }); }
   /* The same light for every screen, so that a pet looks the same in the box and in a game. */
   function lights(scene, o = {}) {
-    scene.add(new T.HemisphereLight(0xffffff, 0xd9c3a5, .74)); const s = new T.DirectionalLight(0xfff4dd, .5), R = o.radius || 3; s.position.set(-3.5, 8, 6);
+    scene.add(new T.HemisphereLight(0xffffff, 0xd6cfc8, .76)); const s = new T.DirectionalLight(0xfffbf4, .5), R = o.radius || 3; s.position.set(-3.5, 8, 6);
     if (o.shadows !== false) { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -.002; s.shadow.normalBias = .02; Object.assign(s.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: .5, far: 30 }); }
     scene.add(s, s.target); return s;
   }
   const setLine = on => { LINE.visible = on; };
 
-  const api = { T, INK, PI, define, make, defs, icon, lights, setLine, setLineWidth: w => { LINE.uniforms.w.value = w; }, rig, limbs, face, put, ball, rod, text, svg, glass, egg, skin, lathe, slab, thick, round, tube, ring, onSkin, pathOf, DROP, CYL, CONE, MOVES, SETS };
+  const api = { T, INK, PI, define, make, defs, icon, lights, setLine, setLineWidth: w => { LINE.uniforms.w.value = w; }, rig, limbs, face, put, ball, rod, text, svg, glass, egg, skin, lathe, slab, thick, round, tube, ring, sweep, patch, puff, onSkin, pathOf, DROP, CYL, CONE, MOVES, SETS };
   window.m3d = api;
 })();

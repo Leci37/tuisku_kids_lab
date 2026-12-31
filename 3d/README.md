@@ -42,7 +42,12 @@ Read three real ones first: `brasa.js` (a character with arms, face and stages),
 |---|---|
 | Pieces | `K.ball(g, color, [x,y,z], size)`, `K.put(g, geometry, color, {p, r, s, line, skin})`, `K.rod(g, color, a, b, radius)`, `K.text(g, "7", w, h)` |
 | Shapes | `K.egg(w, h, k, from, to)` (a body, or a part of it), `K.lathe(points)`, `K.slab(w, h, d)`, `K.tube(points, r)`, `K.ring`, `K.thick(shape, depth)`, `K.DROP`, `K.CYL`, `K.CONE` |
-| Laying on a body | `z = K.skin(w, h, k)`; `z(x, y)` is how far forward the surface is there |
+| Tentacles, horns, tails | `K.sweep(points, [radius, radius, …], flat, rings, sides)`: a tube that gets thinner, with round ends |
+| Leaves, clouds, stains | `K.puff(d, depth, {mid, ground})`: an outline of the drawing blown up like a cushion |
+| Laying on a body | `z = K.skin(w, h, k)`; `z(x, y)` is how far forward the surface is there. `K.patch(z, x, y, w, h)`: a belly or a spot that follows the curve |
+| Fewer triangles | `K.ball(…, {low: 1})` (224) or `{low: 2}` (80); by itself a big ball uses 720 |
+| What stands beside it | `r.planted("crane", [x, y, z])` and hang things there: it stays on the floor when the model jumps, and a game can leave it out (`{props: false}`) |
+| Several files that share something | a file `models/_<group>.js` that hangs it from `m3d.shared = m3d.shared \|\| {}`: it is loaded first, here and in the page |
 | Today's SVG, with thickness | `K.svg(group, text, {size, depth})` and, for a whole icon, `m3d.icon(id, text, {name, today, color})` |
 | Colours | a hex; `[top, middle, bottom]` for a gradient; `K.glass(color, opacity)` for glass and water |
 | Joints | `r.add("armL", parent, [x, y, z])`: what you hang goes **down** from the shoulder or the hip. `K.limbs(r, color, {…})` makes the usual arms and legs |

@@ -1,0 +1,53 @@
+/* The viewer of the inventions, with the light and the lens of ``_2_vista.js``: the owner turns each piece, comes closer,
+   plays its movements and says «Vale» or «Cambiar». ``montar.py`` puts the page together and ``mira.py`` takes its pictures.
+   It is .mjs so that look.js, which loads every .js of models/, leaves it alone; the page runs it as a plain script. */
+{
+const K=window.m3d,T=THREE,W=K.taller,$=i=>document.getElementById(i),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LABEL={wave:'Saludar',walk:'Andar',jump:'Saltar',celebrate:'Celebrar',sleep:'Dormir',dizzy:'Mareo',turn:'Dar una vuelta',tap:'Tocar',appear:'Aparecer',vanish:'Desaparecer'},
+MOOD={happy:'Contenta',celebrate:'Estrellas',eating:'Comiendo',asleep:'Dormida',tired:'Cansada',hungry:'Con hambre',dizzy:'Mareada',cuddle:'Mimos'};
+const ids=PAGINA.ids.filter(i=>K.defs[i]),R=new T.WebGLRenderer({canvas:$('lienzo'),antialias:false,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.5,60),st=K.vista(R,scene,cam);
+const DAY={sky:['#a9cdf5','#f4f8ff'],floor:'#e9eefb'};
+let m=null,fit=null,stage='',yaw=.45,up=.14,near=1,vy=0,drag=null,seen=true,clock=0,last=0,dirty=true;
+const today=(d,s)=>d.today&&PAGINA.svg[d.today.replace('{stage}',s)],first=d=>(d.stages||['adulta'])[0];
+function box(o){const b=new T.Box3(),q=new T.Box3();o.updateMatrixWorld(true);o.traverse(c=>{if(!c.isMesh)return;let v=c;while(v){if(!v.visible)return;v=v.parent}if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();b.union(q.copy(c.geometry.boundingBox).applyMatrix4(c.matrixWorld))});const s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());return{h:s.y,r:Math.max(...[b.max.x,-b.min.x,b.max.z,-b.min.z]),y:c.y,s}}
+/* The whole thing in view, whatever the shape of the window. ``at``: a point to look at, to see something close. */
+function aim(f,a,e,asp,room=1.35,at){const h=Math.max(f.h*room,f.r*2*room/asp),d=h/2/Math.tan(13*Math.PI/180)+f.r*.4,c=at||[0,f.y+(asp<.9?f.h*.04:0),0];cam.aspect=asp;cam.near=Math.max(.05,d-f.r*3-2);cam.far=d+f.r*4+8;cam.updateProjectionMatrix();cam.position.set(c[0]+Math.sin(a)*Math.cos(e)*d,c[1]+Math.sin(e)*d,c[2]+Math.cos(a)*Math.cos(e)*d);cam.lookAt(...c)}
+function use(id,o){if(m)m.dispose();m=K.make(id,o);scene.add(m.root);fit=box(m.root);const d=K.defs[id],l={...DAY,...(d.look||{})};st.look({...l,size:Math.max(fit.h,fit.r*1.5)});dirty=true;return m}
+const btn=(k,v,t,on)=>`<button type="button" data-${k}="${v}" aria-pressed="${!!on}">${t}</button>`;
+function show(id,play){const d=K.defs[id],l=d.look||{};if(!d.stages||!d.stages.includes(stage))stage=first(d);use(id,{stage});const mv=m.moves;near=1;yaw=l.yaw===undefined?.45:l.yaw;up=l.up===undefined?.16:l.up;
+  $('nombre').textContent=d.name||id;$('escena').style.setProperty('--tx',l.night?'#fff':'');
+  $('movs').innerHTML=mv.map(n=>btn('mov',n,(d.moves[n]&&d.moves[n].label)||LABEL[n]||n)).join('');$('caras').hidden=!m.moods.length;$('caras').innerHTML=m.moods.map(n=>btn('cara',n,MOOD[n]||n,n==='happy')).join('');
+  $('etapa').hidden=!d.stages;$('etapa').innerHTML=(d.stages||[]).map(s=>`<option value="${s}"${s===stage?' selected':''}>${s}</option>`).join('');
+  const h=today(d,stage);$('hoy').hidden=!h;if(h)$('hoy').firstElementChild.src=h;if(play&&mv.length&&!l.still)m.play(mv[0])}
+/* A slow phone gets fewer points and no shadow in the corners, before it stutters. */
+let slow=0,count=0,ratio=Math.min(devicePixelRatio||1,2);
+function pace(ms){if(ms>200)return;slow+=ms;if(++count<40)return;const mean=slow/count;slow=count=0;if(mean>30&&st.level<4){st.level++;ratio=Math.max(.75,Math.min(ratio,[2,1.5,1.25,1,.75][st.level]))}}
+function frame(ms){requestAnimationFrame(frame);const dt=ms-last;last=ms;if(!seen||document.hidden||!m)return;pace(dt);if(!quiet||m.now)clock+=Math.min(.05,dt/1000);else if(!dirty&&!drag)return;dirty=false;if(!drag)vy*=.92;yaw+=vy;m.tick(clock);const e=$('escena'),l=K.defs[m.id].look||{};aim(fit,yaw,up,e.clientWidth/e.clientHeight,(l.room||1.62)/near);st.render(e.clientWidth,e.clientHeight,ratio)}
+/* One picture: ``s`` = {id, stage, view, up, room, at, move, k, mood, t}. */
+function shot(s,w,h=w,px=1){use(s.id,{stage:s.stage||first(K.defs[s.id])});const l=K.defs[s.id].look||{};if(s.mood)m.setMood(s.mood);m.tick(s.t===undefined?.4:s.t);if(s.move){m.play(s.move);m.tick(1);const q=K.defs[s.id].moves[s.move]||K.MOVES[s.move];m.tick(1+q.dur*s.k)}aim(fit,s.view===undefined?(l.yaw===undefined?.45:l.yaw):s.view,s.up===undefined?(l.up===undefined?.16:l.up):s.up,w/h,s.room||(l.room||1.62)*.86,s.at);st.render(w,h,px);return $('lienzo')}
+async function sheet(list,w,h,cols){const c=document.createElement('canvas'),rows=Math.ceil(list.length/cols);c.width=w*cols;c.height=(h+16)*rows;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.font='12px sans-serif';for(let i=0;i<list.length;i++){const X=i%cols*w,Y=Math.floor(i/cols)*(h+16);x.fillStyle='#222';x.fillText(list[i].label||'',X+4,Y+12);x.drawImage(shot(list[i],w,h),X,Y+16)}dirty=true;show(ids[0]);return c.toDataURL('image/png')}
+window.visor={sheet,shot,ids,st,stats:(id,s)=>{const t=performance.now(),q=K.make(id,{stage:s||first(K.defs[id])}),a=q.stats();q.dispose();return{...a,ms:Math.round(performance.now()-t)}}};
+/* what the owner says */
+const KEY='m3d-'+PAGINA.group,DOC='decisiones/'+PAGINA.group;let say={votos:{},nota:''},db=null,ready=false,touched=false,timer=0;
+const clean=x=>{const o={votos:{},nota:''};for(const i of ids){const v=x?.votos?.[i];if(v==='vale'||v==='cambiar')o.votos[i]=v}if(typeof x?.nota==='string')o.nota=x.nota.slice(0,3000);return o};
+const paint=()=>{document.querySelectorAll('.v button').forEach(b=>b.setAttribute('aria-pressed',say.votos[b.dataset.id]===b.dataset.v));if($('nota').value!==say.nota)$('nota').value=say.nota};
+function save(){touched=true;paint();try{localStorage.setItem(KEY,JSON.stringify(say))}catch(e){}if(!ready){$('estado').textContent=db===false?'Guardado sólo en este navegador':'Guardando…';return}$('estado').textContent='Guardando…';clearTimeout(timer);timer=setTimeout(async()=>{try{await db.doc(DOC).set({...JSON.parse(JSON.stringify(say)),at:new Date().toISOString()});$('estado').textContent='Guardado'}catch(e){$('estado').textContent='Guardado sólo en este navegador'}},500)}
+$('todos').innerHTML=PAGINA.groups.map(([t,l])=>`<h3>${t}</h3><div class="g">`+l.filter(i=>K.defs[i]).map(i=>`<div class="c"><button type="button" data-id="${i}" data-ver="1"><img alt="" id="foto-${i}"><span>${K.defs[i].name||i}</span></button><div class="v"><button type="button" data-id="${i}" data-v="vale" aria-pressed="false">Vale</button><button type="button" data-id="${i}" data-v="cambiar" aria-pressed="false">Cambiar</button></div></div>`).join('')+'</div>').join('');
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.mov){m.play(d.mov);document.querySelectorAll('[data-mov]').forEach(q=>q.setAttribute('aria-pressed',q===b))}
+  else if(d.cara){m.stop().setMood(d.cara);dirty=true;document.querySelectorAll('[data-cara]').forEach(q=>q.setAttribute('aria-pressed',q===b))}
+  else if(d.ver){show(d.id,true);$('escena').scrollIntoView({behavior:quiet?'auto':'smooth'})}
+  else if(d.v){if(say.votos[d.id]===d.v)delete say.votos[d.id];else say.votos[d.id]=d.v;save()}
+  else if(b.id==='mas'){near=Math.min(4,near*1.35);dirty=true}else if(b.id==='menos'){near=Math.max(.8,near/1.35);dirty=true}});
+$('etapa').onchange=e=>{stage=e.target.value;show(m.id,true)};$('nota').oninput=e=>{say.nota=e.target.value;save()};
+const cv=$('lienzo');cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;vy=(drag[0]-e.clientX)*.007;if(e.pointerType==='mouse')up=Math.max(-.12,Math.min(1.2,up+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY];dirty=true};cv.onpointerup=cv.onpointercancel=()=>{drag=null};
+cv.onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){vy+=e.key==='ArrowLeft'?-.06:.06;dirty=true;e.preventDefault()}else if(e.key==='+')$('mas').click();else if(e.key==='-')$('menos').click()};cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();near=Math.max(.8,Math.min(4,near*Math.exp(-e.deltaY*.01)));dirty=true},{passive:false});
+new ResizeObserver(()=>{dirty=true}).observe($('escena'));new IntersectionObserver(e=>seen=e[0].isIntersecting).observe($('escena'));
+try{say=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){}paint();
+/* The first piece at once; the small pictures, one by one, so that the page answers from the beginning. */
+const start=()=>{if(ids.length)show(ids[0],!PAGINA.still);if(PAGINA.still){window.visor.ready=true;return}requestAnimationFrame(frame);const left=[...ids];(function one(){const i=left.shift();if(!i){window.visor.ready=true;return}const was=m.id,now=m.now,sg=stage;const url=shot({id:i},360).toDataURL('image/webp',.9);$('foto-'+i).src=url;const y=yaw,u=up,n=near;stage=sg;use(was,{stage:sg});if(now)m.play(now.n);yaw=y;up=u;near=n;setTimeout(one,30)})()};
+(document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('700 20px Ubuntu'),document.fonts.load('500 20px Ubuntu')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(start,start);
+(async()=>{try{db=window.claude?.use?await window.claude.use('db'):false}catch(e){db=false}if(!db){db=false;return}
+  db.doc(DOC).onSnapshot(s=>{if(s.metadata?.fromCache&&!s.exists)return;const got=s.exists?clean(s.data()):null,first=!ready;if(first&&!s.metadata?.fromCache)ready=true;if(first&&touched){if(got)say={votos:{...got.votos,...say.votos},nota:say.nota||got.nota};if(ready)save();return}if(got&&document.activeElement!==$('nota')){say=got;paint()}},()=>{db=false;ready=false})})();
+}

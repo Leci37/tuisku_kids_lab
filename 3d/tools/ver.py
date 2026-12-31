@@ -19,6 +19,7 @@ def turn(what, who):
 
 
 def main(who, out, args):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # a Windows console cannot write every sign
     from playwright.sync_api import sync_playwright
 
     sys.path.insert(0, str(HERE))
