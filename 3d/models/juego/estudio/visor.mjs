@@ -50,22 +50,24 @@
 
   /* ---------- what the owner says ---------- */
   const KEY = "m3d-lab-juego", OWED = KEY + "-owed", DOC = "decisiones/lab-juego"; let st = { votos: {}, nota: "" }, db = null, ready = false, touched = false, timer = 0;
-  /* A mark is not lost: OWED stays in this browser until the database says yes, and the next visit sends it. While something has not
-     arrived yet (edits !== sent), what comes from the database never replaces it. */
-  let edits = 0, sent = 0;
+  /* A mark is not lost: OWED stays in this browser until the database says yes, and the next visit sends it. It says what was touched
+     here (``owe``: the pieces, and the note): that wins over what comes from the database, and for all the rest the database wins, or
+     an old mark of this browser would cover the one he changed later on another device. */
+  let edits = 0, owe = {}; const all = () => { const o = {}; for (const i in st.votos) o[i] = 1; if (st.nota) o.nota = 1; return o; };
+  const join = got => { const o = { votos: { ...got.votos }, nota: owe.nota ? st.nota : got.nota }; for (const i in owe) if (i !== "nota") { if (st.votos[i]) o.votos[i] = st.votos[i]; else delete o.votos[i]; } return o; };
   const clean = x => { const o = { votos: {}, nota: "" }; for (const i of ids) { const v = x && x.votos && x.votos[i]; if (v === "vale" || v === "cambiar") o.votos[i] = v; } if (x && typeof x.nota === "string") o.nota = x.nota.slice(0, 3000); return o; };
   const paint = () => { document.querySelectorAll(".v button").forEach(b => b.setAttribute("aria-pressed", st.votos[b.dataset.id] === b.dataset.v)); if ($("nota").value !== st.nota) $("nota").value = st.nota; };
-  function save() { touched = true; edits++; paint(); try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(OWED, "1"); } catch (e) { /* only this browser loses it */ } if (!ready) { $("estado").textContent = db === false ? "Guardado sólo en este navegador" : "Guardando…"; return; } $("estado").textContent = "Guardando…"; clearTimeout(timer); timer = setTimeout(async () => { const mine = edits; try { await db.doc(DOC).set({ ...JSON.parse(JSON.stringify(st)), at: new Date().toISOString() }); if (edits !== mine) return; sent = mine; try { localStorage.removeItem(OWED); } catch (e) { /* it will be sent again, which does no harm */ } $("estado").textContent = "Guardado"; } catch (e) { $("estado").textContent = "Guardado sólo en este navegador"; } }, 500); }
+  function save(what) { touched = true; edits++; if (what) owe[what] = 1; paint(); try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(OWED, JSON.stringify(owe)); } catch (e) { /* only this browser loses it */ } if (!ready) { $("estado").textContent = db === false ? "Guardado sólo en este navegador" : "Guardando…"; return; } $("estado").textContent = "Guardando…"; clearTimeout(timer); timer = setTimeout(async () => { const mine = edits; try { await db.doc(DOC).set({ ...JSON.parse(JSON.stringify(st)), at: new Date().toISOString() }); if (edits !== mine) return; owe = {}; try { localStorage.removeItem(OWED); } catch (e) { /* it will be sent again, which does no harm */ } $("estado").textContent = "Guardado"; } catch (e) { $("estado").textContent = "Guardado sólo en este navegador"; } }, 500); }
   document.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return; const q = b.dataset;
     if (q.mov) push(q.mov); else if (q.cara) { m.stop().setMood(q.cara); dirty = true; document.querySelectorAll("[data-cara]").forEach(x => x.setAttribute("aria-pressed", x === b)); document.querySelectorAll("[data-mov]").forEach(x => x.setAttribute("aria-pressed", false)); }
-    else if (q.ver) { show(q.ver, true); $("escena").scrollIntoView({ behavior: quiet ? "auto" : "smooth" }); } else if (q.v) { if (st.votos[q.id] === q.v) delete st.votos[q.id]; else st.votos[q.id] = q.v; save(); }
+    else if (q.ver) { show(q.ver, true); $("escena").scrollIntoView({ behavior: quiet ? "auto" : "smooth" }); } else if (q.v) { if (st.votos[q.id] === q.v) delete st.votos[q.id]; else st.votos[q.id] = q.v; save(q.id); }
     else if (b.id === "cerca") { near = !near; b.setAttribute("aria-pressed", near); dirty = true; if (quiet) room = target(); } else if (b.id === "linea" && S) { S.line = S.line ? 0 : 1.6; b.setAttribute("aria-pressed", !!S.line); dirty = true; }
   });
-  $("etapa").onchange = e => show(show.id, false, e.target.value); $("nota").oninput = e => { st.nota = e.target.value; save(); };
-  try { st = clean(JSON.parse(localStorage.getItem(KEY))); touched = !!localStorage.getItem(OWED); } catch (e) { /* nothing kept here */ } paint();
+  $("etapa").onchange = e => show(show.id, false, e.target.value); $("nota").oninput = e => { st.nota = e.target.value; save("nota"); };
+  try { st = clean(JSON.parse(localStorage.getItem(KEY))); const o = JSON.parse(localStorage.getItem(OWED)); touched = !!o; owe = o === 1 ? all() : o || {}; /* 1: kept by the page before this one */ } catch (e) { /* nothing kept here */ } paint();
   (async () => {
     try { db = window.claude && window.claude.use ? await window.claude.use("db") : false; } catch (e) { db = false; } if (!db) { db = false; return; }
-    db.doc(DOC).onSnapshot(s => { if (s.metadata && s.metadata.fromCache && !s.exists) return; const got = s.exists ? clean(s.data()) : null, first = !ready; if (first && !(s.metadata && s.metadata.fromCache)) ready = true; if (first && touched) { if (got) st = { votos: { ...got.votos, ...st.votos }, nota: st.nota || got.nota }; if (ready) save(); return; } if (first && ready && !got && (st.nota || Object.keys(st.votos).length)) { save(); return; } if (got && edits === sent && document.activeElement !== $("nota")) { st = got; paint(); } }, () => { db = false; ready = false; });
+    db.doc(DOC).onSnapshot(s => { if (s.metadata && s.metadata.fromCache && !s.exists) return; const got = s.exists ? clean(s.data()) : null, first = !ready; if (first && !(s.metadata && s.metadata.fromCache)) ready = true; if (first && touched) { if (got) st = join(got); if (ready) save(); return; } if (first && ready && !got && (st.nota || Object.keys(st.votos).length)) { owe = all(); save(); return; } if (got) { st = join(got); paint(); } }, () => { db = false; ready = false; });
   })();
 }
