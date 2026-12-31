@@ -46,7 +46,7 @@ const paint=()=>{$('que').hidden=say.votos[big]!=='cambiar';document.querySelect
 function save(){say=both();paint();keep();if(!ready){$('estado').textContent=db===false?'Guardado sólo en este navegador':'Guardando…';return}send()}
 /* What is touched while the answer comes stays owed, and its own ``save`` sends it. */
 function send(){$('estado').textContent='Guardando…';clearTimeout(timer);timer=setTimeout(async()=>{const sent={...owed,votos:{...owed.votos}},all=both();
-  try{await db.doc(DOC).set({...JSON.parse(JSON.stringify(all)),at:new Date().toISOString()});base=all;for(const i in sent.votos)if(owed.votos[i]===sent.votos[i])delete owed.votos[i];if('nota' in sent&&owed.nota===sent.nota)delete owed.nota;keep();if(!owes())$('estado').textContent='Guardado'}
+  try{await db.doc(DOC).set({...JSON.parse(JSON.stringify(all)),at:new Date().toISOString()});base=all;for(const i in sent.votos)if(owed.votos[i]===sent.votos[i])delete owed.votos[i];if('nota' in sent&&owed.nota===sent.nota)delete owed.nota;keep();if(!owes())$('estado').textContent='Guardado. No hay que enviar nada.'}
   catch(e){$('estado').textContent='Guardado sólo en este navegador'}},500)}
 $('todos').innerHTML=PAGINA.groups.map(([t,l])=>`<h3>${t}</h3><div class="g">`+l.filter(i=>K.defs[i]).map(i=>`<div class="c"><button type="button" data-id="${i}" data-ver="1"><img alt="" id="foto-${i}"><span>${K.defs[i].name||i}</span></button><div class="v"><button type="button" data-id="${i}" data-v="vale" aria-pressed="false">Vale</button><button type="button" data-id="${i}" data-v="cambiar" aria-pressed="false">Cambiar</button></div></div>`).join('')+'</div>').join('');
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -55,7 +55,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.ver){see(d.id);$('escena').scrollIntoView()}
   else if(d.v){owed.votos[d.id]=say.votos[d.id]===d.v?null:d.v;save()}
   else if(b.id==='otra')see(ids[(ids.indexOf(big)+1)%ids.length]);
-  else if(b.id==='que'){const n=$('nota'),t=(K.defs[big].name||big)+': ';if(!n.value.includes(t))n.value+=(n.value?'\n':'')+t;n.focus();n.scrollIntoView({block:'center'})}
+  else if(b.id==='que'){const n=$('nota'),t=(K.defs[big].name||big)+': ';if(!n.value.includes(t))n.value+=(n.value?'\n':'')+t;n.focus();n.setSelectionRange(n.value.length,n.value.length);n.scrollIntoView({block:'center'})}
   else if(b.id==='mas'){near=Math.min(4,near*1.35);dirty=true}else if(b.id==='menos'){near=Math.max(.8,near/1.35);dirty=true}});
 $('etapa').onchange=e=>{stage=e.target.value;show(m.id,true)};$('nota').oninput=e=>{owed.nota=e.target.value.slice(0,3000);save()};
 const cv=$('lienzo');cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;vy=(drag[0]-e.clientX)*.007;yaw+=vy;if(e.pointerType==='mouse')up=Math.max(-.12,Math.min(1.2,up+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY];dirty=true};cv.onpointerup=cv.onpointercancel=()=>{drag=null};
