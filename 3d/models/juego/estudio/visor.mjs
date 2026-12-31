@@ -32,7 +32,7 @@
   function push(n) { m.play(n); document.querySelectorAll("[data-mov]").forEach(q => q.setAttribute("aria-pressed", q.dataset.mov === n)); }
   function frame(ms) {
     requestAnimationFrame(frame); const gone = ms - last, dt = Math.min(.05, gone / 1000); last = ms; if (!seen || document.hidden || !m || busy) { count = slow = 0; return; } if (!quiet || m.now) clock += dt; else if (!dirty && drag === null && Math.abs(vy) < 1e-4) return; dirty = false;
-    if (drag === null) vy *= .92; yaw += vy; const was = m.now; m.tick(clock); if (was && !m.now) document.querySelectorAll("[data-mov]").forEach(q => q.setAttribute("aria-pressed", false)); room += (target() - room) * .09; draw();
+    if (drag === null) { yaw += vy; vy *= .92; } else vy *= .6; /* with the finger still, the piece stays still */ const was = m.now; m.tick(clock); if (was && !m.now) document.querySelectorAll("[data-mov]").forEach(q => q.setAttribute("aria-pressed", false)); room += (target() - room) * .09; draw();
     /* Few pictures but very slow ones are enough to know: waiting for 24 of them would take longest where it is most needed. One hiccup alone does not count. */
     if (ms > rest) { slow += Math.min(gone, 400); if (++count >= 24 || (slow > 900 && count > 2)) { const w = big(); if (slow / count > 42 && levels[w] < LEVELS.length - 1) { levels[w] = Math.min(LEVELS.length - 1, levels[w] + (slow / count > 150 ? 2 : 1)); size(); rest = ms + 500; } slow = count = 0; } }
   }
@@ -44,15 +44,18 @@
     window.visor = { get ready() { return !busy && !!m; }, get level() { return levels[big()]; }, show, get S() { return S; }, get m() { return m; } };
   })();
   document.addEventListener("visibilitychange", () => { rest = performance.now() + 700; slow = count = 0; });
-  const cv = $("lienzo"); cv.addEventListener("webglcontextlost", () => { m = null; $("portada").className = "foto"; $("portada").src = "fotos/" + (show.id || "chispa") + ".webp"; $("portada").hidden = false; cv.classList.remove("ya"); say("Recarga la página para moverlo"); }); cv.onpointerdown = e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (!drag) return; vy = (drag[0] - e.clientX) * .0085; if (e.pointerType !== "touch") { lift += (e.clientY - drag[1]) * .005; lift = Math.max(-.3, Math.min(1.1, lift)); } drag = [e.clientX, e.clientY]; dirty = true; }; cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+  const cv = $("lienzo"); cv.addEventListener("webglcontextlost", () => { m = null; $("portada").className = "foto"; $("portada").src = "fotos/" + (show.id || "chispa") + ".webp"; $("portada").hidden = false; cv.classList.remove("ya"); say("Recarga la página para moverlo"); }); cv.onpointerdown = e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (!drag) return; vy = (drag[0] - e.clientX) * .0085; yaw += vy; if (e.pointerType !== "touch") { lift += (e.clientY - drag[1]) * .005; lift = Math.max(-.3, Math.min(1.1, lift)); } drag = [e.clientX, e.clientY]; dirty = true; }; cv.onpointerup = cv.onpointercancel = () => { drag = null; };
   cv.onkeydown = e => { const k = { ArrowLeft: [.05, 0], ArrowRight: [-.05, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (!k) return; vy += k[0]; lift = Math.max(-.3, Math.min(1.1, lift + k[1])); dirty = true; e.preventDefault(); };
   const sizes = new ResizeObserver(size), sight = new IntersectionObserver(e => { seen = e[0].isIntersecting; }); sizes.observe($("escena")); sight.observe($("escena"));
 
   /* ---------- what the owner says ---------- */
-  const KEY = "m3d-lab-juego", DOC = "decisiones/lab-juego"; let st = { votos: {}, nota: "" }, db = null, ready = false, touched = false, timer = 0;
+  const KEY = "m3d-lab-juego", OWED = KEY + "-owed", DOC = "decisiones/lab-juego"; let st = { votos: {}, nota: "" }, db = null, ready = false, touched = false, timer = 0;
+  /* A mark is not lost: OWED stays in this browser until the database says yes, and the next visit sends it. While something has not
+     arrived yet (edits !== sent), what comes from the database never replaces it. */
+  let edits = 0, sent = 0;
   const clean = x => { const o = { votos: {}, nota: "" }; for (const i of ids) { const v = x && x.votos && x.votos[i]; if (v === "vale" || v === "cambiar") o.votos[i] = v; } if (x && typeof x.nota === "string") o.nota = x.nota.slice(0, 3000); return o; };
   const paint = () => { document.querySelectorAll(".v button").forEach(b => b.setAttribute("aria-pressed", st.votos[b.dataset.id] === b.dataset.v)); if ($("nota").value !== st.nota) $("nota").value = st.nota; };
-  function save() { touched = true; paint(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* only this browser loses it */ } if (!ready) { $("estado").textContent = db === false ? "Guardado sólo en este navegador" : "Guardando…"; return; } $("estado").textContent = "Guardando…"; clearTimeout(timer); timer = setTimeout(async () => { try { await db.doc(DOC).set({ ...JSON.parse(JSON.stringify(st)), at: new Date().toISOString() }); $("estado").textContent = "Guardado"; } catch (e) { $("estado").textContent = "Guardado sólo en este navegador"; } }, 500); }
+  function save() { touched = true; edits++; paint(); try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(OWED, "1"); } catch (e) { /* only this browser loses it */ } if (!ready) { $("estado").textContent = db === false ? "Guardado sólo en este navegador" : "Guardando…"; return; } $("estado").textContent = "Guardando…"; clearTimeout(timer); timer = setTimeout(async () => { const mine = edits; try { await db.doc(DOC).set({ ...JSON.parse(JSON.stringify(st)), at: new Date().toISOString() }); if (edits !== mine) return; sent = mine; try { localStorage.removeItem(OWED); } catch (e) { /* it will be sent again, which does no harm */ } $("estado").textContent = "Guardado"; } catch (e) { $("estado").textContent = "Guardado sólo en este navegador"; } }, 500); }
   document.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return; const q = b.dataset;
     if (q.mov) push(q.mov); else if (q.cara) { m.stop().setMood(q.cara); dirty = true; document.querySelectorAll("[data-cara]").forEach(x => x.setAttribute("aria-pressed", x === b)); document.querySelectorAll("[data-mov]").forEach(x => x.setAttribute("aria-pressed", false)); }
@@ -60,9 +63,9 @@
     else if (b.id === "cerca") { near = !near; b.setAttribute("aria-pressed", near); dirty = true; if (quiet) room = target(); } else if (b.id === "linea" && S) { S.line = S.line ? 0 : 1.6; b.setAttribute("aria-pressed", !!S.line); dirty = true; }
   });
   $("etapa").onchange = e => show(show.id, false, e.target.value); $("nota").oninput = e => { st.nota = e.target.value; save(); };
-  try { st = clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* nothing kept here */ } paint();
+  try { st = clean(JSON.parse(localStorage.getItem(KEY))); touched = !!localStorage.getItem(OWED); } catch (e) { /* nothing kept here */ } paint();
   (async () => {
     try { db = window.claude && window.claude.use ? await window.claude.use("db") : false; } catch (e) { db = false; } if (!db) { db = false; return; }
-    db.doc(DOC).onSnapshot(s => { if (s.metadata && s.metadata.fromCache && !s.exists) return; const got = s.exists ? clean(s.data()) : null, first = !ready; if (first && !(s.metadata && s.metadata.fromCache)) ready = true; if (first && touched) { if (got) st = { votos: { ...got.votos, ...st.votos }, nota: st.nota || got.nota }; if (ready) save(); return; } if (got && document.activeElement !== $("nota")) { st = got; paint(); } }, () => { db = false; ready = false; });
+    db.doc(DOC).onSnapshot(s => { if (s.metadata && s.metadata.fromCache && !s.exists) return; const got = s.exists ? clean(s.data()) : null, first = !ready; if (first && !(s.metadata && s.metadata.fromCache)) ready = true; if (first && touched) { if (got) st = { votos: { ...got.votos, ...st.votos }, nota: st.nota || got.nota }; if (ready) save(); return; } if (first && ready && !got && (st.nota || Object.keys(st.votos).length)) { save(); return; } if (got && edits === sent && document.activeElement !== $("nota")) { st = got; paint(); } }, () => { db = false; ready = false; });
   })();
 }
