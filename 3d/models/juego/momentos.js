@@ -10,9 +10,26 @@
   const NIGHT = { dir: [2.8, 5.4, 5.4], power: 1.3, sun: 0xd3dbff, key: 0xd6ddff, top: 0x9aa6e0, mid: 0x9090c4, low: 0x6c6290, back: 0xa8b4ff, dome: .46, boxes: .66, sky: ["#34346c", "#7d78b8"], ground: "#3a3464", shade: .65, exposure: .98, bloom: .5 };
 
   /* ---------- the company ---------- */
+  /* A lighter copy of a piece that is seen small among others: the points that fall in the same little cube become one, so nine
+     stickers together do not weigh as nine seen from close. The place is shared by the whole cube, or the skin would crack; the
+     direction is kept apart by sides, or the edges would look melted. */
+  const LIGHT = new WeakMap();
+  function lighter(geo, cell) {
+    const had = LIGHT.get(geo); if (had && had.cell === cell) return had.g; const P = geo.attributes.position, N = geo.attributes.normal, n = P.count; if (n < 1500 || geo.morphAttributes.position || !N) return geo;
+    const cubes = new Map(), ids = new Map(), to = new Uint32Array(n), home = [], sum = [], names = Object.keys(geo.attributes).filter(k => k !== "position"), acc = names.map(() => []);
+    for (let i = 0; i < n; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), key = Math.floor(x / cell) + "," + Math.floor(y / cell) + "," + Math.floor(z / cell); let c = cubes.get(key); if (c === undefined) { c = sum.length; cubes.set(key, c); sum.push([0, 0, 0, 0]); } const s = sum[c]; s[0] += x; s[1] += y; s[2] += z; s[3]++;
+      const side = c + ":" + Math.round(N.getX(i) * 1.1) + Math.round(N.getY(i) * 1.1) + Math.round(N.getZ(i) * 1.1); let v = ids.get(side); if (v === undefined) { v = home.length; ids.set(side, v); home.push([c, 0]); names.forEach((k, a) => { for (let j = 0; j < geo.attributes[k].itemSize; j++) acc[a].push(0); }); } to[i] = v; home[v][1]++; names.forEach((k, a) => { const t = geo.attributes[k], w = t.itemSize; for (let j = 0; j < w; j++) acc[a][v * w + j] += t.array[i * w + j]; });
+    }
+    const g = new T.BufferGeometry(), pos = new Float32Array(home.length * 3), I = geo.index ? geo.index.array : null, out = [], put3 = (a, b, c) => { a = to[a]; b = to[b]; c = to[c]; const A = home[a][0], B = home[b][0], D = home[c][0]; if (A !== B && B !== D && A !== D) out.push(a, b, c); };
+    home.forEach(([c], v) => { const s = sum[c]; pos[v * 3] = s[0] / s[3]; pos[v * 3 + 1] = s[1] / s[3]; pos[v * 3 + 2] = s[2] / s[3]; }); g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    names.forEach((k, a) => { const w = geo.attributes[k].itemSize, r = new Float32Array(acc[a].length); for (let v = 0; v < home.length; v++) { let l = home[v][1]; if (k === "normal") l = Math.hypot(acc[a][v * 3], acc[a][v * 3 + 1], acc[a][v * 3 + 2]) || 1; for (let j = 0; j < w; j++) r[v * w + j] = acc[a][v * w + j] / l; } g.setAttribute(k, new T.BufferAttribute(r, w)); });
+    const list = geo.groups.length ? geo.groups : [{ start: 0, count: I ? I.length : n, materialIndex: 0 }]; for (const q of list) { const from = out.length; for (let i = q.start; i < q.start + q.count; i += 3) I ? put3(I[i], I[i + 1], I[i + 2]) : put3(i, i + 1, i + 2); if (geo.groups.length) g.addGroup(from, out.length - from, q.materialIndex); }
+    g.setIndex(out); LIGHT.set(geo, { cell, g }); return g;
+  }
   /* An actor: a model of the game on its own little platform. ``act(move, s, now, mood)``: it is ``s`` seconds into that move. */
   class Actor {
-    constructor(set, id, o = {}) { this.id = id; this.m = m3d.make(id, o); this.box = new T.Group(); this.box.userData.guest = true; this.box.add(this.m.root); set.add(this.box); this.size = 1; }
+    constructor(set, id, o = {}) { this.id = id; this.m = m3d.make(id, o); if (o.light) this.m.root.traverse(q => { if (q.isMesh && !q.isInstancedMesh) q.geometry = lighter(q.geometry, o.light); }); this.box = new T.Group(); this.box.userData.guest = true; this.box.add(this.m.root); set.add(this.box); this.size = 1; }
     at(x, y, z, turn = 0, k = this.size) { const b = this.box; b.visible = k > .02; b.position.set(x, y, z); b.rotation.set(0, turn, 0); b.scale.setScalar(Math.max(.01, k)); return this; }
     act(n, s, now, mood) { const q = typeof n === "string" ? m3d.defs[this.id].moves[n] || m3d.MOVES[n] : n; this.m.now = q ? { n: "", q, at: now - Math.max(0, s) } : null; this.m.mood = mood || "happy"; this.m.tick(now); return this; }
     /* Where one of its hands is, seen from the stage. */
@@ -145,4 +162,70 @@
       c.star.forEach((b, k) => { const [x, y, z] = P[k], t = s - .75 - k * .42, f = clamp(t / .34, 0, 1), y1 = 2.3 * (1 - f * f), a = t - .34, j = a > 0 ? .2 * Math.abs(Math.sin(a * 11)) * Math.exp(-a * 5.5) : 0; b.at(x, y - .03 + y1 + j, z, -.12 + (1 - f) * 5, t > 0 ? .6 : 0).act(null, 0, now); if (a > 0) b.box.scale.y *= 1 - .22 * Math.exp(-a * 14); burst(c.hit[k], a / .5, x, y + .3, z + .2, .48); });
     }
   });
+
+  /* ---------- your mark goes into the table ---------- */
+  /* Five places, like the table of the class: the first one in the middle and the others on both sides, going down. */
+  const PLACE = [[0, .88, 0xffc21f], [-.68, .68, 0xd3dbe8], [.68, .53, 0xe0915a], [-1.36, .39, 0xb88fff], [1.36, .27, 0x5fe39c]];
+  moment("m-podio", "Entras en los récords", {
+    dur: 2.9, fit: { h: 2.35, w: 3.7, d: 1.5, y: 1.02 }, stages: ["Primer puesto", "Segundo puesto", "Tercer puesto", "Cuarto puesto", "Quinto puesto"],
+    cast(r, set, o, i) {
+      const steps = PLACE.map(([x, h, c], k) => { const g = prop(set, q => { W.put(q, W.rbox(.66, h, .66, .045, 5), "enamel", c, { p: [0, h / 2, 0] }); W.put(q, W.rbox(.7, .05, .7, .024, 4), "satin", 0xffffff, { p: [0, h - .012, 0] }); C.relief(q, String(k + 1), 0, h * .5 - .01, .332, Math.min(.27, h * .56), .024, "enamel", k === i ? 0xffffff : 0x3a2f5c); }); g.position.set(x, 0, 0); return g; });
+      return { i, steps, hero: new Actor(set, "chispa"), hit: stars(set, 9), paper: papers(set, 22), light: prop(set, g => { const [x, h] = PLACE[i]; for (let k = 0; k < 9; k++) { const a = (k - 4) * .36; W.put(g, W.tube([[x + Math.sin(a) * .62, h + .52 + Math.cos(a) * .62, -.3], [x + Math.sin(a) * (.78 + .1 * (k % 2)), h + .52 + Math.cos(a) * (.78 + .1 * (k % 2)), -.3]], u => .012 + .016 * Math.sin(PI * u), { rad: 10, seg: 10 }), W.light(0xffbf3a, 1.6), null); } }) };
+    },
+    play(c, s, now) {
+      /* She runs along the front, jumps to her step, and the step goes down a little with the weight. */
+      const [x, h] = PLACE[c.i], K0 = .58, from = Math.max(-2.1, x - 2.2), run = .75, fly = .5, q = clamp((s - run) / fly, 0, 1), a = s - run - fly, sink = a > 0 ? -.06 * Math.exp(-a * 7) * Math.cos(a * 22) : 0;
+      c.steps.forEach((g, k) => { g.scale.y = k === c.i ? 1 + sink : 1; }); const x1 = x - .28, px = s < run ? mix(from, x1, s / run) : mix(x1, x, q), py = s < run ? 0 : mix(0, h, q) + .55 * up(q) * (q < 1 ? 1 : 0), z = s < run ? .78 : mix(.78, .02, ease(q));
+      c.hero.at(px, a > 0 ? h * (1 + sink) : py, z, s < run ? .9 : mix(.9, 0, ease(q)), K0); if (s < run) c.hero.act("corre", s, now); else if (a < 0) c.hero.act("jump", .3 + .42 * q, now, "wow"); else c.hero.act("viva", a, now);
+      const l = ease(a, .25, .5); c.light.visible = l > .02; burst(c.hit, a / .6, x, h + .5, .3, .8); rain(c.paper, a - .1, 1.8, 2.4, .25, .75, 4);
+    }
+  });
+
+  /* ---------- what nobody celebrates today ---------- */
+  moment("m-cinco", "Las cinco Chispas", {
+    dur: 2.8, fit: { h: 2.05, w: 4.3, d: 1.2, y: .95 }, 
+    cast(r, set) { return { all: m3d.defs.chispa.stages.map(n => new Actor(set, "chispa", { stage: n, light: .0075 })), hit: stars(set, 11, [0xffc21f, 0x5fe39c, 0xb88fff, 0xff8ab6, 0x86dcff]), paper: papers(set, 24) }; },
+    play(c, s, now) {
+      /* One after another they drop in, from the sides to the middle; when all are there they jump together. */
+      c.all.forEach((b, i) => { const k = [0, 1, 2, 3, 4][i], x = (k - 2) * .83, z = .34 - .2 * Math.abs(k - 2), order = [4, 2, 0, 3, 1][k], t0 = .1 + .2 * (4 - order), q = clamp((s - t0) / .34, 0, 1), together = 1.45 + .05 * Math.abs(k - 2), a = s - t0 - .34; b.at(x, 1.9 * (1 - q * q), z, -.1 * (k - 2), q > 0 ? .84 : 0); if (s < together) b.act(a < 0 ? "jump" : a < .22 ? { dur: .22, f(j, u) { j("body", "sy", -.2 * up(u)); j("body", "sx", .1 * up(u)); j("armL", "rz", .5 * up(u)); j("armR", "rz", -.5 * up(u)); } } : null, a < 0 ? .45 : a, now); else b.act("viva", s - together, now); });
+      burst(c.hit, (s - 1.7) / .7, 0, 1.45, .3, 1.5); rain(c.paper, s - 1.75, 2, 2.2, .3, .8, 6);
+    }
+  });
+  const ALBUM = ["deberes", "noche", "cosechadora", "escudos", "rayos", "brocoli", "agachado", "granja", "luna"];
+  moment("m-album", "Las nueve pegatinas", {
+    dur: 3.5, fit: { h: 2.35, w: 3.5, d: 1.1, y: 1.1 },
+    cast(r, set) {
+      /* The page of an album with its rings: nine places, and the last one still empty. */
+      const page = prop(set, g => { W.put(g, W.rbox(2.12, 2.16, .07, .05, 5), "card", 0x6a5be0, { p: [0, 0, -.06] }); W.put(g, W.rbox(1.98, 2.02, .03, .03, 3), "paper", 0xfffaf0, { p: [.03, 0, -.02] }); for (let i = 0; i < 9; i++) W.put(g, W.rbox(.56, .56, .012, .05, 4), "paper", 0xe4def2, { p: [(i % 3 - 1) * .625 + .05, .625 - (i / 3 | 0) * .625, .0] }); for (let i = 0; i < 7; i++) W.put(g, new T.TorusGeometry(.085, .017, 12, 40), "chrome", 0xe4e8f2, { p: [-1.06, (i - 3) * .29, -.02], r: [PI / 2, 0, 0] }); });
+      return { page, item: ALBUM.map(n => new Actor(set, "peg-" + n, { light: .013 })), hero: new Actor(set, "chispa"), hit: stars(set, 11), big: prop(set, g => { W.put(g, W.lathe([[0, -.03], [.23, -.03, .01], [.25, 0, .02], [.23, .03, .01], [0, .03]], { seg: 60 }), "brass", 0xffc93a, { r: [PI / 2, 0, 0] }); C.relief(g, "9", 0, 0, .036, .22, .026, "enamel", 0xc2410c); for (const d of [-1, 1]) W.put(g, W.cut(W.shape([[-.07, 0], [.07, 0], [.07, -.3], [0, -.22], [-.07, -.3]]), .016, .005), "cloth", 0xff5a7a, { p: [.09 * d, -.16, -.03], r: [0, 0, .25 * d] }); }) };
+    },
+    play(c, s, now) {
+      const X0 = -.52, Y0 = 1.13, K0 = .5, slap = .95, place = i => [X0 + (i % 3 - 1) * .625 + .05, Y0 + .625 - (i / 3 | 0) * .625], a = s - slap; put(c.page, X0, Y0, 0).rotation.set(0, 0, 0);
+      /* She has the last one in her glove, jumps and sticks it; then the nine of them jump one after another. */
+      const [lx, ly] = place(8), q = ease(s, .5, slap), hx = 1.18, hold = [hx - .58, .98], wave = i => { const t = a - .3 - ((i % 3) + (2 - (i / 3 | 0))) * .11; return t > 0 && t < .4 ? up(t / .4) : 0; };
+      c.item.forEach((b, i) => { const [x, y] = place(i), w = wave(i), last = i === 8, u = last ? q : 1; b.at(mix(hold[0], x, u), mix(hold[1], y, u) - .27 * (last && u < 1 ? 1 : 1) + .05 * w + (last ? .32 * up(q) * (q < 1 ? 1 : 0) : 0), mix(.5, .02, u) + .16 * w, 0, K0 * (1 + .16 * w) * (last && a > 0 && a < .2 ? 1 + .12 * up(a / .2) : 1)).act(null, 0, now); b.box.rotation.z = .16 * w * (i % 2 ? 1 : -1) + (last ? -.18 * (1 - u) + .03 * Math.sin(now * 3) * (1 - u) : 0); });
+      c.hero.at(hx, 0, .32, -.34, .86); if (a < .35) c.hero.act({ dur: 9, f(j, k, t, r) { const jump = up((s - .5) / .62) * (s < 1.12 ? 1 : 0); j("root", "y", .34 * jump); j("body", "sy", -.12 * up((s - .36) / .22) + .06 * jump); reach(j, -1, [-.6 - .12 * q, mix(1.02, .92, q), .3], 1, { from: [.407, .76, .06] }); j("armL", "rz", .5 * jump); r.gaze = [-.35, .1 - .2 * q]; r.feel = s < .5 ? "brave" : "laugh"; } }, s, now); else c.hero.act("viva", a - .35, now);
+      burst(c.hit, (a - .02) / .55, lx, ly, .3, .6); const g = ease(a, 1.15, 1.4), m = a - 1.15; put(c.big, X0 + .98, Y0 + 1.02, .14, g * (1 + .4 * up(m / .35) * (m < .35 ? 1 : 0))); c.big.rotation.set(0, (1 - g) * 5, -.12);
+    }
+  });
+
+  /* ---------- the tortoise and the hare ---------- */
+  /* Chispa sitting on somebody: her legs to both sides and forward. ``u``: how much she raises her arms. */
+  const ride = (u, mood) => ({ dur: 99, f(a, k, t, r) { const b = Math.sin(t * 4); for (const [n, d] of [["L", 1], ["R", -1]]) { a("leg" + n, "rx", -1.25); a("leg" + n, "rz", .62 * d); a("leg" + n, "y", -.05); reach(a, d, [.3, .52, .42], 1 - u, { from: [.36, .66, .2] }); a("arm" + n, "rz", d * (1.95 + .06 * b) * u); a("arm" + n, "sy", .25 * u); } a("glow", "sx", .35 * u); a("glow", "sy", .35 * u); a("glow", "sz", .35 * u); r.feel = mood; } });
+  function rider(id, o) {
+    moment(id, o.name, {
+      dur: o.dur, fit: { h: 2.55, w: 3.5, d: 1.5, y: 1.2 },
+      cast(r, set) { return { beast: new Actor(set, o.beast), hero: new Actor(set, "chispa"), heart: [...Array(o.hearts)].map(() => new Actor(set, "corazon")), dust: puffs(set, 9, 0xf4e6d2) }; },
+      play(c, s, now, set) {
+        const end = o.stop, going = s < end, q = o.fast ? 1 - Math.pow(1 - clamp(s / end, 0, 1), 2.2) : clamp(s / end, 0, 1), x = mix(-2.7, -.06, q), a = s - end, turn = mix(1.02, .5, ease(a, 0, .4)); c.beast.at(x, 0, 0, turn, o.k).act(going ? o.move : a < o.bow ? o.hello : null, going ? s * (o.fast ? 1.15 : 1) : a, now);
+        if (o.fast && a > -.12 && a < .5) c.beast.box.rotation.x = -.16 * up((a + .12) / .62);
+        const v = c.beast.m.anchors.saddle; v.updateWorldMatrix(true, false); const p = set.worldToLocal(v.getWorldPosition(new T.Vector3())); c.hero.at(p.x, p.y - .17 * .7, p.z, turn - .12, .7).act(ride(ease(a, .1, .35), a > .1 ? "laugh" : o.fast ? "wow" : "happy"), now, now); c.hero.box.rotation.z = going ? (o.fast ? -.1 : .04 * Math.sin(s * 4.2)) : 0;
+        c.heart.forEach((b, i) => { const t = a - .3 - i * .16, f = (i - (o.hearts - 1) / 2), g = ease(t, 0, .2); b.at(f * .47, 2.02 - .07 * f * f, .2, 0, t > 0 ? .4 * g * (1 + .35 * up(t / .3) * (t < .3 ? 1 : 0)) : 0); if (t > 0) b.act(null, 0, now); });
+        c.dust.forEach((g, i) => { const t0 = o.fast ? .08 + i * .075 : 9, t = (s - t0) / .7, xx = mix(-2.7, -.06, 1 - Math.pow(1 - clamp(t0 / end, 0, 1), 2.2)) - .45; put(g, xx - .25 * t, .09 + .18 * t, .15 * Math.sin(i * 2), t > 0 && t < 1 ? (.7 + .9 * t) * Math.min(1, (1 - t) * 2) : 0); });
+      }
+    });
+  }
+  rider("m-tortuga", { name: "Modo tortuga: 5 vidas", beast: "tortuga", move: "anda", hello: "saluda", bow: 1.85, hearts: 5, dur: 4.4, stop: 2.3, k: 1 });
+  rider("m-liebre", { name: "Modo liebre: a toda velocidad", beast: "liebre", move: "corre", hello: "saluda", bow: 1.65, hearts: 3, dur: 2.6, stop: .8, k: 1.05, fast: true });
+  m3d.shared.escena = { Actor, prop, put, stars, burst, puffs, moment };
 })();

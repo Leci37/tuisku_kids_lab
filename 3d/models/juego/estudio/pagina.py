@@ -10,7 +10,10 @@ from PIL import Image
 HERE = pathlib.Path(__file__).resolve().parent
 JUEGO, M3D = HERE.parent, HERE.parents[2]
 FOTOS = HERE / "fotos"
-SEEN = {  # how each piece looks best; the rest, from three quarters
+SEEN = {  # how each piece looks best; the rest, from three quarters. With its model before the @, when the card is one of its movements
+    "g-sorpresa": "chispa@view=.2,move=sorpresa,k=.999,room=1.24", "g-susto": "chispa@view=.2,move=susto,k=.999,room=1.18", "g-escucha": "chispa@view=.05,move=escucha,k=.3,room=1.34", "g-senala": "chispa@view=.05,move=senala,k=.999,room=1.34",
+    "m-pilla": "view=.04,room=.86,up=.16", "m-nueva": "view=.04,room=.92", "m-viaje": "view=.04,room=.88", "m-duo": "view=.02,room=.82,up=.16", "m-cosechadora": "view=.04,room=.84,up=.16",
+    "m-podio": "view=.02,room=.9,up=.14", "m-album": "view=.04,room=.92", "m-cinco": "view=.0,room=.84,up=.12", "m-tortuga": "view=.04,room=.9", "m-liebre": "view=.04,room=.9", "m-boton": "view=.0,room=.86,up=.2", "m-palmada": "view=.0,room=.86,up=.2", "m-mano": "view=.0,room=.86,up=.2",
     "chispa": "view=.35", "deberes": "view=.35,up=.3", "mates": "view=.3", "crater": "up=.46,room=1.1", "cosechadora": "view=0,up=.2",
     "cactus": "view=.3", "cactus2": "view=.2", "brocoli": "view=.4", "coche": "view=-.5,up=.2", "valla": "view=.35", "gallina": "view=.7", "cerdo": "view=.6",
     "paca": "view=.35", "pacaMini": "view=.35", "roca": "view=.15", "alien": "view=.3", "nubarron": "view=.2", "examen": "view=.25", "avion": "view=.0,up=.25",
@@ -44,12 +47,12 @@ def fotos(want):
     rest = [i for i in want if i != "portada"]
     for k in range(0, len(rest), 6):
         some = rest[k:k + 6]
-        photo([f"{i}@{SEEN.get(i, 'view=.3')}" for i in some], some)
+        photo([s if "@" in s else f"{i}@{s}" for i in some for s in [SEEN.get(i, "view=.3")]], some)
 
 
 def montar(out):
     out = pathlib.Path(out)
-    for d in ("js", "fotos", "hoy"):
+    for d in ("js", "fotos", "hoy", "filmado"):
         shutil.rmtree(out / d, ignore_errors=True)
         (out / d).mkdir(parents=True)
     shutil.copy(HERE / "visor.html", out / "index.html")
@@ -61,8 +64,10 @@ def montar(out):
         shutil.copy(f, out / "fotos" / f.name)
     for f in (JUEGO / "hoy").glob("*.svg"):
         shutil.copy(f, out / "hoy" / "".join(c for c in unicodedata.normalize("NFD", f.name) if not unicodedata.combining(c)))
-    files = [f for f in out.rglob("*") if f.is_file() and f.relative_to(out).parts[0] in ("js", "fotos", "hoy", "index.html", "visor.js")]
-    print(len(files), "files,", sum(f.stat().st_size for f in files) // 1024, "KB; photos missing:", lost or "none")
+    for f in (M3D / "filmado").glob("*.webp"):
+        shutil.copy(f, out / "filmado" / f.name)
+    files = [f for f in out.rglob("*") if f.is_file() and f.relative_to(out).parts[0] in ("js", "fotos", "hoy", "filmado", "index.html", "visor.js")]
+    print(len(files), "files,", sum(f.stat().st_size for f in files) // 1024, "KB; photos missing:", lost or "none", "; films missing:", [i for i in ids() if i[:2] in ("g-", "m-") and not (M3D / "filmado" / f"{i}.webp").exists()] or "none")
 
 
 if __name__ == "__main__":
