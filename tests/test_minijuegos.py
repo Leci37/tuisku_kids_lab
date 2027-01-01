@@ -393,8 +393,8 @@ def test_red_light_green_light_sends_you_back_if_you_move_in_red(open_page, sim)
     assert text(page, "#rl-btn") == "■ Parar"
     assert rl_state(page) == "go"
     assert text(page, "#rl-state") == "🟢 ¡Avanza!"
-    wait_for(lambda: lit(sim.board.leds) == "green")
-    assert sim.board.mode == "manual"
+    # En automático la placa ya empieza en verde: hay que esperar al verde de la orden.
+    wait_for(lambda: sim.board.mode == "manual" and lit(sim.board.leds) == "green")
 
     # En verde se avanza, y el muñeco avanza por la pista.
     stand_at(page, sim, 50)
@@ -441,7 +441,7 @@ def test_red_light_green_light_sends_you_back_if_you_move_in_red(open_page, sim)
     assert text(page, "#rl-btn") == "¡Otra vez!"
     wait_for(lambda: lit(sim.board.leds) == "green")
     # Las luces del final dejan la placa en manual, pero Chispa sigue celebrándolo.
-    run_until(page, lambda: sim.board.mode == "manual" and len(sim.board.light_log) == 12)
+    wait_for(lambda: sim.board.mode == "manual" and len(sim.board.light_log) == 12)
     page.clock.run_for(400)
     assert text(page, "[data-say]") == "¡Has llegado a la placa! 🏁"
     assert [lit(leds) for leds in sim.board.light_log] == [
