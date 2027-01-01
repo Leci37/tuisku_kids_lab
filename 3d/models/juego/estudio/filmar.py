@@ -111,7 +111,7 @@ def webp(raw, w, h, loops):
     """With a clear background every picture is stored almost whole, so what counts is how many there are and how big."""
     change = moves(raw)
     seconds = len(raw) / FPS
-    for scale in (1, .88, .78, .7, .62):
+    for scale in (1, .88, .78, .7, .62, .55, .5):
         size = round(w * scale), round(h * scale)
         pics = [soft(im.resize(size, Image.Resampling.LANCZOS)) for im in raw]
         for q in (62, 48):
