@@ -73,7 +73,7 @@
   const cast = (set, foe = "cactus") => ({ hero: new Actor(set, "chispa"), foe: [new Actor(set, foe, { light: .007 }), new Actor(set, foe, { light: .007 })] });
   function jumper(c, s, now) {
     const top = T2 + FLY * .5, q1 = clamp((s - T1 - .06) / FLY, 0, 1), still = s >= top, q2 = clamp((s - T2 - .06) / FLY, 0, .5), q = s < T2 ? q1 : q2, air = q > 0 && q < 1, y = .5 * up(q) + (still ? .018 * Math.sin((s - top) * 2.2) : 0);
-    c.hero.at(HX, y, .04, -.16, K0); if (air) c.hero.act("jump", .3 + .42 * q, now, "celebrate"); else c.hero.act({ dur: 1e6, f(a, k, t, r) { const near = Math.max(up((s - T1 + .5) / .56), up((s - T2 + .5) / .56)) * (s < T2 + .06 ? 1 : 0), land = up((s - T1 - .06 - FLY) / .2); a("body", "sy", -.1 * near - .13 * land); a("body", "sx", .05 * near + .06 * land); a("armL", "rz", -.3 * near); a("armR", "rz", .3 * near); r.gaze = [.3 * near, -.15 * near]; } }, s, now);
+    c.hero.at(HX, y, .04, -.16, K0); if (air) c.hero.act("jump", .2 + .65 * q, now, "celebrate"); else c.hero.act({ dur: 1e6, f(a, k, t, r) { const near = Math.max(up((s - T1 + .5) / .56), up((s - T2 + .5) / .56)) * (s < T2 + .06 ? 1 : 0), land = up((s - T1 - .06 - FLY) / .2); a("body", "sy", -.1 * near - .13 * land); a("body", "sx", .05 * near + .06 * land); a("armL", "rz", -.3 * near); a("armR", "rz", .3 * near); r.gaze = [.3 * near, -.15 * near]; } }, s, now);
     c.foe.forEach((b, i) => { const at = (i ? T2 : T1) + .06 + FLY * .5, t = Math.min(s - at, i ? 0 : 9), x = HX - V * t, k = W.smooth(2.15, 1.85, x) * W.smooth(.12, .42, x); b.at(x, 0, .04, -.25, .44 * k).act(null, 0, now); });
   }
   const pressed = s => Math.max(soft((s - T1 + .16) / .5, .32, .5), s < T2 - .16 ? 0 : ease(s, T2 - .16, T2)), FIT = { h: 2.6, w: 4.06, d: 1.2, y: 1.15 },

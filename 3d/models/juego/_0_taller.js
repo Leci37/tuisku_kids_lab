@@ -306,7 +306,7 @@
   const clock = () => { let was = null; return t => { const d = was === null ? -1 : t - was; was = t; return d >= 0 && d <= .1 ? d : -1; }; };
   const near = (from, to, d, speed = 24) => (d < 0 || from === undefined ? to : to + (from - to) * Math.exp(-d * speed));
   /* ``s``: {k: what is seen, u: how open it is, from 0 to 1}. */
-  const swap = (s, k, d) => { if (d < 0 || s.k === undefined) { s.k = k; s.u = 1; } else if (s.k !== k) { s.u -= d / .05; if (s.u <= 0) { s.k = k; s.u = 0; } } else s.u = Math.min(1, s.u + d / .08); return .1 + .9 * s.u * (2 - s.u); };
+  const swap = (s, k, d) => { if (d < 0 || s.k === undefined) { s.k = k; s.u = 1; } else if (s.k !== k) { s.u -= d / .05; if (s.u <= 0) { s.k = k; s.u = 0; } } else s.u = Math.min(1, s.u + d / .08); return .2 + .8 * s.u * (2 - s.u); };
   /* Bright dark eyes without white, as the ones of a soft toy: for who has them drawn that way. ``z(x, y)``: the skin. */
   function beads(r, parent, z, o) {
     const a = { x: .15, y: 0, s: .07, tall: 1.35, iris: 0x7a4a1c, turn: .3, ...o }, set = [], J = (p, n, at) => { const j = new T.Group(); j.userData.joint = n; if (at) j.position.set(...at); p.add(j); return j; }, s = a.s;

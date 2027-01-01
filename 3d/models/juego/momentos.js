@@ -189,7 +189,7 @@
       /* She runs along the front, jumps to her step, and the step goes down a little with the weight. */
       const [x, h] = PLACE[c.i], K0 = .58, from = Math.max(-2.1, x - 2.2), run = .75, fly = .5, q = clamp((s - run) / fly, 0, 1), a = s - run - fly, sink = a > 0 ? -.06 * Math.exp(-a * 7) * Math.cos(a * 22) : 0;
       c.steps.forEach((g, k) => { g.scale.y = k === c.i ? 1 + sink : 1; }); const x1 = x - .28, px = s < run ? mix(from, x1, s / run) : mix(x1, x, q), py = s < run ? 0 : mix(0, h, q) + .2 * up(q) * (q < 1 ? 1 : 0), z = s < run ? .78 : mix(.78, .02, ease(q));
-      c.hero.at(px, a > 0 ? h * (1 + sink) : py, z, s < run ? .9 : mix(.9, 0, ease(q)), K0); if (s < run) c.hero.act("corre", s, now); else if (a < 0) c.hero.act("jump", .3 + .42 * q, now, "wow"); else c.hero.act("viva", a, now);
+      c.hero.at(px, a > 0 ? h * (1 + sink) : py, z, s < run ? .9 : mix(.9, 0, ease(q)), K0); if (s < run) c.hero.act("corre", s, now); else if (a < 0) c.hero.act("jump", .2 + .65 * q, now, "wow"); /* its stretch in the air, from floor to floor */ else c.hero.act("viva", a, now);
       const l = ease(a, .25, .5); c.light.visible = l > .02; burst(c.hit, a / .6, x, h + .5, .3, .8); rain(c.paper, a - .1, 1.8, 2.4, .25, .75, 4);
     }
   });
@@ -205,7 +205,7 @@
         for (const d of [1, -1]) { const n = k + d; if (n < 0 || n > 4) { a(d > 0 ? "armL" : "armR", "rz", d * (-.3 * bend * (1 - u) + 1.95 * u + .06 * sway)); continue; } const x = (X(n) - X(k)) / 2, z = (Z(n) - Z(k)) / 2; reach(a, d, [d * (x * Math.cos(turn) - z * Math.sin(turn)) / .84 - .035, 1.04 + .015 * sway, (x * Math.sin(turn) + z * Math.cos(turn)) / .84 + .1], u, { from: [.395, .78, .07] }); }
       } });
       /* One after another they drop in, from the sides to the middle; when all are there they jump together. */
-      c.all.forEach((b, i) => { const k = [0, 1, 2, 3, 4][i], x = (k - 2) * .83, z = .34 - .2 * Math.abs(k - 2), order = [4, 2, 0, 3, 1][k], t0 = .1 + .2 * (4 - order), q = clamp((s - t0) / .34, 0, 1), together = 1.5, a = s - t0 - .34; b.at(x, 1.9 * (1 - q * q), z, -.1 * (k - 2), q > 0 ? .84 : 0); if (s < together) b.act(a < 0 ? "jump" : a < .22 ? { key: "land", dur: .22, f(j, u) { j("body", "sy", -.2 * up(u)); j("body", "sx", .1 * up(u)); j("armL", "rz", .5 * up(u)); j("armR", "rz", -.5 * up(u)); } } : null, a < 0 ? .45 : a, now); else b.act(hands(k), s - together, now); });
+      c.all.forEach((b, i) => { const k = [0, 1, 2, 3, 4][i], x = (k - 2) * .83, z = .34 - .2 * Math.abs(k - 2), order = [4, 2, 0, 3, 1][k], t0 = .1 + .2 * (4 - order), q = clamp((s - t0) / .34, 0, 1), together = 1.5, a = s - t0 - .34; b.at(x, 2.5 * (1 - q * q), z, -.1 * (k - 2), q > 0 ? .84 : 0); if (s < together) b.act(a < 0 ? { key: "fall", dur: 1e6, f(j, u, t) { const f = .12 * Math.sin(t * 22 + k); j("body", "sy", .06); j("armL", "rz", 1.7 + f); j("armR", "rz", -1.7 + f); j("legL", "rx", .35 + f); j("legR", "rx", .2 - f); } } : a < .22 ? { key: "land", dur: .22, f(j, u) { j("body", "sy", -.2 * up(u)); j("body", "sx", .1 * up(u)); j("armL", "rz", .5 * up(u)); j("armR", "rz", -.5 * up(u)); } } : null, a < 0 ? s : a, now); else b.act(hands(k), s - together, now); });
       burst(c.hit, (s - 1.7) / .7, 0, 1.45, .3, 1.5); rain(c.paper, s - 1.75, 2, 2.2, .3, .8, 6);
     }
   });
