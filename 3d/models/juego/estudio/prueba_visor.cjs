@@ -59,6 +59,10 @@ const turn = (a, b) => Math.abs(b - a), doc = b => (b.doc ? JSON.parse(b.doc) : 
   const go = async (id, cost, secs) => { const p = v.page.visor.show(id, true); await v.frame(30); await p; const t = now; while (now - t < secs * 1000) await v.frame(1, cost(v.page.visor.level)); return v.page.visor.level; };
   const one = await go("chispa", () => 16, 3), slow = await go("mundo-campo", q => [1000, 600, 300, 90, 40][q], 12), back = await go("chispa", () => 16, 3); ok("un mundo lento se aligera y la pieza suelta conserva su nitidez", one === 0 && slow === 4 && back === 0, [one, slow, back].join(" → "));
   await go("mundo-luna", () => 16, 1); const dark = () => v.page.document.getElementById("escena").on.noche, moon = dark(); await go("copa", () => 16, 1); ok("de noche el título de la página es claro, y de día oscuro", moon === true && dark() === false);
+  /* A scene asks for its company one by one; who looks at another piece meanwhile stays there. */
+  { const def = v.page.m3d.defs["m-album"], seen = []; let hired = 0; def.ready = async (st, pause) => { for (let i = 1; i <= 5; i++) { hired++; if ((await pause(i, 5)) === false) return false; seen.push(v.page.document.getElementById("aviso").textContent); } return true; };
+    const p = v.page.visor.show("m-album", true); await v.frame(4); const q = v.page.visor.show("copa", true); await v.frame(40); await p; await q; ok("cambiar de pieza mientras se prepara una escena: se queda la última", hired < 5 && v.page.document.getElementById("nombre").textContent.startsWith("Copa"), hired + " de 5 preparadas, " + v.page.document.getElementById("nombre").textContent);
+    hired = 0; await go("m-album", () => 16, 1); ok("  y si se espera, dice por cuál va y sale", hired === 5 && seen.some(t => /\d de 5/.test(t)) && /pegatinas/.test(v.page.document.getElementById("nombre").textContent), seen.slice(-1)[0]); }
   let n = 0; const hiccup = await go("cactus", () => (++n === 30 ? 2000 : 16), 4); ok("un tirón suelto no baja la nitidez", hiccup === 0); v.open = false;
   console.log("fallos:", bad); process.exit(bad ? 1 : 0);
 })();

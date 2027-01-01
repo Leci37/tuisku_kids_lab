@@ -27,16 +27,25 @@
     const list = geo.groups.length ? geo.groups : [{ start: 0, count: I ? I.length : n, materialIndex: 0 }]; for (const q of list) { const from = out.length; for (let i = q.start; i < q.start + q.count; i += 3) I ? put3(I[i], I[i + 1], I[i + 2]) : put3(i, i + 1, i + 2); if (geo.groups.length) g.addGroup(from, out.length - from, q.materialIndex); }
     g.setIndex(out); LIGHT.set(geo, { cell, g }); return g;
   }
+  /* A scene needs up to eleven whole models. Made all at once the page stays frozen for many seconds, so whoever shows a scene may
+     ask first for its company one by one (``ready``); they wait in ``POOL`` until the scene takes them. ``roll``: while it is a
+     list, the actors only sign it, which is how the company of a scene is known without writing it twice. */
+  const POOL = new Map(), sign = (id, o) => id + JSON.stringify(o); let roll = null;
+  function build(id, o) { const m = m3d.make(id, o); if (o.light) m.root.traverse(q => { if (q.isMesh && !q.isInstancedMesh) q.geometry = lighter(q.geometry, o.light); }); return m; }
+  async function ready(list, pause) {
+    const names = new Set(list.map(q => sign(...q))), got = new Map(); for (const [k, l] of POOL) if (!names.has(k)) { l.forEach(m => m.dispose()); POOL.delete(k); }
+    for (let i = 0; i < list.length; i++) { const k = sign(...list[i]), n = (got.get(k) || 0) + 1, l = POOL.get(k) || []; got.set(k, n); POOL.set(k, l); if (l.length < n) { l.push(build(...list[i])); if ((await pause(i + 1, list.length)) === false) return false; } } return true;
+  }
   /* An actor: a model of the game on its own little platform. ``act(move, s, now, mood)``: it is ``s`` seconds into that move. */
   class Actor {
-    constructor(set, id, o = {}) { this.id = id; this.m = m3d.make(id, o); if (o.light) this.m.root.traverse(q => { if (q.isMesh && !q.isInstancedMesh) q.geometry = lighter(q.geometry, o.light); }); this.box = new T.Group(); this.box.userData.guest = true; this.box.add(this.m.root); set.add(this.box); this.size = 1; }
+    constructor(set, id, o = {}) { this.id = id; if (roll) { roll.push([id, o]); return; } const l = POOL.get(sign(id, o)); this.m = (l && l.pop()) || build(id, o); this.box = new T.Group(); this.box.userData.guest = true; this.box.add(this.m.root); set.add(this.box); this.size = 1; }
     at(x, y, z, turn = 0, k = this.size) { const b = this.box; b.visible = k > .02; b.position.set(x, y, z); b.rotation.set(0, turn, 0); b.scale.setScalar(Math.max(.01, k)); return this; }
     act(n, s, now, mood) { const q = typeof n === "string" ? m3d.defs[this.id].moves[n] || m3d.MOVES[n] : n; this.m.now = q ? { n: "", q, at: now - Math.max(0, s) } : null; this.m.mood = mood || "happy"; this.m.tick(now); return this; }
     /* Where one of its hands is, seen from the stage. */
     hand(n, set) { const a = this.m.anchors["hand" + n]; a.updateWorldMatrix(true, false); return set.worldToLocal(a.getWorldPosition(new T.Vector3())); }
   }
   /* A thing of the stage that is not a model of its own: built and joined here, moved by the scene. */
-  const prop = (set, f) => { const g = new T.Group(); g.userData.guest = true; f(g); W.fuse(g); set.add(g); return g; };
+  const prop = (set, f) => { const g = new T.Group(); if (roll) return g; g.userData.guest = true; f(g); W.fuse(g); set.add(g); return g; };
   const put = (g, x, y, z, k = 1) => { g.visible = k > .02; g.position.set(x, y, z); g.scale.setScalar(Math.max(.001, k)); return g; };
   /* Little stars that jump out of a point, and papers that fall and stay on the floor. */
   const stars = (set, n, c = [0xffc21f, 0xffffff]) => [...Array(n)].map((_, i) => prop(set, g => W.put(g, C.starGeo(i % 2 ? .07 : .11, .035), "candy", c[i % c.length])));
@@ -50,6 +59,7 @@
   function moment(id, name, d) {
     W.define(id, {
       kind: "scene", name, stages: d.stages, up: d.up || .13,
+      ready(stage, pause) { let l; roll = []; try { d.cast(null, null, { stage }, Math.max(0, (d.stages || []).indexOf(stage))); } finally { l = roll; roll = null; } return ready(l, pause); },
       build(W, o) { const r = W.rig(); r.set = r.add("set", r.body, [0, 0, 0]); r.o = o; r.fit = d.fit; const l = typeof d.luz === "function" ? d.luz(o) : d.luz; if (l) r.luz = l; if (d.floor === false) r.noFloor = true; return r; },
       tick(r, t, m) { const on = m.now && m.now.at !== null; if (!r.cast) { r.cast = d.cast(r, r.set, r.o, Math.max(0, (d.stages || []).indexOf(r.o.stage))); } r.set.updateWorldMatrix(true, false); d.play(r.cast, on ? t - m.now.at : d.dur + 7 + t, on ? t : t + 50, r.set); },
       moves: { cuenta: { dur: d.dur, hold: true, label: "Verlo otra vez", f() {} } }
@@ -61,7 +71,7 @@
   const FOE = [
     ["Cactus", "cactus", 1, .5, -.25, "pincha"], ["Dos cactus", "cactus2", .95, .66, -.2, "pincha"], ["Brócoli", "brocoli", 1, .55, -.3, "sacude"], ["Montón de deberes", "deberes", 1, .62, -.3, "crece"], ["Libro de mates", "mates", .9, .48, -.3, "salto"], ["Coche", "coche", .8, .72, -.5, "frena", 0, .82],
     ["Valla", "valla", 1, .62, -.35, "tabla"], ["Gallina con prisa", "gallina", 1, .45, -.8, "aletea"], ["Cerdo dormilón", "cerdo", .95, .62, -.5, "despierta"], ["Paca de paja", "paca", 1, .6, -.6, "bota"], ["Roca lunar", "roca", 1.1, .6, -.25, "flota"], ["Cráter", "crater", .8, .55, -.1, "polvo", 0, .82, { flat: true }], ["Marciano", "alien", .9, .4, -.45, "antena"],
-    ["Nubarrón", "nubarron", .72, .5, -.3, "relampago", .32, .8], ["Examen sorpresa", "examen", .95, .5, -.3, "aletea", .5], ["Avión de papel", "avion", .9, .6, -.2, "rizo", .45], ["Súper Cosechadora", "cosechadora", .42, .72, -.5, "avanza", 0, .76]
+    ["Nubarrón", "nubarron", .72, .5, -.3, "relampago", .32, .96], ["Examen sorpresa", "examen", .95, .5, -.3, "aletea", .5], ["Avión de papel", "avion", .9, .6, -.2, "rizo", .45], ["Súper Cosechadora", "cosechadora", .42, .72, -.5, "avanza", 0, .76]
   ];
   moment("m-pilla", "¡Te ha pillado!", {
     dur: 3.9, fit: { h: 1.95, w: 3.3, d: 1.3, y: .8 }, stages: FOE.map(f => f[0]),
