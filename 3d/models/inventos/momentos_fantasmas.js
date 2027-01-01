@@ -52,7 +52,7 @@
   }));
 
   /* ---------- the end of the hunt against the clock ---------- */
-  const JAR = [-.3, .2, 0], RAD = .6, MANY = 8, TINT = [0xffffff, 0xd2fbe6, 0xffdcee, 0xd8e4ff, 0xfff0c8, 0xe9dcff, 0xffffff, 0xd2f6fb], SEAT = [[-.04, .15, .2], [-.3, .2, -.08], [.3, .18, -.04], [-.18, .52, .14], [.19, .56, .12], [.02, .5, -.24], [-.15, .8, -.06], [.15, .82, .0]];
+  const JAR = [-.3, .2, 0], RAD = .6, MANY = 8, TINT = [0xffffff, 0xd2fbe6, 0xffdcee, 0xd8e4ff, 0xfff0c8, 0xe9dcff, 0xffffff, 0xd2f6fb], SEAT = [[-.04, .15, .2], [-.3, .2, -.08], [.3, .18, -.04], [-.18, .52, .14], [.19, .56, .12], [-.14, .77, .0], [.17, .82, -.04], [.02, .5, -.24]];
   function jar(r, g) {
     const P = [[0, .0], [.5, 0], [.575, .03, .05], [.6, .12, .05], [.6, .92, .1], [.56, 1.06, .1], [.45, 1.15, .05], [.44, 1.2, .01], [.455, 1.215, .01], [.455, 1.24, .01], [.435, 1.255, .01], [.455, 1.27, .01], [.455, 1.295, .01], [.44, 1.31, .01], [.415, 1.31, .01]], IN = [[.41, 1.3], [.405, 1.17, .05], [.52, 1.03, .1], [.56, .9, .1], [.56, .13, .05], [.53, .05, .05], [0, .045]];
     put(g, once("jar inside", () => lathe(IN, 72, { n: 5 })), 0xffffff, glass(0xbfe9ff, .05, { edge: .22, back: false }), { order: 3, cast: false }); put(g, once("jar outside", () => lathe(P, 88, { n: 5 })), 0xffffff, glass(0xcdeeff, .05, { edge: .5, env: 1.6 }), { order: 4, cast: false }); put(g, once("jar base", () => lathe([[0, .004], [.5, .004], [.56, .035, .03], [.5, .05, .02], [0, .046]], 64)), 0xffffff, glass(0xa9dcf5, .22, { edge: .4 }), { order: 3, cast: false });
@@ -79,7 +79,7 @@
     else { const u = (k - .62) / .38, [x, y, z] = SEAT[i], e = ease(u), st = up(u * 1.3); a("g" + i, "x", x * e * e); a("g" + i, "y", mix(M[1] + .28, y, e)); a("g" + i, "z", z * e * e); a("g" + i, "sy", .75 * st); a("g" + i, "sx", -.34 * st); a("g" + i, "sz", -.34 * st); }
   }
   const count = r => Math.round(clamp((r && r.count !== undefined ? r.count : 5) / MANY) * MANY), open = (a, e) => { a("lid", "rx", -1.95 * e); a("lid", "y", .03 * e); };
-  function full(a, n, t, mad) { for (let i = 0; i < MANY; i++) i < n ? inside(a, i, t, mad) : zoom(a, "g" + i, -.999); }
+  function full(a, n, t, mad, coming) { for (let i = 0; i < MANY; i++) if (i !== coming) i < n ? inside(a, i, t, mad) : zoom(a, "g" + i, -.999); }
   K.define("tarro-fantasmas", W.model({
     kind: "scene", name: "Fin de la caza: el tarro de fantasmas", look: { ...NIGHT, yaw: .16, up: .14, room: 1.14, still: true, night: .34 },
     build(K) {
@@ -92,8 +92,9 @@
     /* ``m.rig.count``: how many were caught, up to 8; from there on the jar is full. */
     tick(r, t, m) { if (!m.now) full(hand(r), count(r), t, 0); },
     moves: {
-      entra: { dur: 2.2, label: "¡Uno más!", f(a, k, t, r) { const n = Math.max(1, count(r)); full(a, n - 1, t, 0); dives(a, n - 1, k / .78, t); open(a, ease(k * 6) * (1 - Math.pow(clamp((k - .76) / .07), 2))); const b = k > .83 ? Math.exp(-(k - .83) * 22) : 0; a("jar", "rz", .05 * b * sin(k * 130)); a("jar", "sy", -.05 * b); } },
-      tiempo: { dur: 4.4, hold: true, label: "¡Tiempo! Todos al tarro", f(a, k, t, r) { const n = count(r), s = k * 4.4, gap = Math.min(.42, 2 / Math.max(1, n)); for (let i = 0; i < MANY; i++) if (i >= n) zoom(a, "g" + i, -.999); else if (s < .32) { inside(a, i, t); zoom(a, "g" + i, -.999 * clamp(s / .3)); } else dives(a, i, (s - .34 - i * gap) / 1.25, t); /* The jar empties first, to see it fill up whole. */ const shut = .34 + (n - 1) * gap + 1.3, c = clamp((s - shut) / .22), b = s > shut + .22 ? Math.exp(-(s - shut - .22) * 5) : 0; open(a, ease(s * 4) * (1 - c * c)); a("jar", "y", .1 * b * abs(sin((s - shut) * 11))); a("jar", "rz", .06 * b * sin((s - shut) * 23)); } },
+      /* One more than those that were there; it stays in, and then the page says how many there are with ``count``. */
+      entra: { dur: 2.2, hold: true, label: "¡Uno más!", f(a, k, t, r) { const n = Math.min(MANY, count(r) + 1); full(a, n - 1, t, 0, n - 1); /* the one that comes is not put away: sizes multiply, and it would stay at nothing */ dives(a, n - 1, k / .78, t); open(a, ease(k * 6) * (1 - Math.pow(clamp((k - .76) / .07), 2))); const b = k > .83 ? Math.exp(-(k - .83) * 22) : 0; a("jar", "rz", .05 * b * sin(k * 130)); a("jar", "sy", -.05 * b); } },
+      tiempo: { dur: 4.4, hold: true, label: "¡Tiempo! Todos al tarro", f(a, k, t, r) { const n = count(r), s = k * 4.4, gap = Math.min(.4, 1.9 / Math.max(1, n)); for (let i = 0; i < MANY; i++) if (i >= n) zoom(a, "g" + i, -.999); else if (s < .46) { inside(a, i, t); zoom(a, "g" + i, -.999 * clamp(s / .3)); } else dives(a, i, (s - .48 - i * gap) / 1.25, t); /* The jar empties first, to see it fill up whole. */ const shut = .48 + (n - 1) * gap + 1.3, c = clamp((s - shut) / .22), b = s > shut + .22 ? Math.exp(-(s - shut - .22) * 5) : 0; open(a, ease(s * 4) * (1 - c * c)); a("jar", "y", .1 * b * abs(sin((s - shut) * 11))); a("jar", "rz", .06 * b * sin((s - shut) * 23)); } },
       record: { dur: 3.6, hold: true, label: "¡Récord nuevo!", f(a, k, t, r) { const s = k * 3.6, e = clamp((s - .35) / .8), mad = clamp(s * 3) * (k < 1 ? 1 : .55); full(a, Math.max(1, count(r)), t, mad); a("jar", "rz", .035 * mad * sin(t * 13) * (1 - .5 * k)); if (e > 0) { show(a, "prize", e < .7 ? 1.16 * sin(e / .7 * PI / 2) : 1.16 - .16 * ease((e - .7) / .3)); a("prize", "ry", (1 - ease(e)) * -6); a("prize", "y", .32 * up(e)); } for (let i = 0; i < 10; i++) { const u = clamp((s - 1) / 1.6), an = i / 10 * PI * 2; if (u > 0 && u < 1) { show(a, "bit" + i, 1.25 * (1 - u * u)); a("bit" + i, "x", cos(an) * (.7 + .15 * (i % 3)) * ease(u * 1.2)); a("bit" + i, "y", .25 + sin(an) * .6 * ease(u * 1.2) - .8 * u * u); a("bit" + i, "z", .3 * u); a("bit" + i, "rz", u * 7); } } } }
     }
   }));

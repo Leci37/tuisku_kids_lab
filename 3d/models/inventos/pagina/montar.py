@@ -17,6 +17,7 @@ CONF = json.loads((M3D / "config.json").read_text(encoding="utf-8"))
 MIME = {".svg": "svg+xml", ".png": "png", ".webp": "webp"}
 TITLE = "Laboratorio de inventos en 3D"
 GROUPS = [
+    ("Nuevo", ["reto-silencio", "fantasma-se-acerca", "luz-roja-luz-verde", "martillo-feria", "tarro-fantasmas", "empate", "reto-conseguido", "invento-completo", "sin-placa", "falta-microfono", "falta-sensor"]),
     ("Montar, cable a cable", ["montaje-semaforo", "montaje-sonometro", "montaje-fantasmas"]),
     ("Las piezas de verdad", ["nodemcu", "led", "resistencia", "zumbador", "sensor", "modulo-microfono", "cables", "protoboard"]),
     ("El semáforo", ["cruce", "semaforo", "semaforo-peatones", "coche", "peaton", "meta"]),

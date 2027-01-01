@@ -63,7 +63,7 @@
       const s = k * 5, n = r.stars2, e = clamp((s - 1.95) / .75), rise = e < .7 ? 1.13 * sin(e / .7 * PI / 2) : 1.13 - .13 * ease((e - .7) / .3);
       /* One star for each challenge, then the invention comes up through the velvet and everybody celebrates. */
       for (let i = 0; i < n; i++) { const q = clamp((s - .35 - i * .22) / .5), p = s < .3 ? 1 - clamp(s / .26) : q < .7 ? 1.3 * sin(q / .7 * PI / 2) : 1.3 - .3 * ease((q - .7) / .3), cheer = clamp((s - 2.3) * 3); zoom(a, "s" + i, Math.max(.001, p) - 1); a("s" + i, "rz", s < .3 ? 0 : (1 - ease(q)) * -4); a("s" + i, "y", .09 * cheer * abs(sin(t * 4.4 + i * .8))); a("s" + i, "ry", .5 * cheer * sin(t * 2.6 + i)); }
-      if (s < .3) zoom(a, "hero", -.999 * clamp(s / .26)); else if (e <= 0) zoom(a, "hero", -.999); else { zoom(a, "hero", rise - 1); a("hero", "ry", (1 - ease(e)) * -5); a("hero", "y", .2 * up(e)); } const big = .35 + .65 * clamp((s - 1.9) * 2); for (const q of ["raysA", "raysB"]) zoom(a, q, s < .3 ? -.65 * clamp(s / .26) : big - 1);
+      if (s < .3) zoom(a, "hero", -.999 * clamp(s / .26)); else if (e <= 0) zoom(a, "hero", -.999); else { zoom(a, "hero", rise - 1); a("hero", "ry", (1 - ease(e)) * -5); a("hero", "y", .2 * up(e)); } const big = .002 + .998 * ease((s - 1.9) * 2); for (const q of ["raysA", "raysB"]) zoom(a, q, s < .3 ? -.998 * clamp(s / .26) : big - 1);
       if (e > 0) { works(r, a, t, clamp((s - 2.4) * 2)); confetti(a, (s - 2.2) / 2.8, t, 2.6, 3.2); } } } }
   }));
 })();
