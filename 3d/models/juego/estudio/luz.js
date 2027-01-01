@@ -67,7 +67,7 @@
       this.rts = [this.main, this.nz, this.ao, this.ao2, this.acc, ...this.low]; this.cam.aspect = w / h;
     }
     use(m, fit) {
-      while (this.turn.children.length) this.turn.remove(this.turn.children[0]); this.m = m; if (!m) return; this.turn.add(m.root); this.setLight(m.rig.luz || {}); this.fit = fit || Estudio.box(m.root); const s = this.fit;
+      while (this.turn.children.length) this.turn.remove(this.turn.children[0]); this.m = m; if (!m) return; this.turn.add(m.root); this.setLight(m.rig.luz || {}); this.fit = fit || m.rig.fit || Estudio.box(m.root); const s = this.fit;
       const R = Math.max(s.h, s.w, s.d) * .85 + .2; this.reach = R; Object.assign(this.sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: .5, far: R * 8 + 6 }); this.sun.shadow.camera.updateProjectionMatrix(); this.floor.visible = !m.rig.noFloor; this.rad = Math.min(.42, .16 + s.h * .1);
     }
     /* How big it is, counting only what is seen at rest. */

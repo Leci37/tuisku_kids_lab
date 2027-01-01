@@ -4,8 +4,8 @@
     python 3d/models/juego/estudio/foto.py <out.png> <spec> [<spec> …] [--px 420] [--cols 4] [--n 24] [--line 1.6]
 
 A spec is ``id[:stage][@view=.7,up=.1,move=corre,k=.4,room=1.2,mood=dizzy,at=.9,zoom=…]``; ``id@vueltas`` gives front, three
-quarters, side and back. The studio asks for a turn with the shared ``turno.py``, holds it while there is work and gives it
-back: 5 minutes without being asked, or 24 in all. It uses the graphics card,
+quarters, side and back. The studio asks for a turn with ``turno_3d.py``, which the 3D sessions share, holds it while there is work and gives it
+back: 2 minutes without being asked, or 10 in all. It uses the graphics card,
 so that the processor, which many sessions share, stays free.
 """
 import base64, json, pathlib, re, subprocess, sys, tempfile, time
@@ -13,7 +13,7 @@ import base64, json, pathlib, re, subprocess, sys, tempfile, time
 HERE = pathlib.Path(__file__).resolve().parent
 M3D = HERE.parents[2]
 ROOT = M3D.parent
-TURN = ROOT.parent / "pruebas/2026-12-30_antes_despues/turno.py"
+TURN = ROOT.parent / "pruebas/2026-12-30_3d_herramientas/turno_3d.py"
 WHO = "Laboratorio_3D del juego (fotos)"
 QUEUE = pathlib.Path(tempfile.gettempdir()) / "lab_juego_estudio"
 
@@ -110,7 +110,7 @@ def shoot(b, argv):
     return "\n".join(says)
 
 
-def serve(minutes=24, idle=5):
+def serve(minutes=10, idle=2):
     """Waits for a turn, opens one browser and attends what is asked through ``cola/`` until nobody asks for a while."""
     from playwright.sync_api import sync_playwright
 

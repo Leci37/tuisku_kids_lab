@@ -12,7 +12,39 @@
   function shove(a, k, n = 1) { const w = up(k / .24) * n, g = up((k - .18) / .3) * n; a("chassis", "rx", -.05 * w + .05 * g); a("header", "y", -.05 * w + .2 * g); a("header", "z", .1 * g); a("brows", "y", -.03 * w); a("armL", "rx", -.9 * g); a("armR", "rx", -.9 * g); a("reel", "rx", k * 9); }
   /* One bale: it jumps out of the header, bounces and rolls away in front of the machine. */
   function fling(a, i, q) { if (q <= 0 || q >= 1) return; show(a, "bale" + i, Math.min(1, q * 7) * Math.min(1, (1 - q) * 9)); const R = i ? .3 : .375, h = q < .45 ? .55 * up(q / .45) : .2 * up((q - .45) / .3); a("bale" + i, "y", R - .5 + h + Math.max(0, .15 - q) * 1.2); a("bale" + i, "z", 1.35 * q); a("bale" + i, "rx", q * 11); }
-  (m3d.shared = m3d.shared || {}).gestos = { HID, up, soft, all, show, smoke, de: {
+  /* From 0 to 1 while ``k`` goes from ``p`` to ``q``, starting and ending softly. */
+  const ease = (k, p = 0, q = 1) => { const u = Math.max(0, Math.min(1, (k - p) / (q - p))); return u * u * (3 - 2 * u); };
+  /* Chispa's arm has no elbow: it turns and stretches until its glove is at ``p`` (``d``: 1 her left, -1 her right; ``u``: how much of
+     the way). ``from`` slides the shoulder along the glass, so that the arm can cross in front; ``twist`` turns the hand. */
+  function reach(a, d, p, u = 1, o = {}) {
+    const n = d > 0 ? "L" : "R", s = o.from || [.407, .73, 0], v = [p[0] - s[0], p[1] - s[1], p[2] - s[2]], l = Math.hypot(...v), g = ((l - .06) / .21 - 1) * u;
+    a("arm" + n, "x", (s[0] - .407) * d * u); a("arm" + n, "y", (s[1] - .73) * u); a("arm" + n, "z", s[2] * u); a("arm" + n, "rz", (Math.asin(v[0] / l) - .42) * d * u); a("arm" + n, "rx", Math.atan2(-v[2], -v[1]) * u); a("arm" + n, "sy", g); a("hand" + n, "sy", 1 / (1 + g) - 1); if (o.twist) a("hand" + n, "ry", o.twist * d * u);
+  }
+  /* Two of them high five: each one does the same with the hand of the side where the other is. */
+  function choca(a, k, t, r, d = 1) {
+    const w = up(k / .36), g = ease(k, .2, .42), j = up((k - .22) / .34), b = k > .42 ? Math.exp(-(k - .42) * 9) : 0; a("body", "sy", -.1 * w + .05 * g); a("root", "y", .2 * j); a("body", "rz", (.13 * w - .12 * g) * d); a("torso", "ry", .2 * g * d);
+    reach(a, d, [.6 - .2 * w * (1 - g), .74 + .4 * g, .1 + .05 * w], Math.max(w, g)); a("arm" + (d > 0 ? "R" : "L"), "rz", -(.35 * w + 1.1 * g) * d); all(a, "glow", .25 * g + .8 * b); r.gaze = [.34 * d * g, .22 * g]; r.feel = g > .5 ? "laugh" : "brave";
+  }
+  (m3d.shared = m3d.shared || {}).gestos = { HID, up, soft, all, show, smoke, ease, reach, choca, de: {
+    /* The faces and gestures that Chispa was missing. Those with ``hold`` stay in their last pose, which says it all by itself. */
+    "chispa": {
+      sorpresa: { dur: 1.4, hold: true, label: "Sorprenderse", mood: "wow", f(a, k, t, r) { const c = up(k / .18), j = up((k - .15) / .4), u = ease(k, .13, .36), f = k > .15 ? Math.exp(-(k - .15) * 5) : 0; if (k < .1) r.feel = "happy"; a("body", "sy", -.17 * c + .13 * j + .03 * u + .008 * u * Math.sin(t * 3)); for (const x of ["sx", "sz"]) a("body", x, .08 * c - .06 * j); a("root", "y", .28 * j); a("body", "rx", -.09 * u); for (const [n, d] of [["L", 1], ["R", -1]]) { a("arm" + n, "rz", d * (-.3 * c + 1.35 * u + .5 * j)); a("arm" + n, "sy", .22 * u); a("hand" + n, "sy", 1 / (1 + .22 * u) - 1); a("leg" + n, "rz", d * (.35 * j + .06 * u)); } all(a, "glow", .45 * u + .8 * f); } },
+      susto: { dur: 1.5, hold: true, label: "Asustarse", mood: "fright", f(a, k, t, r) { const j = up(k / .32), u = ease(k, .04, .34), s = u * Math.sin(t * 46); if (k < .03) r.feel = "wow"; a("root", "y", .22 * j); a("root", "z", -.22 * u); a("body", "sy", .1 * j - .1 * u); a("body", "sx", .03 * u - .04 * j); a("body", "sz", .03 * u - .04 * j); a("body", "x", .009 * s); a("body", "rx", .05 * u); for (const d of [1, -1]) { reach(a, d, [.215, .8, .4 + .008 * s], u, { from: [.345, .6, .2] }); a(d > 0 ? "legL" : "legR", "rz", d * (-.15 * u + .05 * s)); } all(a, "glow", -.5 * u + (Math.sin(t * 29) > .55 ? .22 * u : 0)); r.gaze = [.05 * s, 0]; } },
+      escucha: { dur: 2.4, loop: true, label: "Escuchar", f(a, k, t, r) { const s = Math.sin(k * PI * 2), q2 = Math.sin(k * PI * 4); a("body", "rz", -.11 + .015 * s); a("torso", "rz", -.06 + .02 * q2); a("body", "rx", .04); a("body", "ry", .1); reach(a, 1, [.5, 1.03, .17 + .01 * q2], 1, { from: [.4, .76, .05], twist: 1.1 }); a("armR", "rz", -.12); r.gaze = [.4, .12]; for (let i = 0; i < 3; i++) { const q = (k * 2 + i / 3) % 1; show(a, "wave" + i, Math.pow(up(q), .7) * (1.25 - .45 * q)); a("wave" + i, "x", .5 * (1 - q)); } } },
+      senala: { dur: 1.3, hold: true, label: "Señalar", f(a, k, t, r) { const c = up(k / .34), g = ease(k, .18, .42), o = k > .42 ? .5 * Math.sin((k - .42) * 26) * Math.exp(-(k - .42) * 9) : 0, v = ease(k, .12, .24), b = .012 * g * Math.sin(t * 5); all(a, "open", -.999 * v); show(a, "index", v); a("body", "sy", -.08 * c + .02 * g); a("body", "rz", .07 * c - .1 * g); a("body", "ry", -.1 * c + .24 * g); reach(a, 1, [.5 + .34 * g + .1 * o + b - .1 * c * (1 - g), .74 + .16 * g, .16 + .06 * g], Math.max(c, g)); reach(a, -1, [.37, .5, .16], g, { from: [.37, .7, .1] }); r.gaze = [.42 * g, .06 * g]; } },
+      /* Caught: the knock puts her light out; she shakes like a wet dog and lights up again. */
+      apaga: { dur: 3.4, hold: true, label: "Apagarse y volver", f(a, k, t, r) {
+        const b = up(k / .15), e = ease(k, .05, .2), sit = ease(k, .12, .24) * (1 - ease(k, .44, .52)), w = up((k - .42) / .1), sh = soft((k - .49) / .2, .2, .25), on = k > .72 ? 1 : 0, f = on ? Math.exp(-(k - .72) * 14) : 0, z = Math.sin(t * 40), u = ease(k, .7, .78);
+        r.feel = k < .04 ? "wow" : k < .25 ? "dizzy" : k < .44 ? "tired" : k < .7 ? "asleep" : k < .8 ? "wow" : "happy";
+        a("root", "y", .22 * b + .16 * up((k - .72) / .12)); a("body", "rx", -.3 * e * (1 - ease(k, .2, .34)) + .12 * sit); a("body", "rz", .08 * sit); a("body", "sy", -.13 * sit - .12 * w + .07 * f); a("body", "sx", .05 * sit + .05 * w); a("body", "ry", .42 * sh * z); a("torso", "rz", .1 * sh * Math.sin(t * 40 + 1));
+        a("armL", "rz", 1.5 * b - .25 * sit + .9 * sh + .35 * sh * z + 1.55 * u); a("armR", "rz", -1.5 * b + .25 * sit - .9 * sh + .35 * sh * z - 1.55 * u); a("legL", "rx", -.7 * b); a("legR", "rx", -.45 * b);
+        show(a, "stars", soft(k / .42, .2, .25)); a("stars", "ry", t * 4);
+        /* The light: it flickers and dies; two sparks, and it is back stronger than before. */
+        const lit = k < .05 ? 1 : k < .16 ? (Math.sin(k * 260) > 0 ? .6 : .1) : k < .62 ? .012 : k < .72 ? (Math.sin(k * 190) > .45 ? .7 : .05) : 1.15 + .9 * f; all(a, "glow", lit - 1); show(a, "rays", u * (.8 + .3 * f) * (1 - ease(k, .86, 1))); } },
+      viva: { dur: 1.1, hold: true, label: "¡Bien!", mood: "laugh", f(a, k, t) { const c = up(k / .2), j = up((k - .16) / .5), u = ease(k, .14, .36), q = k > .62 ? up((k - .62) / .2) : 0, l = ease(k, .7, 1) * Math.sin(t * 5); a("body", "sy", -.15 * c + .1 * j - .07 * q + .012 * l); a("body", "sx", .07 * c - .05 * j + .03 * q); a("root", "y", .36 * j); for (const [n, d] of [["L", 1], ["R", -1]]) { a("arm" + n, "rz", d * (-.3 * c + 1.95 * u + .05 * l)); a("arm" + n, "sy", .25 * u); a("hand" + n, "sy", 1 / (1 + .25 * u) - 1); a("leg" + n, "rz", d * (.32 * j + .05 * u)); } a("body", "rz", .03 * l); all(a, "glow", .45 * u + .5 * j); } },
+      aplaude: { dur: .44, loop: true, label: "Aplaudir", mood: "cuddle", f(a, k) { const g = .5 - .5 * Math.cos(k * PI * 2); for (const d of [1, -1]) reach(a, d, [.072 + .15 * g, .7 + .02 * g, .47 - .02 * g], 1, { from: [.34, .71, .2], twist: -1.25 }); a("body", "y", .03 * (1 - g)); a("body", "rz", .02 * Math.sin(k * PI * 2)); } },
+      choca: { dur: 1.3, hold: true, label: "Chocar esos cinco", f(a, k, t, r) { choca(a, k, t, r, 1); } }
+    },
     "cactus": {
       saluda: { dur: 1.8, label: "Saludar", f(a, k, t) { arms(a, "", soft(k, .15, .15), t); } },
       pincha: { dur: 1.2, label: "Pinchar", f(a, k) { prick(a, "", k); } }

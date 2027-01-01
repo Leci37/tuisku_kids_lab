@@ -171,6 +171,7 @@ W.ball(s, W.material("satin", { glow: .62, glowC: i ? 0xff7a2a : 0xffa800, r: .9
     const foes = CAST[id].filter(f => m3d.defs[f[0]]).map(([n, i, size, turn, o]) => { const box = new T.Group(), m = m3d.make(n, o || {}); m.root.rotation.y = 0; box.rotation.y = turn; box.position.z = .5; box.add(m.root); stage.add(box); return { id: n, i, size, box, m, move: { coche: "corre", gallina: "corre", paca: "rueda" }[n] }; });
     const bolts = m3d.defs.rayo ? [0, 1, 2].map(() => { const box = new T.Group(), m = m3d.make("rayo"); box.add(m.root); stage.add(box); return { box, m }; }) : []; return { stage, x, hero, hold, foes, bolts };
   }
+  m3d.shared.mundos = { barn, silo, tree, dish, craft }; /* for the scenes of ``momentos.js`` */
   W.define("mundo-campo", { name: "Mundo 1: el campo", today: "../3d/models/juego/hoy/mundo-campo-{stage}.svg", stages: ["Día", "Tarde", "Noche"], ...world("campo") });
   W.define("mundo-granja", { name: "Mundo 2: la granja", today: "../3d/models/juego/hoy/mundo-granja-{stage}.svg", stages: ["Día", "Tarde", "Noche"], ...world("granja") });
   /* On the moon it is always night, as in the game. */
