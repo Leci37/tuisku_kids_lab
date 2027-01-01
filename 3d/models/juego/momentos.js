@@ -74,7 +74,7 @@
     ["Nubarrón", "nubarron", .72, .5, -.3, "relampago", .32, .96], ["Examen sorpresa", "examen", .95, .5, -.3, "aletea", .5], ["Avión de papel", "avion", .9, .6, -.2, "rizo", .45], ["Súper Cosechadora", "cosechadora", .42, .72, -.5, "avanza", 0, .76]
   ];
   moment("m-pilla", "¡Te ha pillado!", {
-    dur: 3.9, fit: { h: 1.95, w: 3.3, d: 1.3, y: .8 }, stages: FOE.map(f => f[0]),
+    dur: 3.9, fit: { h: 2.06, w: 3.35, d: 1.3, y: .84 }, stages: FOE.map(f => f[0]),
     cast(r, set, o, i) { const f = FOE[i]; return { f, hero: new Actor(set, "chispa"), foe: new Actor(set, f[1], f[8]), hit: stars(set, 7) }; },
     play(c, s, now) {
       /* She runs into it, the knock puts her out, she shakes, lights up again and points at who did it. */
@@ -88,7 +88,7 @@
 
   /* ---------- a new Chispa, made with your bolts ---------- */
   moment("m-nueva", "Tu nueva Chispa", {
-    dur: 4, fit: { h: 2.15, w: 2.5, d: 1, y: .93 }, stages: ["Menta", "Uva", "Fresa", "Hielo"],
+    dur: 4, fit: { h: 2.4, w: 2.6, d: 1, y: 1.03 }, stages: ["Menta", "Uva", "Fresa", "Hielo"],
     cast(r, set, o) { const c = { off: new Actor(set, "chispa", { stage: o.stage, off: true }), on: new Actor(set, "chispa", { stage: o.stage }), bolts: [...Array(6)].map(() => new Actor(set, "rayo")), hit: stars(set, 9) }; return c; },
     play(c, s, now) {
       /* Six bolts wait around her and go in one by one: the light rises inside the glass, and when it is full she wakes up. */
@@ -141,7 +141,7 @@
 
   /* ---------- a match of two ends ---------- */
   moment("m-duo", "El final a dos", {
-    dur: 3, fit: { h: 2.2, w: 3.5, d: 1.2, y: .95 }, stages: ["Gana el jugador 1", "Gana el jugador 2", "Empate"],
+    dur: 3, fit: { h: 2.36, w: 3.55, d: 1.2, y: 1.02 }, stages: ["Gana el jugador 1", "Gana el jugador 2", "Empate"],
     cast(r, set, o, i) { return { win: i, one: new Actor(set, "chispa"), two: new Actor(set, "chispa", { stage: "Menta" }), cup: i < 2 ? new Actor(set, "copa") : null, hit: stars(set, 9), paper: papers(set, i < 2 ? 18 : 0) }; },
     play(c, s, now, set) {
       if (c.win === 2) {
@@ -177,7 +177,7 @@
   /* Five places, like the table of the class: the first one in the middle and the others on both sides, going down. */
   const PLACE = [[0, .88, 0xffc21f], [-.68, .68, 0xd3dbe8], [.68, .53, 0xe0915a], [-1.36, .39, 0xb88fff], [1.36, .27, 0x5fe39c]];
   moment("m-podio", "Entras en los récords", {
-    dur: 2.9, fit: { h: 2.35, w: 3.7, d: 1.5, y: 1.02 }, stages: ["Primer puesto", "Segundo puesto", "Tercer puesto", "Cuarto puesto", "Quinto puesto"],
+    dur: 2.9, fit: { h: 2.35, w: 3.95, d: 1.5, y: 1.02 }, stages: ["Primer puesto", "Segundo puesto", "Tercer puesto", "Cuarto puesto", "Quinto puesto"],
     cast(r, set, o, i) {
       const steps = PLACE.map(([x, h, c], k) => { const g = prop(set, q => { W.put(q, W.rbox(.66, h, .66, .045, 5), "enamel", c, { p: [0, h / 2, 0] }); W.put(q, W.rbox(.7, .05, .7, .024, 4), "satin", 0xffffff, { p: [0, h - .012, 0] }); C.relief(q, String(k + 1), 0, h * .5 - .01, .332, Math.min(.27, h * .56), .024, "enamel", k === i ? 0xffffff : 0x3a2f5c); }); g.position.set(x, 0, 0); return g; });
       return { i, steps, hero: new Actor(set, "chispa"), hit: stars(set, 9), paper: papers(set, 22), light: prop(set, g => { const [x, h] = PLACE[i]; for (let k = 0; k < 9; k++) { const a = (k - 4) * .36; W.put(g, W.tube([[x + Math.sin(a) * .62, h + .52 + Math.cos(a) * .62, -.3], [x + Math.sin(a) * (.78 + .1 * (k % 2)), h + .52 + Math.cos(a) * (.78 + .1 * (k % 2)), -.3]], u => .012 + .016 * Math.sin(PI * u), { rad: 10, seg: 10 }), W.light(0xffbf3a, 1.6), null); } }) };
@@ -203,7 +203,7 @@
   });
   const ALBUM = ["deberes", "noche", "cosechadora", "escudos", "rayos", "brocoli", "agachado", "granja", "luna"];
   moment("m-album", "Las nueve pegatinas", {
-    dur: 3.5, fit: { h: 2.35, w: 3.5, d: 1.1, y: 1.1 },
+    dur: 3.5, fit: { h: 2.44, w: 3.65, d: 1.1, y: 1.12 },
     cast(r, set) {
       /* The page of an album with its rings: nine places, and the last one still empty. */
       const page = prop(set, g => { W.put(g, W.rbox(2.12, 2.16, .07, .05, 5), "card", 0x6a5be0, { p: [0, 0, -.06] }); W.put(g, W.rbox(1.98, 2.02, .03, .03, 3), "paper", 0xfffaf0, { p: [.03, 0, -.02] }); for (let i = 0; i < 9; i++) W.put(g, W.rbox(.56, .56, .012, .05, 4), "paper", 0xe4def2, { p: [(i % 3 - 1) * .625 + .05, .625 - (i / 3 | 0) * .625, .0] }); for (let i = 0; i < 7; i++) W.put(g, new T.TorusGeometry(.085, .017, 12, 40), "chrome", 0xe4e8f2, { p: [-1.06, (i - 3) * .29, -.02], r: [PI / 2, 0, 0] }); });
