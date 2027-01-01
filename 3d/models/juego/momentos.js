@@ -160,7 +160,7 @@
 
   /* ---------- the harvester gives up ---------- */
   moment("m-cosechadora", "Ganas a la Cosechadora", {
-    dur: 3.4, fit: { h: 2.3, w: 4, d: 2.2, y: .98 }, stages: ["Tres estrellas", "Dos estrellas", "Una estrella"],
+    dur: 3.4, fit: { h: 2.34, w: 4.24, d: 2.2, y: .98 }, stages: ["Tres estrellas", "Dos estrellas", "Una estrella"],
     cast(r, set, o, i) {
       const won = 3 - i; return { won, big: new Actor(set, "cosechadora"), hero: new Actor(set, "chispa", { light: .006 }), star: [...Array(won)].map(() => new Actor(set, "estrella")), hit: [...Array(won)].map(() => stars(set, 5)),
         /* Where each star goes: the ones still to be won stay as a mark. */
