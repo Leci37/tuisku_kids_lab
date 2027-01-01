@@ -162,12 +162,14 @@
   moment("m-cosechadora", "Ganas a la Cosechadora", {
     dur: 3.4, fit: { h: 2.3, w: 4, d: 2.2, y: .98 }, stages: ["Tres estrellas", "Dos estrellas", "Una estrella"],
     cast(r, set, o, i) {
-      const won = 3 - i; return { won, big: new Actor(set, "cosechadora"), star: [...Array(won)].map(() => new Actor(set, "estrella")), hit: [...Array(won)].map(() => stars(set, 5)),
+      const won = 3 - i; return { won, big: new Actor(set, "cosechadora"), hero: new Actor(set, "chispa", { light: .006 }), star: [...Array(won)].map(() => new Actor(set, "estrella")), hit: [...Array(won)].map(() => stars(set, 5)),
         /* Where each star goes: the ones still to be won stay as a mark. */
         mark: [0, 1, 2].map(k => prop(set, g => W.put(g, C.starGeo(.27, .05), "satin", 0xb9c6dc))) };
     },
     play(c, s, now) {
-      const P = [[1.02, .0, .78], [1.66, .0, .62], [1.34, .53, .66]]; c.big.at(-.62, 0, -.1, .38, .62).act("defeated", s, now);
+      const P = [[.72, 1.36, .3], [1.24, 1.56, .3], [1.76, 1.36, .3]], all = .75 + (c.won - 1) * .42 + .34; c.big.at(-.66, 0, -.1, .38, .62).act("defeated", s, now);
+      /* Chispa looks at her stars as they arrive, and with the last one she cheers. */
+      c.hero.at(1.24, 0, .46, -.12, .78); if (s < all) c.hero.act({ dur: 1e6, f(a, k, t, r) { const q = clamp((s - .55) / .3, 0, 1); r.gaze = [-.3 * (1 - q), .45 * q]; r.feel = s > .5 ? "brave" : "happy"; a("armL", "rz", .3 * q); a("armR", "rz", -.3 * q); } }, s, now); else c.hero.act("viva", s - all, now);
       c.mark.forEach((g, k) => { const [x, y, z] = P[k]; put(g, x, y + .31, z - .06, 1); g.rotation.set(0, -.12, 0); });
       c.star.forEach((b, k) => { const [x, y, z] = P[k], t = s - .75 - k * .42, f = clamp(t / .34, 0, 1), y1 = 2.3 * (1 - f * f), a = t - .34, j = a > 0 ? .2 * Math.abs(Math.sin(a * 11)) * Math.exp(-a * 5.5) : 0; b.at(x, y - .03 + y1 + j, z, -.12 + (1 - f) * 5, t > 0 ? .6 : 0).act(null, 0, now); if (a > 0) b.box.scale.y *= 1 - .22 * Math.exp(-a * 14); burst(c.hit[k], a / .5, x, y + .3, z + .2, .48); });
     }
@@ -196,8 +198,13 @@
     dur: 2.8, fit: { h: 2.05, w: 4.3, d: 1.2, y: .95 }, 
     cast(r, set) { return { all: m3d.defs.chispa.stages.map(n => new Actor(set, "chispa", { stage: n, light: .0075 })), hit: stars(set, 11, [0xffc21f, 0x5fe39c, 0xb88fff, 0xff8ab6, 0x86dcff]), paper: papers(set, 24) }; },
     play(c, s, now) {
+      /* They take each other by the hand: each glove goes to the middle of both. All jump at once, so that the hands do not part. */
+      const X = k => (k - 2) * .83, Z = k => .34 - .2 * Math.abs(k - 2), hands = k => ({ dur: 1e6, f(a, q, t, r) {
+        const w = s - 1.5, bend = up(w / .2), j = up((w - .16) / .52), u = ease(w, .1, .36), land = up((w - .68) / .22), turn = -.1 * (k - 2), sway = ease(w, .8, 1.2) * Math.sin(w * 4); r.feel = "laugh"; a("body", "sy", -.13 * bend + .08 * j - .07 * land); a("body", "sx", .06 * bend - .04 * j + .03 * land); a("root", "y", .34 * j); G.all(a, "glow", .35 * j);
+        for (const d of [1, -1]) { const n = k + d; if (n < 0 || n > 4) { a(d > 0 ? "armL" : "armR", "rz", d * (-.3 * bend * (1 - u) + 1.95 * u + .06 * sway)); continue; } const x = (X(n) - X(k)) / 2, z = (Z(n) - Z(k)) / 2; reach(a, d, [d * (x * Math.cos(turn) - z * Math.sin(turn)) / .84 - .035, 1.04 + .015 * sway, (x * Math.sin(turn) + z * Math.cos(turn)) / .84 + .1], u, { from: [.395, .78, .07] }); }
+      } });
       /* One after another they drop in, from the sides to the middle; when all are there they jump together. */
-      c.all.forEach((b, i) => { const k = [0, 1, 2, 3, 4][i], x = (k - 2) * .83, z = .34 - .2 * Math.abs(k - 2), order = [4, 2, 0, 3, 1][k], t0 = .1 + .2 * (4 - order), q = clamp((s - t0) / .34, 0, 1), together = 1.45 + .05 * Math.abs(k - 2), a = s - t0 - .34; b.at(x, 1.9 * (1 - q * q), z, -.1 * (k - 2), q > 0 ? .84 : 0); if (s < together) b.act(a < 0 ? "jump" : a < .22 ? { dur: .22, f(j, u) { j("body", "sy", -.2 * up(u)); j("body", "sx", .1 * up(u)); j("armL", "rz", .5 * up(u)); j("armR", "rz", -.5 * up(u)); } } : null, a < 0 ? .45 : a, now); else b.act("viva", s - together, now); });
+      c.all.forEach((b, i) => { const k = [0, 1, 2, 3, 4][i], x = (k - 2) * .83, z = .34 - .2 * Math.abs(k - 2), order = [4, 2, 0, 3, 1][k], t0 = .1 + .2 * (4 - order), q = clamp((s - t0) / .34, 0, 1), together = 1.5, a = s - t0 - .34; b.at(x, 1.9 * (1 - q * q), z, -.1 * (k - 2), q > 0 ? .84 : 0); if (s < together) b.act(a < 0 ? "jump" : a < .22 ? { dur: .22, f(j, u) { j("body", "sy", -.2 * up(u)); j("body", "sx", .1 * up(u)); j("armL", "rz", .5 * up(u)); j("armR", "rz", -.5 * up(u)); } } : null, a < 0 ? .45 : a, now); else b.act(hands(k), s - together, now); });
       burst(c.hit, (s - 1.7) / .7, 0, 1.45, .3, 1.5); rain(c.paper, s - 1.75, 2, 2.2, .3, .8, 6);
     }
   });

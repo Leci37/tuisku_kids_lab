@@ -25,7 +25,7 @@ GESTO = {"h": 1.75, "w": 1.75, "d": .9, "y": .8}
 FILMS = {
     "g-sorpresa": ("chispa", "Chispa", "sorpresa", 240, 240, .18, .1, {"h": 2.0, "w": 2.0, "d": .9, "y": .88}),
     "g-susto": ("chispa", "Chispa", "susto", 240, 240, .18, .1, GESTO),
-    "g-escucha": ("chispa", "Chispa", "escucha", 260, 220, .05, .1, {"h": 1.7, "w": 2.0, "d": .9, "y": .8}),
+    "g-escucha": ("chispa", "Chispa", "escucha", 290, 220, .05, .1, {"h": 1.9, "w": 2.5, "d": .9, "y": .84}),
     "g-senala": ("chispa", "Chispa", "senala", 260, 220, .05, .1, {"h": 1.7, "w": 2.0, "d": .9, "y": .8}),
     "m-pilla": ("m-pilla", "", "cuenta", 340, 200, .02, .12, None),
     "m-nueva": ("m-nueva", "", "cuenta", 260, 240, .02, .1, None),
@@ -46,7 +46,7 @@ JS = """([id, stage, move, w, h, yaw, up, fit, fps, loops]) => {
   const K = m3d, S = window.S, all = window.ALL || (window.ALL = {}), key = id + "|" + stage, d = K.defs[id], m = all[key] || (all[key] = K.make(id, { stage: stage || (d.stages || ["adulta"])[0] })), q = d.moves[move] || K.MOVES[move];
   m.stop().setMood("happy"); m.tick(.4); S.size(w * 2, h * 2); S.use(m, fit || undefined); m.play(move); m.tick(1); const n = Math.round(q.dur * fps), out = [];
   /* A wait is filmed in its second lap: the first one starts from the pose at rest. */
-  window.SHOOT = i => { m.tick(1 + (loops ? q.dur : 0) + i / fps); S.render({ yaw, up, room: 1, bg: false, n: 4 }); return document.getElementById("c").toDataURL("image/png").split(",")[1]; };
+  window.SHOOT = i => { m.tick(1 + (loops ? q.dur : 0) + i / fps); S.render({ yaw, up, room: 1, bg: false, n: 12 }); return document.getElementById("c").toDataURL("image/png").split(",")[1]; };
   return loops ? n : n + 1;
 }"""
 
@@ -135,9 +135,18 @@ def webp(raw, w, h, loops):
                     break
 
 
+def clean(im):
+    """Far behind, the floor leaves a veil that is not seen over the sky of the page, and over white it draws a line."""
+    a = im.getchannel("A").point(lambda v: max(0, round((v - 9) * 255 / 246)))
+    im = im.copy()
+    im.putalpha(a)
+    return im
+
+
 def mp4(raw, w, h, file):
     """On the white of the cards of the game: whole, at 30 pictures a second, and lighter than the other."""
     with tempfile.TemporaryDirectory() as t:
+        raw = [clean(im) for im in raw]
         for k, im in enumerate(raw + [raw[-1]] * (0 if file.stem in LOOPS else FPS // 2)):
             Image.alpha_composite(Image.new("RGBA", im.size, CARD), im).convert("RGB").resize((w * 2 // 2 * 2, h * 2 // 2 * 2), Image.Resampling.LANCZOS).save(f"{t}/{k:04d}.png", compress_level=1)
         for side, crf in ((2, 24), (2, 27), (1.5, 25), (1.5, 28), (1.5, 31)):

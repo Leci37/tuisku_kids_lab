@@ -28,15 +28,16 @@
     const c = W.clay().ball([0, -.05, .005], [.06, .06, .047], { k: .02 }).limb([[-.034 * d, -.07, .01, .027], [-.036 * d, -.13, .014, .0265], [-.034 * d, -.2, .018, .024]], { k: .012 }); for (const x of [.006, .044]) c.limb([[x * d, -.085, .012, .027], [x * d, -.116, .034, .026], [x * d, -.094, .056, .023], [x * d, -.064, .05, .02]], { k: .01 }); c.limb([[-.045 * d, -.03, .018, .024], [-.05 * d, -.06, .05, .0235], [-.014 * d, -.084, .068, .02]], { k: .014 });
     W.put(g, c.mesh({ cell: .0085, c: 0xffffff }), "satin", null); W.put(g, W.lathe([[.034, -.012, .008], [.05, -.014, .01], [.055, .004, .01], [.05, .022, .01], [.034, .02, .008]], { seg: 36 }), "satin", 0xffffff);
   }
-  /* A sneaker: sole with its groove, toe cap, tongue, laces and heel tab. The ankle is at the origin. */
+  /* A sneaker: sole with its groove, toe cap, tongue, three laces and heel tab. The ankle is at the origin. */
   function shoe(W, g, d, lace) {
     const out = (k, h) => { const s = [], n = 40; for (let i = 0; i < n; i++) { const a = i / n * PI * 2, y = Math.cos(a), x = Math.sin(a), w = (.074 + .012 * y) * k; s.push([x * w * (1 - .12 * Math.max(0, -y)) + .004 * d * y, y * (.132 * k)]); } return s; };
     const sole = (k, h, b, y, col, mat) => { const q = W.cut(W.shape(out(k)), h, b, { crease: 50 }); q.rotateX(-PI / 2); q.scale(1, 1, -1); const f = W.crease(flip(q), 50); W.put(g, f, mat, col, { p: [0, y, .045] }); };
     sole(1.06, .034, .012, -.083, 0xffffff, "plastic"); sole(1.075, .011, .005, -.084, lace, "plastic"); sole(1.0, .012, .003, -.103, 0x34305e, "rubber");
     const c = W.clay().ball([0, -.035, .095], [.07, .046, .083], { k: .03, c: LIMB }).ball([0, -.02, .01], [.062, .062, .07], { k: .05, c: LIMB }).cap([0, .02, -.008], [0, .035, -.01], .046, .046, { k: .03, c: LIMB }).ball([0, .062, -.01], [.034, .03, .034], { op: "cut", k: .008 }).ball([0, -.045, .155], [.075, .05, .05], { op: "tint", c: 0xffffff, soft: .004 }).ball([0, -.02, -.066], [.03, .05, .02], { op: "tint", c: lace, soft: .004 });
     W.put(g, c.mesh({ cell: .0085, cut: (x, y) => -y - .072 }), "satin", null); W.put(g, W.tube([[-.04, -.052, .135], [-.02, -.018, .142], [0, -.007, .144], [.02, -.018, .142], [.04, -.052, .135]], .0045, { rad: 6 }), "satin", DARK, { shadow: false });
-    for (let i = 0; i < 3; i++) { const zz = .04 + i * .03, y = .021 - i * .0125; W.put(g, W.tube([[-.038, y - .017, zz], [-.018, y + .001, zz + .008], [.018, y + .001, zz - .004 + .008], [.038, y - .017, zz]], .0065, { rad: 8 }), "cloth", 0xffffff, { shadow: false }); }
-    for (const q of [-1, 1]) W.put(g, W.tube([[0, .028, .035], [.03 * q, .046, .045], [.04 * q, .03, .055], [.006 * q, .024, .042]], .0055, { rad: 7 }), "cloth", 0xffffff, { shadow: false });
+    /* The laces lie on the cloth: heights of it at the middle and at the sides. No bow: from the front its two loops were like a pair
+       of eyes on each sneaker. */
+    for (const [z, h] of [[.047, [.040, .038, .031, .0215]], [.066, [.028, .0265, .0215, .0145]], [.085, [.0195, .018, .0145, .0085]]]) W.put(g, W.tube([-3, -2, -1, 0, 1, 2, 3].map(q => [[0, .014, .028, .04][Math.abs(q)] * Math.sign(q), h[Math.abs(q)] + .003, z + .0016 * q]), .0066, { rad: 8 }), "cloth", 0xffffff, { shadow: false });
     W.put(g, W.lathe([[.04, .03, .006], [.052, .03, .008], [.054, .042, .008], [.048, .052, .007], [.038, .05, .006]], { seg: 32 }), "satin", DARK, { p: [0, 0, -.01] });
   }
   /* The same surface looking the other way. */

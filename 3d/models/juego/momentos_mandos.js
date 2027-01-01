@@ -76,14 +76,16 @@
     c.hero.at(HX, y, .04, -.16, K0); if (air) c.hero.act("jump", .3 + .42 * q, now, "celebrate"); else c.hero.act({ dur: 1e6, f(a, k, t, r) { const near = Math.max(up((s - T1 + .5) / .56), up((s - T2 + .5) / .56)) * (s < T2 + .06 ? 1 : 0), land = up((s - T1 - .06 - FLY) / .2); a("body", "sy", -.1 * near - .13 * land); a("body", "sx", .05 * near + .06 * land); a("armL", "rz", -.3 * near); a("armR", "rz", .3 * near); r.gaze = [.3 * near, -.15 * near]; } }, s, now);
     c.foe.forEach((b, i) => { const at = (i ? T2 : T1) + .06 + FLY * .5, t = Math.min(s - at, i ? 0 : 9), x = HX - V * t, k = W.smooth(2.15, 1.85, x) * W.smooth(.12, .42, x); b.at(x, 0, .04, -.25, .44 * k).act(null, 0, now); });
   }
-  const pressed = s => Math.max(soft((s - T1 + .16) / .5, .32, .5), s < T2 - .16 ? 0 : ease(s, T2 - .16, T2)), FIT = { h: 2.6, w: 3.95, d: 1.2, y: 1.15 };
+  const pressed = s => Math.max(soft((s - T1 + .16) / .5, .32, .5), s < T2 - .16 ? 0 : ease(s, T2 - .16, T2)), FIT = { h: 2.6, w: 3.95, d: 1.2, y: 1.15 },
+    /* The light from higher up than usual: whoever jumps has the shadow below, and not as a loose stain at one side. */
+    HIGH = { dir: [-.9, 7.4, 2.6] };
 
   moment("m-boton", "El botón FLASH", {
-    dur: 2.5, fit: FIT, up: .2,
+    dur: 2.5, fit: FIT, luz: HIGH, up: .2,
     cast(r, set) { const [x, y, z] = onBoard(KEY); return { ...cast(set), at: [x, y, z], board: prop(set, nodemcu), key: prop(set, g => { W.put(g, W.lathe([[0, 0], [.06, 0], [.06, .045, .016], [0, .05]], { seg: 44 }), "enamel", 0xff7a1a); }), ring: prop(set, g => W.put(g, new T.TorusGeometry(.13, .014, 12, 60), W.light(0xff9a2e, 1.8), null, { r: [PI / 2, 0, 0] })), finger: held(set, 1, "point", 0x6a5be0, [.096, .605, 0], new T.Quaternion().setFromEuler(new T.Euler(0, PI, 0))), sound: [.1, .13, .16].map(R => arc(set, R * 1.5, 0xff9a2e)) }; },
     play(c, s, now) {
       const p = pressed(s), [x, y, z] = c.at, n = [0, Math.cos(TILT), Math.sin(TILT)], h = .03 - .026 * p; jumper(c, s, now);
-      put(c.key, x + n[0] * h, y + n[1] * h, z + n[2] * h).rotation.x = TILT; const l = .05 + h + .3 * (1 - p); put(c.finger, x + n[0] * l, y + n[1] * l, z + n[2] * l).rotation.set(TILT * .55, 0, PI + .34 - .1 * (1 - p));
+      put(c.key, x + n[0] * h, y + n[1] * h, z + n[2] * h).rotation.x = TILT; const l = .05 + h + .3 * (1 - p); put(c.finger, x + n[0] * l, y + n[1] * l, z + n[2] * l).rotation.set(TILT * .55, 0, PI + .34 - .1 * (1 - p)); c.finger.scale.setScalar(1.22);
       const g = Math.max(up((s - T1) / .5) * (s < T1 + .5 ? 1 : 0), ease(s, T2, T2 + .15) * (.9 + .1 * Math.sin(now * 3))); put(c.ring, x + n[0] * .03, y + n[1] * .03, z + n[2] * .03, g * (1 + .15 * (1 - p))).rotation.x = TILT;
       wire(c.sound, s, now, [-.14, .98]);
     }
@@ -92,7 +94,7 @@
   function wire(list, s, now, [x, y]) { list.forEach((g, i) => { const a = (s - T1 - .05 - i * .07) / .42, b = ease(s, T2 + .02 + i * .07, T2 + .16 + i * .07), on = s < T2 ? (a > 0 && a < 1 ? up(a) : 0) : b; put(g, x + i * .13 + (s < T2 ? .12 * clamp(a, 0, 1) : .02 * Math.sin(now * 3 - i)), y, .1, on * (1 + .32 * i)); }); }
 
   moment("m-palmada", "Una palmada", {
-    dur: 2.5, fit: FIT, up: .2,
+    dur: 2.5, fit: FIT, luz: HIGH, up: .2,
     cast(r, set) { const turn = d => new T.Quaternion().setFromEuler(new T.Euler(0, d * (PI / 2 + .5), 0)); return { ...cast(set), left: held(set, -1, "open", 0x6a5be0, [0, .27, .055], turn(1)), right: held(set, 1, "open", 0x6a5be0, [0, .27, .055], turn(-1)), mic: prop(set, mic), lamp: prop(set, g => W.ball(g, W.light(0x5fff8a, 2.4), null, [0, 0, 0], .024)), hit: stars(set, 8), sound: [.16, .2, .24].map(R => arc(set, R * 1.5, 0x35b4ff)) }; },
     play(c, s, now) {
       const p = pressed(s), gap = .3 * (1 - p) + .098, /* only the fingers touch: closer, they would go through each other */ x = -1.02, y = .98; jumper(c, s, now); const bump = Math.max(up((s - T1) / .2) * (s < T1 + .2 ? 1 : 0), up((s - T2) / .2) * (s < T2 + .2 ? 1 : 0));
@@ -103,16 +105,16 @@
   });
 
   moment("m-mano", "La mano sobre el sensor", {
-    dur: 2.5, fit: FIT, up: .2, stages: ["Cerca: salta", "Más lejos: se agacha"],
+    dur: 2.5, fit: FIT, luz: HIGH, up: .2, stages: ["Cerca: salta", "Más lejos: se agacha"],
     cast(r, set, o, i) {
       const flat = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0, 0, -1), new T.Vector3(1, 0, 0), new T.Vector3(0, -1, 0)));
       return { i, ...cast(set, i ? "avion" : "cactus"), sonar: prop(set, sonar), hand: held(set, -1, "open", 0x6a5be0, [0, .24, .05], flat), sound: [0, 1, 2].map(k => arc(set, .24 + .05 * k, 0x35b4ff, .7)), sign: prop(set, g => W.put(g, W.cut(W.shape([[-.06, -.13, .01], [.06, -.13, .01], [.06, .02, .01], [.14, .02, .02], [0, .17, .02], [-.14, .02, .02], [-.06, .02, .01]]), .05, .014), "candy", i ? 0x8a6bff : 0x2fb45f)),
-        rule: prop(set, g => { W.put(g, W.rbox(.33, 1.56, .05, .025, 4), "enamel", 0xfffaf0, { p: [0, .78, 0] }); W.put(g, W.rbox(.29, .56, .02, .012, 3), "enamel", 0x45c772, { p: [0, .59, .022] }); W.put(g, W.rbox(.29, .56, .02, .012, 3), "enamel", 0x9a80ff, { p: [0, 1.17, .022] }); for (let k = 0; k <= 30; k += 3) W.put(g, W.rbox(k % 15 ? .06 : .12, .012, .012, .003, 1), "enamel", 0x2b2140, { p: [k % 15 ? -.11 : -.085, .31 + k * .038, .034] }); C.relief(g, "15", .04, .795, .034, .105, .01, "enamel", 0xffffff); C.relief(g, "30", .04, 1.365, .034, .105, .01, "enamel", 0xffffff); }) };
+        rule: prop(set, g => { W.put(g, W.rbox(.33, 1.56, .05, .025, 4), "enamel", 0xfffaf0, { p: [0, .78, 0] }); W.put(g, W.rbox(.29, .56, .02, .012, 3), "enamel", 0x45c772, { p: [0, .59, .022] }); W.put(g, W.rbox(.29, .56, .02, .012, 3), "enamel", 0x9a80ff, { p: [0, 1.17, .022] }); for (let k = 0; k <= 30; k += 3) W.put(g, W.rbox(k % 15 ? .06 : .12, .012, .012, .003, 1), "enamel", 0x2b2140, { p: [k % 15 ? -.11 : -.085, .31 + k * .038, .034] }); C.relief(g, "cm", 0, .17, .03, .15, .011, "enamel", 0x2b2140); C.relief(g, "15", .04, .795, .034, .105, .01, "enamel", 0xffffff); C.relief(g, "30", .04, 1.365, .034, .105, .01, "enamel", 0xffffff); }) };
     },
     play(c, s, now) {
       const p = pressed(s), x = -1.06, low = c.i ? 1.12 : .66, y = mix(1.62, low, p) + .012 * Math.sin(now * 2.6); put(c.sonar, x, 0, .02).rotation.y = -.42; put(c.rule, -.22, 0, -.16).rotation.y = -.1; put(c.hand, x - .02, y, .04, 1.16).rotation.set(.06, 0, -.05 * (1 - p));
       /* The sound goes up from the sensor to the hand; it goes on for as long as the hand is there. */
-      c.sound.forEach((g, k) => { const q = (now * .9 + k / 3) % 1, room = y - .5; put(g, x - .2, .4 + room * q, .12, p * up(q) * .9).rotation.z = PI / 2; }); const e = ease(s, T2, T2 + .25), w = Math.max(e, up((s - T1) / .7) * (s < T1 + .7 ? 1 : 0)); put(c.sign, .32, c.i ? .86 + .03 * Math.sin(now * 3) : .98 + .03 * Math.sin(now * 3), .1, 1.15 * w).rotation.z = c.i ? PI : 0;
+      c.sound.forEach((g, k) => { const q = (now * .9 + k / 3) % 1, room = y - .5; put(g, x - .2, .4 + room * q, .12, p * up(q) * .9).rotation.z = PI / 2; }); const e = ease(s, T2, T2 + .25), w = Math.max(e, up((s - T1) / .7) * (s < T1 + .7 ? 1 : 0)); put(c.sign, .4, c.i ? .86 + .03 * Math.sin(now * 3) : .98 + .03 * Math.sin(now * 3), .1, 1.15 * w).rotation.z = c.i ? PI : 0;
       if (!c.i) return jumper(c, s, now);
       /* The exam made a plane goes over her head: she ducks, and the second time the clock stops with it above. */
       const top = T2 + .36, d = m3d.defs.chispa.moves.agacha, u = Math.max(soft((s - T1) / .72, .2, .25), ease(s, T2, T2 + .16)); c.hero.at(HX, 0, .04, -.16, K0).act({ dur: 1e6, f(a, k, t, r) { d.f(a, .5 * ease(u), t, r); r.gaze = [.1, .5 * u]; r.feel = u > .5 ? "brave" : "happy"; } }, s, now);
