@@ -69,6 +69,7 @@
     else if (b.id === "cerca") { near = !near; b.setAttribute("aria-pressed", near); dirty = true; if (quiet) room = target(); } else if (b.id === "linea" && S) { S.line = S.line ? 0 : 1.6; b.setAttribute("aria-pressed", !!S.line); dirty = true; }
   });
   /* The film plays once, as it would in the game: a touch plays it again. */
+  $("film").firstElementChild.onerror = () => { $("film").hidden = true; };
   $("film").onclick = () => { const i = $("film").firstElementChild, s = i.src; i.src = ""; i.src = s; };
   $("etapa").onchange = e => show(show.id, isNew(show.id), e.target.value); $("nota").oninput = e => { st.nota = e.target.value; save("nota"); };
   try { st = clean(JSON.parse(localStorage.getItem(KEY))); const o = JSON.parse(localStorage.getItem(OWED)); touched = !!o; owe = o === 1 ? all() : o || {}; /* 1: kept by the page before this one */ } catch (e) { /* nothing kept here */ } paint();

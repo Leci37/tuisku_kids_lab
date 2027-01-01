@@ -17,7 +17,7 @@ from PIL import Image, ImageChops, ImageStat
 import foto
 
 OUT = foto.M3D / "filmado"
-LIMIT = 98 * 1024
+LIMIT = 97 * 1000
 FPS = 30
 CARD = "#ffffff"
 GESTO = {"h": 1.75, "w": 1.75, "d": .9, "y": .8}
