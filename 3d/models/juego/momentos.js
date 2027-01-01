@@ -235,8 +235,8 @@
       }
     });
   }
-  /* The hare keeps its ears back while it carries somebody: up, they covered Chispa's face. */
-  const EARS = { dur: 1e6, f(a, k, t) { const q = Math.exp(-Math.max(0, t) * 1.6), n = Math.sin(t * 13) * q; a("earL", "rx", -.95 + .1 * n); a("earR", "rx", -.95 - .1 * n); a("earL", "rz", -.12); a("earR", "rz", .12); a("neck", "rx", .1 * up(t / .5) * (t < .5 ? 1 : 0)); a("neck", "ry", -.5 * Math.min(1, Math.max(0, t) * 3)); } };
+  /* The hare stops in profile with its ears forward: back, or looking at us, they covered Chispa's face. */
+  const EARS = { dur: 1e6, f(a, k, t) { const q = Math.exp(-Math.max(0, t) * 1.6), n = Math.sin(t * 13) * q; a("earL", "rx", .16 + .1 * n); a("earR", "rx", .22 - .1 * n); a("neck", "rx", .1 * up(t / .5) * (t < .5 ? 1 : 0)); a("neck", "ry", -.5 * Math.min(1, Math.max(0, t) * 3)); } };
   rider("m-tortuga", { name: "Modo tortuga: 5 vidas", beast: "tortuga", move: "anda", hello: "saluda", bow: 1.85, hearts: 5, dur: 4.4, stop: 2.3, k: 1, face: .5 });
   rider("m-liebre", { name: "Modo liebre: a toda velocidad", beast: "liebre", move: "corre", hello: EARS, bow: 1.65, hearts: 3, dur: 2.6, stop: .8, k: 1.05, face: 1.12, fast: true, wait: EARS });
   m3d.shared.escena = { Actor, prop, put, stars, burst, puffs, moment };

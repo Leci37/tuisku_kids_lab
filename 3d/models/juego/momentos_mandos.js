@@ -95,7 +95,7 @@
     dur: 2.5, fit: FIT, up: .2,
     cast(r, set) { const turn = d => new T.Quaternion().setFromEuler(new T.Euler(0, d * (PI / 2 + .5), 0)); return { ...cast(set), left: held(set, -1, "open", 0x6a5be0, [0, .27, .055], turn(1)), right: held(set, 1, "open", 0x6a5be0, [0, .27, .055], turn(-1)), mic: prop(set, mic), lamp: prop(set, g => W.ball(g, W.light(0x5fff8a, 2.4), null, [0, 0, 0], .024)), hit: stars(set, 8), sound: [.16, .2, .24].map(R => arc(set, R * 1.5, 0x35b4ff)) }; },
     play(c, s, now) {
-      const p = pressed(s), gap = .36 * (1 - p) + .002, x = -1.02, y = .98; jumper(c, s, now); const bump = Math.max(up((s - T1) / .2) * (s < T1 + .2 ? 1 : 0), up((s - T2) / .2) * (s < T2 + .2 ? 1 : 0));
+      const p = pressed(s), gap = .3 * (1 - p) + .098, /* only the fingers touch: closer, they would go through each other */ x = -1.02, y = .98; jumper(c, s, now); const bump = Math.max(up((s - T1) / .2) * (s < T1 + .2 ? 1 : 0), up((s - T2) / .2) * (s < T2 + .2 ? 1 : 0));
       put(c.left, x - gap, y - .05 * (1 - p), .1, 1.18).rotation.set(0, 0, -.34 - .2 * (1 - p)); put(c.right, x + gap, y - .05 * (1 - p), .1, 1.18).rotation.set(0, 0, .34 + .2 * (1 - p)); c.left.scale.x = c.right.scale.x = 1.18 * (1 - .1 * bump);
       put(c.mic, -.16, 0, .5, 1.25).rotation.y = .5; put(c.lamp, -.16 + .25, .16, .5 - .03, Math.max(up((s - T1) / .6) * (s < T1 + .6 ? 1 : 0), ease(s, T2, T2 + .1)));
       const q = s < T2 ? (s - T1) / .5 : (s - T2) / .5; burst(c.hit, s < T2 || q < 1 ? q : .0, x, y + .26, .3, .52); wire(c.sound, s, now, [-.3, .92]);
