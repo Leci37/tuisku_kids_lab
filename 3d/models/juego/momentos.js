@@ -175,7 +175,7 @@
     play(c, s, now) {
       /* She runs along the front, jumps to her step, and the step goes down a little with the weight. */
       const [x, h] = PLACE[c.i], K0 = .58, from = Math.max(-2.1, x - 2.2), run = .75, fly = .5, q = clamp((s - run) / fly, 0, 1), a = s - run - fly, sink = a > 0 ? -.06 * Math.exp(-a * 7) * Math.cos(a * 22) : 0;
-      c.steps.forEach((g, k) => { g.scale.y = k === c.i ? 1 + sink : 1; }); const x1 = x - .28, px = s < run ? mix(from, x1, s / run) : mix(x1, x, q), py = s < run ? 0 : mix(0, h, q) + .55 * up(q) * (q < 1 ? 1 : 0), z = s < run ? .78 : mix(.78, .02, ease(q));
+      c.steps.forEach((g, k) => { g.scale.y = k === c.i ? 1 + sink : 1; }); const x1 = x - .28, px = s < run ? mix(from, x1, s / run) : mix(x1, x, q), py = s < run ? 0 : mix(0, h, q) + .2 * up(q) * (q < 1 ? 1 : 0), z = s < run ? .78 : mix(.78, .02, ease(q));
       c.hero.at(px, a > 0 ? h * (1 + sink) : py, z, s < run ? .9 : mix(.9, 0, ease(q)), K0); if (s < run) c.hero.act("corre", s, now); else if (a < 0) c.hero.act("jump", .3 + .42 * q, now, "wow"); else c.hero.act("viva", a, now);
       const l = ease(a, .25, .5); c.light.visible = l > .02; burst(c.hit, a / .6, x, h + .5, .3, .8); rain(c.paper, a - .1, 1.8, 2.4, .25, .75, 4);
     }
@@ -204,28 +204,30 @@
       /* She has the last one in her glove, jumps and sticks it; then the nine of them jump one after another. */
       const [lx, ly] = place(8), q = ease(s, .5, slap), hx = 1.18, hold = [hx - .58, .98], wave = i => { const t = a - .3 - ((i % 3) + (2 - (i / 3 | 0))) * .11; return t > 0 && t < .4 ? up(t / .4) : 0; };
       c.item.forEach((b, i) => { const [x, y] = place(i), w = wave(i), last = i === 8, u = last ? q : 1; b.at(mix(hold[0], x, u), mix(hold[1], y, u) - .27 * (last && u < 1 ? 1 : 1) + .05 * w + (last ? .32 * up(q) * (q < 1 ? 1 : 0) : 0), mix(.5, .02, u) + .16 * w, 0, K0 * (1 + .16 * w) * (last && a > 0 && a < .2 ? 1 + .12 * up(a / .2) : 1)).act(null, 0, now); b.box.rotation.z = .16 * w * (i % 2 ? 1 : -1) + (last ? -.18 * (1 - u) + .03 * Math.sin(now * 3) * (1 - u) : 0); });
-      c.hero.at(hx, 0, .32, -.34, .86); if (a < .35) c.hero.act({ dur: 9, f(j, k, t, r) { const jump = up((s - .5) / .62) * (s < 1.12 ? 1 : 0); j("root", "y", .34 * jump); j("body", "sy", -.12 * up((s - .36) / .22) + .06 * jump); reach(j, -1, [-.6 - .12 * q, mix(1.02, .92, q), .3], 1, { from: [.407, .76, .06] }); j("armL", "rz", .5 * jump); r.gaze = [-.35, .1 - .2 * q]; r.feel = s < .5 ? "brave" : "laugh"; } }, s, now); else c.hero.act("viva", a - .35, now);
+      c.hero.at(hx, 0, .32, -.34, .86); if (a < .35) c.hero.act({ dur: 9, f(j, k, t, r) { const jump = up((s - .5) / .62) * (s < 1.12 ? 1 : 0); j("root", "y", .34 * jump); j("body", "sy", -.12 * up((s - .36) / .22) + .06 * jump); reach(j, -1, [.66 + .1 * q, mix(1.02, .92, q), .3], 1, { from: [.407, .76, .06] }); j("armL", "rz", .5 * jump); r.gaze = [-.35, .1 - .2 * q]; r.feel = s < .5 ? "brave" : "laugh"; } }, s, now); else c.hero.act("viva", a - .35, now);
       burst(c.hit, (a - .02) / .55, lx, ly, .3, .6); const g = ease(a, 1.15, 1.4), m = a - 1.15; put(c.big, X0 + .98, Y0 + 1.02, .14, g * (1 + .4 * up(m / .35) * (m < .35 ? 1 : 0))); c.big.rotation.set(0, (1 - g) * 5, -.12);
     }
   });
 
   /* ---------- the tortoise and the hare ---------- */
   /* Chispa sitting on somebody: her legs to both sides and forward. ``u``: how much she raises her arms. */
-  const ride = (u, mood) => ({ dur: 99, f(a, k, t, r) { const b = Math.sin(t * 4); for (const [n, d] of [["L", 1], ["R", -1]]) { a("leg" + n, "rx", -1.25); a("leg" + n, "rz", .62 * d); a("leg" + n, "y", -.05); reach(a, d, [.3, .52, .42], 1 - u, { from: [.36, .66, .2] }); a("arm" + n, "rz", d * (1.95 + .06 * b) * u); a("arm" + n, "sy", .25 * u); } a("glow", "sx", .35 * u); a("glow", "sy", .35 * u); a("glow", "sz", .35 * u); r.feel = mood; } });
+  const ride = (u, mood) => ({ dur: 1e6, f(a, k, t, r) { const b = Math.sin(t * 4); for (const [n, d] of [["L", 1], ["R", -1]]) { a("leg" + n, "rx", -1.25); a("leg" + n, "rz", .62 * d); a("leg" + n, "y", -.05); reach(a, d, [.3, .52, .42], 1 - u, { from: [.36, .66, .2] }); a("arm" + n, "rz", d * (1.95 + .06 * b) * u); a("arm" + n, "sy", .25 * u); } a("glow", "sx", .35 * u); a("glow", "sy", .35 * u); a("glow", "sz", .35 * u); r.feel = mood; } });
   function rider(id, o) {
     moment(id, o.name, {
       dur: o.dur, fit: { h: 2.55, w: 3.5, d: 1.5, y: 1.2 },
       cast(r, set) { return { beast: new Actor(set, o.beast), hero: new Actor(set, "chispa"), heart: [...Array(o.hearts)].map(() => new Actor(set, "corazon")), dust: puffs(set, 9, 0xf4e6d2) }; },
       play(c, s, now, set) {
-        const end = o.stop, going = s < end, q = o.fast ? 1 - Math.pow(1 - clamp(s / end, 0, 1), 2.2) : clamp(s / end, 0, 1), x = mix(-2.7, -.06, q), a = s - end, turn = mix(1.02, .5, ease(a, 0, .4)); c.beast.at(x, 0, 0, turn, o.k).act(going ? o.move : a < o.bow ? o.hello : null, going ? s * (o.fast ? 1.15 : 1) : a, now);
+        const end = o.stop, going = s < end, q = o.fast ? 1 - Math.pow(1 - clamp(s / end, 0, 1), 2.2) : clamp(s / end, 0, 1), x = mix(-2.7, -.06, q), a = s - end, turn = mix(1.02, o.face, ease(a, 0, .4)); c.beast.at(x, 0, 0, turn, o.k).act(going ? o.move : a < o.bow ? o.hello : o.wait || null, going ? s * (o.fast ? 1.15 : 1) : a, now);
         if (o.fast && a > -.12 && a < .5) c.beast.box.rotation.x = -.16 * up((a + .12) / .62);
-        const v = c.beast.m.anchors.saddle; v.updateWorldMatrix(true, false); const p = set.worldToLocal(v.getWorldPosition(new T.Vector3())); c.hero.at(p.x, p.y - .17 * .7, p.z, turn - .12, .7).act(ride(ease(a, .1, .35), a > .1 ? "laugh" : o.fast ? "wow" : "happy"), now, now); c.hero.box.rotation.z = going ? (o.fast ? -.1 : .04 * Math.sin(s * 4.2)) : 0;
+        const v = c.beast.m.anchors.saddle; v.updateWorldMatrix(true, false); const p = set.worldToLocal(v.getWorldPosition(new T.Vector3())); c.hero.at(p.x, p.y - .17 * .7, p.z, mix(turn - .12, .3, ease(a, 0, .4)), .7).act(ride(ease(a, .1, .35), a > .1 ? "laugh" : o.fast ? "wow" : "happy"), now, now); c.hero.box.rotation.z = going ? (o.fast ? -.1 : .04 * Math.sin(s * 4.2)) : 0;
         c.heart.forEach((b, i) => { const t = a - .3 - i * .16, f = (i - (o.hearts - 1) / 2), g = ease(t, 0, .2); b.at(f * .47, 2.02 - .07 * f * f, .2, 0, t > 0 ? .4 * g * (1 + .35 * up(t / .3) * (t < .3 ? 1 : 0)) : 0); if (t > 0) b.act(null, 0, now); });
         c.dust.forEach((g, i) => { const t0 = o.fast ? .08 + i * .075 : 9, t = (s - t0) / .7, xx = mix(-2.7, -.06, 1 - Math.pow(1 - clamp(t0 / end, 0, 1), 2.2)) - .45; put(g, xx - .25 * t, .09 + .18 * t, .15 * Math.sin(i * 2), t > 0 && t < 1 ? (.7 + .9 * t) * Math.min(1, (1 - t) * 2) : 0); });
       }
     });
   }
-  rider("m-tortuga", { name: "Modo tortuga: 5 vidas", beast: "tortuga", move: "anda", hello: "saluda", bow: 1.85, hearts: 5, dur: 4.4, stop: 2.3, k: 1 });
-  rider("m-liebre", { name: "Modo liebre: a toda velocidad", beast: "liebre", move: "corre", hello: "saluda", bow: 1.65, hearts: 3, dur: 2.6, stop: .8, k: 1.05, fast: true });
+  /* The hare keeps its ears back while it carries somebody: up, they covered Chispa's face. */
+  const EARS = { dur: 1e6, f(a, k, t) { const q = Math.exp(-Math.max(0, t) * 1.6), n = Math.sin(t * 13) * q; a("earL", "rx", -.95 + .1 * n); a("earR", "rx", -.95 - .1 * n); a("earL", "rz", -.12); a("earR", "rz", .12); a("neck", "rx", .1 * up(t / .5) * (t < .5 ? 1 : 0)); a("neck", "ry", -.5 * Math.min(1, Math.max(0, t) * 3)); } };
+  rider("m-tortuga", { name: "Modo tortuga: 5 vidas", beast: "tortuga", move: "anda", hello: "saluda", bow: 1.85, hearts: 5, dur: 4.4, stop: 2.3, k: 1, face: .5 });
+  rider("m-liebre", { name: "Modo liebre: a toda velocidad", beast: "liebre", move: "corre", hello: EARS, bow: 1.65, hearts: 3, dur: 2.6, stop: .8, k: 1.05, face: 1.12, fast: true, wait: EARS });
   m3d.shared.escena = { Actor, prop, put, stars, burst, puffs, moment };
 })();
