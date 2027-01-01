@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   if (!window.m3d || !window.m3d.escena) return;
-  const K = window.m3d, T = K.T, W = K.taller, F = K.figuras, E = K.escena, { PI, clamp, mix, ease, up, hash, once, lin, S, clay, sculpt, reach, drape, seam, put, lathe, pipe, ball, ring, drum, rbox, plate, thick, outline, soften, geo, crease, group, rod, light, halo, neon, print, picture, material, screw, tiny, show, hand } = W, { box, shade } = E, sin = Math.sin, cos = Math.cos, abs = Math.abs;
+  const K = window.m3d, T = K.T, W = K.taller, F = K.figuras, E = K.escena, { PI, clamp, mix, ease, up, hash, once, lin, S, clay, sculpt, reach, drape, seam, put, lathe, pipe, ball, ring, drum, rbox, plate, thick, outline, soften, geo, crease, group, rod, light, halo, neon, print, picture, material, screw, tiny, show, hand, zoom } = W, { box, shade } = E, sin = Math.sin, cos = Math.cos, abs = Math.abs;
   const INK = 0x23214a, CASE = 0x23252f, POLE = 0x9aa1ad, FACE = [PI / 2, 0, 0], LAMPS = [["red", 0xff3a36, 0x5e1c1f], ["yellow", 0xffb81f, 0x634a10], ["green", 0x19d977, 0x0f4a30]];
   const lit = (a, n) => { for (const q of [].concat(n)) show(a, q); };
 
@@ -211,10 +211,11 @@
   function crossing(a, k, t, r) {
     const stop = -1.3, come = ease(k / .2), go = clamp((k - .84) / .15), x = k < .84 ? -2.4 + (2.4 + stop) * come : stop + 4.2 * go * go;
     a("car", "x", x - stop); roll(a, x); a("car", "rz", k < .84 ? -.05 * up((k - .12) * 9) : .05 * up(go)); if (k > .11 && k < .8) show(a, "brake");
-    for (const s of ["sx", "sy", "sz"]) a("car", s, -.999 * (k < .03 ? 1 - k / .03 : k > .97 ? (k - .97) / .03 : 0));
+    /* Car and child go out at one end and come in at the other. They wait .02 before coming in: while one turn passes to the next they have to be away. */
+    const away = k < .05 ? 1 - clamp((k - .02) / .03) : k > .95 ? clamp((k - .95) / .03) : 0; zoom(a, "car", -.999 * away);
     lit(a, k < .1 || k > .82 ? "green" : k < .2 ? "yellow" : "red"); const walk = k > .28 && k < .72; lit(a, k > .26 && k < .74 ? "go" : "stop");
     const q = (k - .3) / .4, near = ease(q); a("kid", "z", 1.92 * near); a("head", "ry", .9 * sin(clamp((k - .16) / .13) * PI * 2)); if (walk) a("kidBody", "y", step(a, t * 8, clamp(q * 12) * clamp((1 - q) * 12))); if (k > .74) { const u = clamp((k - .74) * 20) * clamp((.97 - k) * 20); a("armL", "rz", u * (2.2 + .4 * sin(t * 12))); }
-    if (k > .97 || k < .03) for (const s of ["sx", "sy", "sz"]) a("kid", s, -.999 * (k > .97 ? (k - .97) / .03 : 1 - k / .03)); a("cloud", "x", .25 * sin(k * PI * 2)); if (r) stride(r, t);
+    zoom(a, "kid", -.999 * away); a("cloud", "x", .25 * sin(k * PI * 2)); if (r) stride(r, t);
   }
   /* The street: asphalt with its paint, kerbs, pavements, turf and three houses at the back. */
   function street(g) {
@@ -234,7 +235,7 @@
       /* The sun and the cloud of today's cover. */
       const sun = r.add("sun", g, [1.75, 2.5, -1.5]); put(sun, ball(32), 0xffffff, light(0xffc636, 1.35), { s: .22 }); for (let i = 0; i < 12; i++) { const a = i * PI / 6, l = i % 2 ? .37 : .41; put(sun, once("ray" + i % 2, () => pipe([[0, .285, 0], [0, l, 0]], [.024, .009], { sides: 10, seg: 6 })), 0xffffff, light(0xffb52e, 1.25), { r: [0, 0, a] }); } halo(sun, 0xffc23a, 1.5, .5); const n = r.add("cloud", g, [-1.72, 2.35, -1.4]); E.cloud(group(n, [0, 0, 0], 1.05), "a", E.CLOUD); return r;
     },
-    tick(r, t, m) { if (!m.now) { const q = t + 5; crossing(hand(r), q / 11 % 1, t); } stride(r, t); alive(r.face, t); }, moves: { cruzar: { dur: 11, label: "Cruzar con el semáforo", f(a, k, t) { crossing(a, k, t); } } }
+    tick(r, t, m) { if (m.now && m.now.n === "cruzar") r.zero = t - (r.part || 0) * 11; if (!m.now) { /* It goes on from where the move ended: from another moment, cars and child jumped. */ const q = t - (r.zero === undefined ? -5 : r.zero); crossing(hand(r), q / 11 % 1, t); } stride(r, t); alive(r.face, t); }, moves: { cruzar: { dur: 11, label: "Cruzar con el semáforo", f(a, k, t, r) { r.part = k; crossing(a, k, t); } } }
   }));
 
   /* ---------- «Luz roja, luz verde»: the flag at the end of the way ---------- */
