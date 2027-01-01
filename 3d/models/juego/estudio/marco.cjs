@@ -13,7 +13,7 @@ for (const f of [path.join(M3D, "vendor/three.min.js"), path.join(M3D, "kit.js")
 const T = global.THREE, luz = fs.readFileSync(path.join(__dirname, "luz.js"), "utf8"), fov = +/PerspectiveCamera\((\d+)/.exec(luz)[1], visor = fs.readFileSync(path.join(__dirname, "visor.mjs"), "utf8"), films = fs.readFileSync(path.join(__dirname, "filmar.py"), "utf8");
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(m3d.defs).filter(i => i.startsWith("m-"));
 /* [name, width / height, room]: the page on a computer and on a phone, as visor.mjs looks at a piece from afar, and the film. */
-const room = +/wide \? ([\d.]+)/.exec(visor)[1], ALIVE = ["chispa", "tortuga", "liebre"], make = m3d.make; m3d.make = (id, o) => { const m = make(id, o); m.root.userData.alive = ALIVE.includes(id); return m; };
+const room = +/SCENE = ([\d.]+)/.exec(visor)[1], ALIVE = ["chispa", "tortuga", "liebre"], make = m3d.make; m3d.make = (id, o) => { const m = make(id, o); m.root.userData.alive = ALIVE.includes(id); return m; };
 const size = id => { const q = new RegExp(`"${id}": \\("[^)]*?, (\\d+), (\\d+), ([-.\\d]+), ([-.\\d]+)`).exec(films); return q ? [q[1] / q[2], +q[3], +q[4]] : [1.5, 0, .12]; };
 const LANDS = { "m-cinco": .6 }; /* these fall in from above: until then it does not count */
 let bad = 0;

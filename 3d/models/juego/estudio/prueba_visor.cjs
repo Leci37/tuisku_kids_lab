@@ -12,13 +12,14 @@ function visit(disk, base, mode = {}) {
   const make = id => { const made = { id, value: "", textContent: "", innerHTML: "", className: "", style: {}, dataset: {}, clientWidth: 1280, clientHeight: 600, on: {}, classList: { add() {}, remove() {}, toggle(n, x) { made.on[n] = x; } }, append(s) { later(() => s.onload && s.onload(), 0); }, setAttribute() {}, getAttribute: () => "false", closest: () => make("m"), scrollIntoView() {}, setPointerCapture() {}, addEventListener() {}, get firstElementChild() { return this.first || (this.first = make(id + ">")); } }; return made; };
   const els = new Map(), el = id => { if (!els.has(id)) els.set(id, make(id)); return els.get(id); }, v = { sets: 0, open: true, yaw: 0 }, clicks = []; let frames = [];
   const model = id => ({ id, moves: ["a"], moods: [], now: null, dispose() {}, tick() {}, play() {}, stop() { return this; }, setMood() { return this; }, lively(on = true) { v.auto = on; return this; } });
-  class Estudio { constructor() { this.quality = 2; this.luz = { sky: ["#8fd0fb"] }; } size(w) { this.w = w; } use(m) { this.luz = { sky: [m.id === "mundo-luna" ? "#34346c" : "#8fd0fb"] }; } toWarm() { return [{}, {}]; } warm() {} render(o) { v.yaw = o.yaw * 180 / Math.PI; } }
+  class Estudio { constructor() { this.quality = 2; this.fit = { y: .5 }; this.luz = { sky: ["#8fd0fb"] }; } size(w) { this.w = w; } use(m) { this.luz = { sky: [m.id === "mundo-luna" ? "#34346c" : "#8fd0fb"] }; } toWarm() { return [{}, {}]; } warm() {} render(o) { v.yaw = o.yaw * 180 / Math.PI; v.room = o.room; v.at = o.at; } }
   const hear = [], snap = () => ({ exists: !!base.doc, data: () => JSON.parse(base.doc), metadata: { fromCache: false } }), watch = class { observe() {} };
   const box = {
     console, Promise, Set, Map, JSON, Math, Date, Error, Object, clearTimeout: forget, devicePixelRatio: 1, performance: { now: () => now }, ResizeObserver: watch, IntersectionObserver: watch, matchMedia: () => ({ matches: false }),
     setTimeout: (f, t) => later(() => { if (v.open) f(); }, t), requestAnimationFrame: f => frames.push(f),
     localStorage: { getItem: k => (k in disk ? disk[k] : null), setItem: (k, x) => { if (v.open) disk[k] = String(x); }, removeItem: k => { if (v.open) delete disk[k]; } },
     document: { getElementById: el, querySelectorAll: () => [], addEventListener: (n, f) => { if (n === "click") clicks.push(f); }, hidden: false, activeElement: null, createElement: () => make("s"), body: make("body") },
+    ENCUADRE: { cactus: { a: [[1.7, .4], [1.5, .2]] } },
     m3d: { defs: Object.fromEntries(names.map(n => [n, { kind: /^mundo/.test(n) ? "scene" : "prop", moves: { a: { label: "A" } } }])), make: model, shared: { Estudio } }
   };
   box.window = box; box.claude = { use: async () => { await sleep(mode.use); if (mode.down) throw Error("down"); return { doc: () => ({ set: async x => { if (!v.open) return new Promise(() => {}); if (mode.noset) throw Error("no"); await sleep(mode.set); base.doc = JSON.stringify(x); v.sets++; hear.forEach(f => v.open && f(snap())); if (!v.open) return new Promise(() => {}); }, onSnapshot: (good, no) => { hear.push(good); later(() => v.open && (mode.nosnap ? no(Error("x")) : good(snap())), mode.snap); } }) }; } };
@@ -64,6 +65,10 @@ const turn = (a, b) => Math.abs(b - a), doc = b => (b.doc ? JSON.parse(b.doc) : 
   { const def = v.page.m3d.defs["m-album"], seen = []; let hired = 0; def.ready = async (st, pause) => { for (let i = 1; i <= 5; i++) { hired++; if ((await pause(i, 5)) === false) return false; seen.push(v.page.document.getElementById("aviso").textContent); } return true; };
     const p = v.page.visor.show("m-album", true); await v.frame(4); const q = v.page.visor.show("copa", true); await v.frame(40); await p; await q; ok("cambiar de pieza mientras se prepara una escena: se queda la última", hired < 5 && v.page.document.getElementById("nombre").textContent.startsWith("Copa"), hired + " de 5 preparadas, " + v.page.document.getElementById("nombre").textContent);
     hired = 0; await go("m-album", () => 16, 1); ok("  y si se espera, dice por cuál va y sale", hired === 5 && seen.some(t => /\d de 5/.test(t)) && /pegatinas/.test(v.page.document.getElementById("nombre").textContent), seen.slice(-1)[0]); }
-  let n = 0; const hiccup = await go("cactus", () => (++n === 30 ? 2000 : 16), 4); ok("un tirón suelto no baja la nitidez", hiccup === 0); v.open = false;
+  let n = 0; const hiccup = await go("cactus", () => (++n === 30 ? 2000 : 16), 4); ok("un tirón suelto no baja la nitidez", hiccup === 0);
+  { const m = v.page.visor.m, before = [v.room, v.at], near = (a, b) => Math.abs(a - b) < .02; m.now = { n: "a" }; await v.frame(40); const jump = [v.room, v.at]; m.now = null; await v.frame(240); const r = q => q.map(x => x.toFixed(2)).join(" y ");
+    ok("en un salto la cámara sube y se aparta, y luego vuelve", near(before[0], 1.3) && near(jump[0], 1.7) && near(jump[1], .9) && near(v.room, 1.3) && near(v.at, .5), [before, jump, [v.room, v.at]].map(r).join(" → ")); }
+ 
+  const soft = await go("gallina", q => [33, 20, 16][q], 6); ok("a 30 imágenes por segundo suelta los puntos de sobra hasta ir fluido", soft === 1, String(soft)); v.open = false;
   console.log("fallos:", bad); process.exit(bad ? 1 : 0);
 })();
