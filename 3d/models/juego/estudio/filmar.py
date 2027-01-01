@@ -26,7 +26,7 @@ FILMS = {
     "g-sorpresa": ("chispa", "Chispa", "sorpresa", 240, 240, .18, .1, {"h": 2.0, "w": 2.0, "d": .9, "y": .88}),
     "g-susto": ("chispa", "Chispa", "susto", 240, 240, .18, .1, GESTO),
     "g-escucha": ("chispa", "Chispa", "escucha", 290, 220, .05, .1, {"h": 1.9, "w": 2.5, "d": .9, "y": .84}),
-    "g-senala": ("chispa", "Chispa", "senala", 260, 220, .05, .1, {"h": 1.7, "w": 2.0, "d": .9, "y": .8}),
+    "g-senala": ("chispa", "Chispa", "senala", 290, 220, .05, .1, {"h": 1.9, "w": 2.5, "d": .9, "y": .84}),
     "m-pilla": ("m-pilla", "", "cuenta", 340, 200, .02, .12, None),
     "m-nueva": ("m-nueva", "", "cuenta", 260, 240, .02, .1, None),
     "m-viaje": ("m-viaje", "", "cuenta", 360, 230, .02, .1, None),
