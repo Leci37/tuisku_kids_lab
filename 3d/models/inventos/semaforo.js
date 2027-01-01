@@ -144,7 +144,7 @@
     idle(a, t) { a("body", "y", .004 * sin(t * 26)); a("body", "ry", .25 * sin(t * .8)); },
     moves: {
       arranca: { dur: 2.2, label: "Arranca", f(a, k) { const x = 1.5 * ease(k * 1.6 - .2) - 1.5 * ease(k * 3 - 2); a("body", "x", x); roll(a, x); a("body", "rz", .07 * up(k * 2.4 - .1)); show(a, "beam", .9); } },
-      frena: { dur: 2, label: "Frena", f(a, k) { const q = clamp(k * 1.7), x = -1.4 * (1 - q) * (1 - q); a("body", "x", x); roll(a, x); if (k > .12 && k < .92) show(a, "brake"); a("body", "rz", -.07 * up((k - .25) * 2)); } },
+      frena: { dur: 2.4, label: "Frena", f(a, k) { const q = clamp((k - .3) / .5), x = -1.1 * (k < .3 ? ease(k / .3) : (1 - q) * (1 - q)); a("body", "x", x); roll(a, x); if (k > .34 && k < .94) show(a, "brake"); a("body", "rz", -.07 * up((k - .4) * 2)); } },
       pita: { dur: 1, label: "¡Piii!", f(a, k) { const q = up(k * 2 % 1); a("body", "sy", .07 * q); a("body", "sx", -.03 * q); a("body", "y", .06 * q); show(a, "beam", .4 + q * .7); } }
     }
   }));

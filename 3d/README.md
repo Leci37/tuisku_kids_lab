@@ -87,3 +87,10 @@ when a limit is broken, a movement moves nothing or a drawing does not exist. Lo
 
 Comments and names in English; `name` and `label`, in Spanish with its accents. No `console.*`, network, storage, `Math.random`
 or the clock inside a model.
+
+## Fluid moves
+
+One move runs into the next in .17 s (.4 s from one that stays as it ends), also when it is cut short or stopped; `cut: true` in a
+move makes it start at once. It only works from one picture to the next: a model put at a far instant is as its move says.
+`smile`, `hop` and `wiggle` are common moves for characters, and `m.lively()` makes one greet and smile by itself (`alone: [...]` in the
+model says with which moves; a thing stays still without it). `node 3d/tools/flow.js <ids>` looks for jerks at 60 pictures a second.

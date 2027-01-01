@@ -268,6 +268,10 @@
   const sin = Math.sin, up = k => sin(clamp(k, 0, 1) * PI);
   const squash = (a, v) => { a("body", "sy", -v); a("body", "sx", v * .5); a("body", "sz", v * .5); };
   const MOVES = {
+    /* Alive: smile (from head to foot, with the best smile its face has), hop and wiggle. From the base of Mascotas, 1-1-2027. */
+    smile: { dur: 2.2, f(a, k, t) { const u = Math.min(1, k * 7, (1 - k) * 5), s = sin(t * 5.2), h = Math.abs(sin(t * 10.4)); a("body", "rz", .1 * u * s); a("body", "x", .03 * u * s); a("body", "y", .03 * u * h); squash(a, u * .035 * (1 - h)); a("armL", "rz", u * (.75 + .18 * s)); a("armR", "rz", -u * (.75 - .18 * s)); a("armL", "rx", -.35 * u); a("armR", "rx", -.35 * u); }, mood: ["laugh", "smile", "cuddle", "celebrate", "happy"] },
+    hop: { dur: 1.2, f(a, k) { const h = k < .16 || k > .9 ? 0 : k < .6 ? up((k - .16) / .44) : .28 * up((k - .6) / .3), c = k < .16 ? up(k / .16 * .9) : k > .9 ? up((k - .9) / .1) * .4 : 0; squash(a, c * .2 - h * .09); a("root", "y", h * .3); a("body", "ry", .5 * sin(k * PI * 2) * (1 - k)); a("body", "rz", .12 * sin(k * PI * 3) * (1 - k)); } },
+    wiggle: { dur: 1.6, f(a, k, t) { const u = Math.min(1, k * 6, (1 - k) * 4), s = sin(t * 8); a("body", "rz", .2 * u * s); a("body", "x", -.03 * u * s); a("body", "y", .05 * u * Math.abs(sin(t * 8 + .6))); squash(a, .05 * u * sin(t * 16)); } },
     wave: { dur: 1.9, f(a, k, t) { const u = Math.min(1, k * 6, (1 - k) * 6); a("armL", "rz", u * (2.3 + .45 * sin(t * 13))); a("armL", "sy", .45 * u); a("armR", "rz", -.35 * u); a("body", "rz", -.1 * u + .04 * u * sin(t * 6.5)); a("body", "y", .035 * u * Math.abs(sin(t * 6.5))); }, mood: "happy" },
     walk: { dur: .7, loop: true, f(a, k) { const s = sin(k * PI * 2); a("legL", "rx", s * .75); a("legR", "rx", -s * .75); a("legL", "y", Math.max(0, -s) * .07); a("legR", "y", Math.max(0, s) * .07); a("armL", "rx", -s * .8); a("armR", "rx", s * .8); a("body", "y", Math.abs(s) * .05); a("body", "rz", s * .05); } },
     jump: { dur: 1, f(a, k) { const c = k < .2 ? up(k / .2) : k > .85 ? up((k - .85) / .15) : 0, h = k > .2 && k < .85 ? up((k - .2) / .65) : 0; squash(a, c * .22 - h * .1); a("root", "y", h * .75); a("armL", "rz", h * 1.9); a("armR", "rz", -h * 1.9); a("legL", "rx", h * .5); a("legR", "rx", h * .3); } },
@@ -279,7 +283,7 @@
     attack: { dur: .9, f(a, k) { const w = k < .35 ? up(k / .7) : 0, g = k > .35 ? up((k - .35) / .65) : 0; a("body", "rx", -.3 * w + .42 * g); a("root", "z", -.15 * w + .55 * g); a("armL", "rx", .8 * w - 1.6 * g); a("armR", "rx", .8 * w - 1.6 * g); squash(a, .12 * w - .06 * g); } },
     defeated: { dur: 1.3, hold: true, f(a, k) { const q = clamp(k / .55, 0, 1), e = q * q, b = k > .55 ? .1 * up((k - .55) / .3) : 0; a("root", "rx", -1.35 * e + b); a("root", "y", .1 * e); a("armL", "rz", 1.3 * e); a("armR", "rz", -1.3 * e); a("legL", "rx", -.4 * e); a("legR", "rx", -.2 * e); }, mood: "dizzy" },
     turn: { dur: 1.4, f(a, k) { a("root", "ry", (k * k * (3 - 2 * k)) * PI * 2); } },
-    tap: { dur: .7, f(a, k) { squash(a, .28 * sin(k * PI * 3) * (1 - k)); a("root", "ry", (1 - Math.pow(1 - k, 3)) * PI * 2); } },
+    tap: { dur: .7, f(a, k) { squash(a, .28 * sin(k * PI * 3) * (1 - k)); a("root", "ry", k * k * k * (k * (k * 6 - 15) + 10) * PI * 2); } },
     appear: { dur: .7, f(a, k) { const e = k < .6 ? 1.18 * sin(k / .6 * PI / 2) : 1.18 - .18 * ((k - .6) / .4); for (const x of ["sx", "sy", "sz"]) a("root", x, e - 1); a("root", "ry", (1 - k) * 2.2); } },
     vanish: { dur: .6, hold: true, f(a, k) { for (const x of ["sx", "sy", "sz"]) a("root", x, -.999 * k * k); a("root", "ry", k * 3); } }
   };
@@ -289,7 +293,7 @@
     icon() {}, scene() {}
   };
   IDLE.boss = IDLE.pet;
-  const SETS = { pet: ["wave", "walk", "jump", "celebrate", "eat", "sleep", "dizzy", "hit", "attack", "defeated", "turn"], boss: ["wave", "walk", "jump", "attack", "hit", "defeated", "turn"], thing: ["tap", "appear", "vanish", "turn"], icon: ["tap", "appear", "turn"], scene: [] };
+  const SETS = { pet: ["wave", "smile", "walk", "jump", "celebrate", "eat", "sleep", "dizzy", "hit", "attack", "defeated", "turn"], boss: ["wave", "smile", "walk", "jump", "attack", "hit", "defeated", "turn"], thing: ["tap", "appear", "vanish", "turn"], icon: ["tap", "appear", "turn"], scene: [] };
 
   /* ---------- baking: all the pieces of a joint become one mesh, plus one for its line ---------- */
   const RAIN = [0xff9db0, 0xffc979, 0xfff184, 0x9ff3b4, 0x9fd8ff, 0xd2b0ff].map(c => new T.Color(c));
@@ -331,6 +335,8 @@
 
   /* ---------- the models ---------- */
   const defs = {};
+  /* What a character does by itself when nobody asks it anything (``m.lively()``); a thing stays still unless its ``alone`` says what. */
+  const ALONE = { pet: ["wave", "smile", "jump", "smile", "wave", "turn"] }; ALONE.boss = ALONE.pet;
   function define(id, d) { defs[id] = { id, kind: "thing", moves: {}, only: null, ...d }; }
   function make(id, o = {}) {
     const d = defs[id]; if (!d) return null;
@@ -340,16 +346,33 @@
     for (const k in all) { const n = all[k]; rest.set(n, [n.position.clone(), n.rotation.clone(), n.scale.clone()]); }
     const set = (n, ax, v) => { if (!n || !rest.has(n)) return; const c = ax[ax.length - 1]; if (ax[0] === "r") n.rotation[c] += v; else if (ax[0] === "s") n.scale[c] *= 1 + v; else n.position[c] += v; };
     const names = [...new Set([...(d.only || SETS[d.kind]), ...Object.keys(d.moves)])], get = n => d.moves[n] || MOVES[n];
+    /* Without jumps: one move runs into the next (.17 s; .4 from one that stays, like lying down). Only from one picture to the next:
+       a model put at a far instant is as its move says. A move with ``cut: true`` starts at once. */
+    const still = new Set(r.standing), turning = new T.Quaternion(), can = l => (l || []).filter(n => get(n) && (!d.only || names.includes(n))); let from = null, last = null, next = null, turnOf = 0, own = can(d.alone || ALONE[d.kind]);
+    const keep = () => { const w = m.now; from = { at: null, soft: w && (w.q.hold || w.n === "defeated" || w.n === "sleep") ? .4 : .17, all: [...rest.keys()].filter(n => !still.has(n)).map(n => [n, n.position.clone(), n.quaternion.clone(), n.scale.clone()]) }; };
+    const moodOf = q => Array.isArray(q) ? (r.face && q.find(n => r.face.moods.includes(n))) || "happy" : q;
+    function flow(t) {
+      if (from.at === null) from.at = t; const u = (t - from.at) / from.soft; if (u >= 1) { from = null; return; } const w = u * u * (3 - 2 * u);
+      for (const [n, p, q, s] of from.all) {
+        n.position.lerpVectors(p, n.position, w); turning.copy(n.quaternion); n.quaternion.copy(q).slerp(turning, w); n.scale.lerpVectors(s, n.scale, w);
+        const tiny = Math.min(Math.abs(n.scale.x), Math.abs(n.scale.y), Math.abs(n.scale.z)) < .02; if (tiny && n.visible) { n.visible = false; n.userData.tiny = true; } else if (!tiny && n.userData.tiny) { n.visible = true; n.userData.tiny = false; }
+      }
+    }
     const m = {
-      id, kind: d.kind, root: r.root, rig: r, anchors: r.anchors, moves: names, moods: r.face ? r.face.moods : [], glance, now: null, mood: "happy", done: null,
-      play(n, then) { const q = get(n); m.now = q ? { n, q, at: null } : null; m.done = then || null; return m; },
-      stop() { m.now = null; return m; },
+      id, kind: d.kind, root: r.root, rig: r, anchors: r.anchors, auto: false, moves: names, moods: r.face ? r.face.moods : [], glance, now: null, mood: "happy", done: null,
+      play(n, then) { const q = get(n); if (q && !q.cut) keep(); else from = null; m.now = q ? { n, q, at: null } : null; m.done = then || null; return m; },
+      stop() { if (m.now) keep(); m.now = null; return m; },
+      /* It greets and smiles by itself every few seconds while nobody asks it for anything; ``list``: which moves. */
+      lively(on = true, list) { m.auto = on; next = null; if (list) own = can(list); return m; },
       setMood(x) { m.mood = x; if (r.face && !m.now) r.face.set(x); return m; },
       tick(t) {
+        const dt = last !== null && t > last && t - last <= .1 ? t - last : 0; if (!dt && t !== last) from = null; last = t;
+        if (dt && m.now && m.now.at !== null && !m.now.q.loop && !m.now.q.hold && t - m.now.at >= m.now.q.dur) keep();
+        if (m.auto && !m.now && own.length) { if (next === null) next = t + .5 + (turnOf ? 2 + 2.4 * ((turnOf * .618 + id.length * .37) % 1) : 0); else if (t >= next) { m.play(own[turnOf++ % own.length]); next = null; } } else if (m.now) next = null;
         rest.forEach((q, n) => { if (n.userData.tiny) { n.visible = true; n.userData.tiny = false; } n.position.copy(q[0]); n.rotation.copy(q[1]); n.scale.copy(q[2]); });
         const a = (j, ax, v) => set(typeof j === "string" ? all[j] : j, ax, v), w = m.now; let mood = m.mood, calm = 1;
         if (w) { if (w.at === null) w.at = t; let k = (t - w.at) / w.q.dur; if (w.q.loop) k %= 1; else if (k >= 1) { if (w.q.hold) k = 1; else { m.now = null; const f = m.done; m.done = null; if (f) f(); } }
-          if (m.now) { const u = w.q.loop ? Math.min(1, (t - w.at) / .15) : 1; w.q.f((j, ax, v) => a(j, ax, v * u), clamp(k, 0, 1), t - w.at, r); mood = w.q.mood || mood; calm = w.q.hold ? 1 - clamp(k * 3, 0, 1) : .4; } }
+          if (m.now) { const u = w.q.loop ? Math.min(1, (t - w.at) / .15) : 1; w.q.f((j, ax, v) => a(j, ax, v * u), clamp(k, 0, 1), t - w.at, r); mood = moodOf(w.q.mood) || mood; calm = w.q.hold ? 1 - clamp(k * 3, 0, 1) : .4; } }
         (d.idle || IDLE[d.kind])((j, ax, v) => a(j, ax, v * calm), t, r);
         r.swings.forEach(s => a(s.n, s.axis, s.amp * sin(t * s.speed + s.phase)));
         if (r.face) { if (r.face.mood !== mood) r.face.set(mood); const shut = mood === "happy" && (t + .7) % 3.9 < .12; (r.face.eyes || []).forEach(v => { v.open.scale.y = shut ? .12 : 1; v.pupil.position.y = r.face.look || 0; v.pupil.position.x = glance(t) * .02; v.whirl.rotation.z = -t * 4; }); }
@@ -357,6 +380,7 @@
         (r.little || []).forEach(v => { v.e.scale.y = (t + .7) % 3.9 < .12 ? .1 : 1; v.pupil.position.x = glance(t) * v.s * .3; });
         rest.forEach((q, n) => { if (n.visible && Math.min(Math.abs(n.scale.x), Math.abs(n.scale.y), Math.abs(n.scale.z)) < .02) { n.visible = false; n.userData.tiny = true; } });
         if (d.tick) d.tick(r, t, m);
+        if (from) flow(t);
         return m;
       },
       stats() { let tris = 0, calls = 0; r.root.traverseVisible(q => { if (q.isMesh) { calls++; const g = q.geometry; if (!q.userData.isLine) tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return { tris: Math.round(tris), calls }; },

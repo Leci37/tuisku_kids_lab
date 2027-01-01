@@ -13,7 +13,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from montar import GROUPS, M3D, build, mark  # noqa: E402
 
-TURN = M3D.parent.parent / "pruebas/2026-12-30_antes_despues/turno.py"
+TURN = M3D.parent.parent / "pruebas/2026-12-30_3d_herramientas/turno_3d.py"
 LIMIT = {"pet": 105000, "thing": 105000, "scene": 380000}
 
 

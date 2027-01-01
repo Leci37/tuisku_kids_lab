@@ -97,7 +97,7 @@
   };
   function face(id) { const q = FACES[id]; return W.model({ kind: "thing", name: q.name, today: q.today, look: { sky: q.sky, floor: q.sky[1], yaw: .32, up: .05, room: 1.36 },
     build(K) { const r = K.rig(), h = r.add("head", r.body, [0, .56 + (q.up || 0), 0]); q.make(r, h); r.anchor("eyes", h, [0, .1, .5]); r.face = { eyes: [], moods: [], mood: "", set() {} }; return r; },
-    tick(r, t, m) { const on = m.now && m.now.n === q.own, x = m.glance(t) * .022; r.pupils.forEach(p => { p.position.x = x; }); if (!on && (t + .7) % 3.9 < .12) { r.eyes2.scale.y = .1; r.eyes2.position.y += .13; } }, moves: { [q.own]: { dur: 2.6, label: q.label, f: q.f } } }); }
+    tick(r, t, m) { const on = m.now && m.now.n === q.own, x = m.glance(t) * .022; r.pupils.forEach(p => { p.position.x = x; }); if (!on && (t + .7) % 3.9 < .12) { r.eyes2.scale.y = .1; r.eyes2.position.y += .13; } }, moves: { [q.own]: { dur: 2.6, label: q.label, f: q.f }, tap: { ...K.MOVES.tap, dur: 1.05 }, turn: { ...K.MOVES.turn, dur: 2 } } }); } /* So wide that at the speed of the others they went round in jerks. */
   K.define("cara-silencio", face("cara-silencio")); K.define("cara-tranquila", face("cara-tranquila")); K.define("cara-jaleo", face("cara-jaleo")); K.define("cara-ruido", face("cara-ruido"));
 
   /* ---------- everything together: the microphone hears, the bars go up and the lights say it ---------- */
@@ -105,7 +105,7 @@
   /* ``v``, 0 to 100, is what is heard. */
   function hear(a, v, t, peak) { level(a, v, peak); beat(a, v / 100, t); BAR.forEach((_, i) => a("bar" + i, "sy", clamp((v - i * 14) / 52) * [2.6, 4, 5.6, 7.6][i])); show(a, v >= 70 ? "red" : v >= 45 ? "yellow" : "green"); }
   function lesson(a, k, t) {
-    const v = k < .3 ? 8 + 14 * voice(t) : k < .6 ? 34 + 34 * voice(t) * ease((k - .3) * 9) : k < .82 ? Math.max(18, clap(((k - .6) / .11) % 1)) : 14 * (1 - ease((k - .82) * 8)) + 5; hear(a, v, t, k > .6 ? 94 : k > .3 ? 66 : 28);
+    const v = k < .3 ? 8 + 14 * voice(t) : k < .6 ? mix(mix(8 + 14 * voice(t), 34 + 34 * voice(t), ease((k - .3) * 16)), 18, ease((k - .565) * 30)) : k < .82 ? Math.max(18, clap(((k - .6) / .11) % 1)) : 14 * (1 - ease((k - .82) * 8)) + 5; hear(a, v, t, k > .6 ? 94 : 28 + 38 * ease((k - .3) * 16));
     const c = clamp((k - .56) * 30) * clamp((.84 - k) * 30), o = abs(cos(PI * (k - .6) / .11)); if (c > .02) { show(a, "palmL", c); show(a, "palmR", c); a("palmL", "x", .27 * (1 - o)); a("palmR", "x", -.27 * (1 - o)); }
   }
   K.define("sonometro", W.model({
