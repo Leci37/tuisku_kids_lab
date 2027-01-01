@@ -24,6 +24,7 @@ def build(group, title, out, ids):
     if lost:
         sys.exit("No model called: " + ", ".join(lost))
     files = sorted({where[i] for i in ids})
+    files = [p for p in code if p.name.startswith("_") and p not in files] + files  # what several models share
     svg = {}
     for path in files:
         stages = re.findall(r'"([^"]+)"', " ".join(re.findall(r'stages: \[([^\]]*)\]', code[path])))

@@ -3,13 +3,22 @@
 (function () {
   "use strict";
   if (!window.m3d) return;
-  const PI = Math.PI, HID = .001, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b));
+  const PI = Math.PI, HID = .001, up = k => Math.sin(Math.max(0, Math.min(1, k)) * PI), soft = (k, a, b) => { const u = Math.max(0, Math.min(1, k / a, (1 - k) / b)); return u * u * (3 - 2 * u); };
+  /* A light that comes up at once and goes out slowly: in three pictures, not in one, or it is seen as a cut. */
+  const flash = (k, at, fall, rise = .035) => (k <= at ? 0 : Math.min(1, (k - at) / rise) * Math.exp(-Math.max(0, k - at - rise) * fall));
+  /* A model that somebody else moves (an actor of a scene, the heroine of a world): ``key`` says what it is doing. When that changes,
+     the kit runs one move into the next, as it does when it is the one who is asked. It only does so from one picture to the
+     following one: a scene put at any instant is always the same. */
+  function link(m, key, now, q, at) {
+    const w = m.linked, d = w ? now - w.now : -1; if (w && w.key !== key && d > 0 && d <= .1) m.play("turn"); /* any one: it is the way of keeping the pose of this moment */
+    m.linked = { key, now }; m.now = q ? { n: "", q, at } : null; return m;
+  }
   const all = (a, j, v) => { for (const x of ["sx", "sy", "sz"]) a(j, x, v); }, show = (a, j, u) => all(a, j, u / HID - 1 + HID);
   const arms = (a, n, u, t) => { a("armR" + n, "rz", -.35 * u - .5 * u * Math.sin(t * 9)); a("armL" + n, "rz", .15 * u + .12 * u * Math.sin(t * 9)); a("cactus" + n, "rz", .07 * u * Math.sin(t * 4.5)); };
   const prick = (a, n, k) => { const u = up(k * 3 % 1) * (k < .67 ? 1 : 0); a("cactus" + n, "sy", .14 * u); a("cactus" + n, "sx", .1 * u); a("cactus" + n, "sz", .1 * u); a("cactus" + n, "y", .1 * u); a("armL" + n, "rz", .4 * u); a("armR" + n, "rz", -.4 * u); };
   const pop = (a, k) => { all(a, "bubble", k < .25 ? .35 * k / .25 : -.999); };
   function smoke(a, c, n) { for (let i = 0; i < 3; i++) { const q = (c + i / 3) % 1; show(a, "puff" + i, up(q) * n); a("puff" + i, "y", .55 * q); a("puff" + i, "z", -.35 * q); } }
-  function shove(a, k, n = 1) { const w = up(k / .24) * n, g = up((k - .18) / .3) * n; a("chassis", "rx", -.05 * w + .05 * g); a("header", "y", -.05 * w + .2 * g); a("header", "z", .1 * g); a("brows", "y", -.03 * w); a("armL", "rx", -.9 * g); a("armR", "rx", -.9 * g); a("reel", "rx", k * 9); }
+  function shove(a, k, n = 1) { const w = up(k / .24) * n, g = up((k - .18) / .3) * n; a("chassis", "rx", -.05 * w + .05 * g); a("header", "y", -.05 * w + .2 * g); a("header", "z", .1 * g); a("brows", "y", -.03 * w); a("armL", "rx", -.9 * g); a("armR", "rx", -.9 * g); }
   /* One bale: it jumps out of the header, bounces and rolls away in front of the machine. */
   function fling(a, i, q) { if (q <= 0 || q >= 1) return; show(a, "bale" + i, Math.min(1, q * 7) * Math.min(1, (1 - q) * 9)); const R = i ? .3 : .375, h = q < .45 ? .55 * up(q / .45) : .2 * up((q - .45) / .3); a("bale" + i, "y", R - .5 + h + Math.max(0, .15 - q) * 1.2); a("bale" + i, "z", 1.35 * q); a("bale" + i, "rx", q * 11); }
   /* From 0 to 1 while ``k`` goes from ``p`` to ``q``, starting and ending softly. */
@@ -22,25 +31,26 @@
   }
   /* Two of them high five: each one does the same with the hand of the side where the other is. */
   function choca(a, k, t, r, d = 1) {
-    const w = up(k / .36), g = ease(k, .2, .42), j = up((k - .22) / .34), b = k > .42 ? Math.exp(-(k - .42) * 9) : 0; a("body", "sy", -.1 * w + .05 * g); a("root", "y", .2 * j); a("body", "rz", (.13 * w - .12 * g) * d); a("torso", "ry", .2 * g * d);
+    const w = up(k / .36), g = ease(k, .2, .42), j = up((k - .22) / .34), b = flash(k, .4, 9, .05); a("body", "sy", -.1 * w + .05 * g); a("root", "y", .2 * j); a("body", "rz", (.13 * w - .12 * g) * d); a("torso", "ry", .2 * g * d);
     reach(a, d, [.6 - .2 * w * (1 - g), .74 + .4 * g, .1 + .05 * w], Math.max(w, g)); a("arm" + (d > 0 ? "R" : "L"), "rz", -(.35 * w + 1.1 * g) * d); all(a, "glow", .25 * g + .8 * b); r.gaze = [.34 * d * g, .22 * g]; r.feel = g > .5 ? "laugh" : "brave";
   }
-  (m3d.shared = m3d.shared || {}).gestos = { HID, up, soft, all, show, smoke, ease, reach, choca, de: {
+  (m3d.shared = m3d.shared || {}).gestos = { HID, up, soft, flash, link, all, show, smoke, ease, reach, choca, de: {
     /* The faces and gestures that Chispa was missing. Those with ``hold`` stay in their last pose, which says it all by itself. */
     "chispa": {
-      sorpresa: { dur: 1.4, hold: true, label: "Sorprenderse", mood: "wow", f(a, k, t, r) { const c = up(k / .18), j = up((k - .15) / .4), u = ease(k, .13, .36), f = k > .15 ? Math.exp(-(k - .15) * 5) : 0; if (k < .1) r.feel = "happy"; a("body", "sy", -.17 * c + .13 * j + .03 * u + .008 * u * Math.sin(t * 3)); for (const x of ["sx", "sz"]) a("body", x, .08 * c - .06 * j); a("root", "y", .28 * j); a("body", "rx", -.09 * u); for (const [n, d] of [["L", 1], ["R", -1]]) { a("arm" + n, "rz", d * (-.3 * c + 1.35 * u + .5 * j)); a("arm" + n, "sy", .22 * u); a("hand" + n, "sy", 1 / (1 + .22 * u) - 1); a("leg" + n, "rz", d * (.35 * j + .06 * u)); } all(a, "glow", .45 * u + .8 * f); } },
-      susto: { dur: 1.5, hold: true, label: "Asustarse", mood: "fright", f(a, k, t, r) { const j = up(k / .32), u = ease(k, .04, .34), s = u * Math.sin(t * 46); if (k < .03) r.feel = "wow"; a("root", "y", .22 * j); a("root", "z", -.22 * u); a("body", "sy", .1 * j - .1 * u); a("body", "sx", .03 * u - .04 * j); a("body", "sz", .03 * u - .04 * j); a("body", "x", .009 * s); a("body", "rx", .05 * u); for (const d of [1, -1]) { reach(a, d, [.215, .8, .4 + .008 * s], u, { from: [.345, .6, .2] }); a(d > 0 ? "legL" : "legR", "rz", d * (-.15 * u + .05 * s)); } all(a, "glow", -.5 * u + (Math.sin(t * 29) > .55 ? .22 * u : 0)); r.gaze = [.05 * s, 0]; } },
+      sorpresa: { dur: 1.4, hold: true, label: "Sorprenderse", mood: "wow", f(a, k, t, r) { const c = up(k / .18), j = up((k - .15) / .4), u = ease(k, .13, .36), f = flash(k, .15, 5, .08); if (k < .1) r.feel = "happy"; a("body", "sy", -.17 * c + .13 * j + .03 * u + .008 * u * Math.sin(t * 3)); for (const x of ["sx", "sz"]) a("body", x, .08 * c - .06 * j); a("root", "y", .28 * j); a("body", "rx", -.09 * u); for (const [n, d] of [["L", 1], ["R", -1]]) { a("arm" + n, "rz", d * (-.3 * c + 1.35 * u + .5 * j)); a("arm" + n, "sy", .22 * u); a("hand" + n, "sy", 1 / (1 + .22 * u) - 1); a("leg" + n, "rz", d * (.35 * j + .06 * u)); } all(a, "glow", .45 * u + .8 * f); } },
+      susto: { dur: 1.5, hold: true, label: "Asustarse", mood: "fright", f(a, k, t, r) { const j = up(k / .32), u = ease(k, .04, .34), s = u * Math.sin(t * 46); if (k < .03) r.feel = "wow"; a("root", "y", .22 * j); a("root", "z", -.22 * u); a("body", "sy", .1 * j - .1 * u); a("body", "sx", .03 * u - .04 * j); a("body", "sz", .03 * u - .04 * j); a("body", "x", .009 * s); a("body", "rx", .05 * u); for (const d of [1, -1]) { reach(a, d, [.215, .8, .4 + .008 * s], u, { from: [.345, .6, .2] }); a(d > 0 ? "legL" : "legR", "rz", d * (-.15 * u + .05 * s)); } all(a, "glow", -.5 * u + .1 * u * Math.sin(t * 13)); r.gaze = [.05 * s, 0]; } },
       escucha: { dur: 2.4, loop: true, label: "Escuchar", f(a, k, t, r) { const s = Math.sin(k * PI * 2), q2 = Math.sin(k * PI * 4); a("body", "rz", -.11 + .015 * s); a("torso", "rz", -.06 + .02 * q2); a("body", "rx", .04); a("body", "ry", .1); reach(a, 1, [.5, 1.03, .17 + .01 * q2], 1, { from: [.4, .76, .05], twist: 1.1 }); a("armR", "rz", -.12); r.gaze = [.4, .12]; for (let i = 0; i < 3; i++) { const q = (k * 2 + i / 3) % 1; show(a, "wave" + i, Math.pow(up(q), .7) * (1.25 - .45 * q)); a("wave" + i, "x", .5 * (1 - q)); } } },
       senala: { dur: 1.3, hold: true, label: "Señalar", f(a, k, t, r) { const c = up(k / .34), g = ease(k, .18, .42), o = k > .42 ? .5 * Math.sin((k - .42) * 26) * Math.exp(-(k - .42) * 9) : 0, v = ease(k, .12, .24), b = .012 * g * Math.sin(t * 5); all(a, "open", -.999 * v); show(a, "index", v); a("body", "sy", -.08 * c + .02 * g); a("body", "rz", .07 * c - .1 * g); a("body", "ry", -.1 * c + .24 * g); reach(a, 1, [.5 + .34 * g + .1 * o + b - .1 * c * (1 - g), .74 + .16 * g, .16 + .06 * g], Math.max(c, g)); reach(a, -1, [.37, .5, .16], g, { from: [.37, .7, .1] }); r.gaze = [.42 * g, .06 * g]; } },
       /* Caught: the knock puts her light out; she shakes like a wet dog and lights up again. */
       apaga: { dur: 3.4, hold: true, label: "Apagarse y volver", f(a, k, t, r) {
-        const b = up(k / .15), e = ease(k, .05, .2), sit = ease(k, .12, .24) * (1 - ease(k, .44, .52)), w = up((k - .42) / .1), sh = soft((k - .49) / .2, .2, .25), on = k > .72 ? 1 : 0, f = on ? Math.exp(-(k - .72) * 14) : 0, z = Math.sin(t * 40), u = ease(k, .7, .78);
+        const b = up(k / .15), e = ease(k, .05, .2), sit = ease(k, .12, .24) * (1 - ease(k, .44, .52)), w = up((k - .42) / .1), sh = soft((k - .49) / .2, .2, .25), f = flash(k, .7, 14, .03), z = Math.sin(t * 26), u = ease(k, .7, .78);
         r.feel = k < .04 ? "wow" : k < .25 ? "dizzy" : k < .44 ? "tired" : k < .7 ? "asleep" : k < .8 ? "wow" : "happy";
-        a("root", "y", .22 * b + .16 * up((k - .72) / .12)); a("body", "rx", -.3 * e * (1 - ease(k, .2, .34)) + .12 * sit); a("body", "rz", .08 * sit); a("body", "sy", -.13 * sit - .12 * w + .07 * f); a("body", "sx", .05 * sit + .05 * w); a("body", "ry", .42 * sh * z); a("torso", "rz", .1 * sh * Math.sin(t * 40 + 1));
+        a("root", "y", .22 * b + .16 * up((k - .72) / .12)); a("body", "rx", -.3 * e * (1 - ease(k, .2, .34)) + .12 * sit); a("body", "rz", .08 * sit); a("body", "sy", -.13 * sit - .12 * w + .07 * f); a("body", "sx", .05 * sit + .05 * w); a("body", "ry", .42 * sh * z); a("torso", "rz", .1 * sh * Math.sin(t * 26 + 1));
         a("armL", "rz", 1.5 * b - .25 * sit + .9 * sh + .35 * sh * z + 1.55 * u); a("armR", "rz", -1.5 * b + .25 * sit - .9 * sh + .35 * sh * z - 1.55 * u); a("legL", "rx", -.7 * b); a("legR", "rx", -.45 * b);
         show(a, "stars", soft(k / .42, .2, .25)); a("stars", "ry", t * 4);
-        /* The light: it flickers and dies; two sparks, and it is back stronger than before. */
-        const lit = k < .05 ? 1 : k < .16 ? (Math.sin(k * 260) > 0 ? .6 : .1) : k < .62 ? .012 : k < .72 ? (Math.sin(k * 190) > .45 ? .7 : .05) : 1.15 + .9 * f; all(a, "glow", lit - 1); show(a, "rays", u * (.8 + .3 * f) * (1 - ease(k, .86, 1))); } },
+        /* The light: it drops, tries once more and dies; one spark, and it is back stronger than before. Never more than three
+           changes in a second: children look at this, and a light that blinks faster is not good for everybody. */
+        const lit = .012 + .988 * (1 - ease(k, .035, .075)) + .5 * up((k - .09) / .07) + .5 * up((k - .6) / .07) + 1.14 * ease(k, .7, .735) + .9 * f; all(a, "glow", lit - 1); show(a, "rays", u * (.8 + .3 * f) * (1 - ease(k, .86, 1))); } },
       viva: { dur: 1.1, hold: true, label: "¡Bien!", mood: "laugh", f(a, k, t) { const c = up(k / .2), j = up((k - .16) / .5), u = ease(k, .14, .36), q = k > .62 ? up((k - .62) / .2) : 0, l = ease(k, .7, 1) * Math.sin(t * 5); a("body", "sy", -.15 * c + .1 * j - .07 * q + .012 * l); a("body", "sx", .07 * c - .05 * j + .03 * q); a("root", "y", .36 * j); for (const [n, d] of [["L", 1], ["R", -1]]) { a("arm" + n, "rz", d * (-.3 * c + 1.95 * u + .05 * l)); a("arm" + n, "sy", .25 * u); a("hand" + n, "sy", 1 / (1 + .25 * u) - 1); a("leg" + n, "rz", d * (.32 * j + .05 * u)); } a("body", "rz", .03 * l); all(a, "glow", .45 * u + .5 * j); } },
       aplaude: { dur: .44, loop: true, label: "Aplaudir", mood: "cuddle", f(a, k) { const g = .5 - .5 * Math.cos(k * PI * 2); for (const d of [1, -1]) reach(a, d, [.072 + .15 * g, .7 + .02 * g, .47 - .02 * g], 1, { from: [.34, .71, .2], twist: -1.25 }); a("body", "y", .03 * (1 - g)); a("body", "rz", .02 * Math.sin(k * PI * 2)); } },
       choca: { dur: 1.3, hold: true, label: "Chocar esos cinco", f(a, k, t, r) { choca(a, k, t, r, 1); } }
@@ -67,7 +77,7 @@
       crece: { dur: 1.4, label: "¡Hoy no!", f(a, k) { const h = up((k - .12) / .6); a("mid", "y", .13 * h); a("high", "y", .2 * h); a("pencil", "y", .22 * h); a("pencil", "ry", 6.283 * Math.min(1, k * 1.3)); a("high", "ry", .7 * h); a("mid", "ry", -.5 * h); a("low", "sy", -.12 * up(k / .15)); } }
     },
     "mates": {
-      abre: { dur: 1.9, label: "Abrirse", f(a, k, t) { const u = soft(k, .2, .2), e = u * u * (3 - 2 * u); a("cover", "ry", -1.5 * e - .1 * u * Math.sin(t * 10)); a("book", "ry", .25 * e); } },
+      abre: { dur: 1.9, label: "Abrirse", f(a, k, t) { const u = soft(k, .2, .2), e = u; a("cover", "ry", -1.5 * e - .1 * u * Math.sin(t * 10)); a("book", "ry", .25 * e); } },
       salto: { dur: 1.1, label: "Dar golpes", f(a, k) { const q = k * 2 % 1, h = up(q), n = 1 - k * .4; a("book", "y", .22 * h * n); a("book", "rz", (k < .5 ? .12 : -.12) * h); a("cover", "ry", -.22 * h * n); } }
     },
     "examen": {
@@ -96,15 +106,15 @@
       bota: { dur: 1.1, label: "Botar", f(a, k) { const q = k * 2 % 1, n = k < .5 ? 1 : .55, h = up(q), c = q < .12 ? 1 - q / .12 : q > .88 ? (q - .88) / .12 : 0; a("body", "y", .42 * h * n); a("body", "sy", -.16 * c * n); a("body", "sx", .1 * c * n); a("roll", "rz", k * PI * 2); } }
     },
     "roca": {
-      bosteza: { dur: 1.9, label: "Se abre la grieta", f(a, k, t) { const u = soft(k, .3, .2), e = u * u * (3 - 2 * u); a("mouth", "sx", 1.5 * e); a("mouth", "sy", .22 * e); a("rock", "sx", .05 * e); a("rock", "x", .01 * u * Math.sin(t * 50)); } },
+      bosteza: { dur: 1.9, label: "Se abre la grieta", f(a, k, t) { const u = soft(k, .3, .2), e = u; a("mouth", "sx", 1.5 * e); a("mouth", "sy", .22 * e); a("rock", "sx", .05 * e); a("rock", "x", .01 * u * Math.sin(t * 50)); } },
       flota: { dur: 2.1, label: "Dar un salto lunar", f(a, k) { const h = up((k - .12) / .76), c = k < .12 ? up(k / .12) : k > .88 ? up((k - .88) / .12) : 0; a("body", "y", .42 * h); a("rock", "rz", .3 * Math.sin(k * PI * 2)); a("rock", "sy", -.13 * c); a("rock", "sx", .07 * c); } }
     },
     "crater": {
-      asoma: { dur: 2.3, label: "Asomarse", f(a, k, t) { const u = soft(k, .16, .14), e = u * u * (3 - 2 * u); show(a, "peek", e); a("look", "y", .05 * e); a("look", "z", .2 * e); a("peek", "ry", .35 * e * Math.sin(t * 3)); a("look", "x", .06 * e * Math.sin(t * 3)); a("antenna", "rz", .3 * e * Math.sin(t * 8)); } },
+      asoma: { dur: 2.3, label: "Asomarse", f(a, k, t) { const u = soft(k, .16, .14), e = u; show(a, "peek", e); a("look", "y", .05 * e); a("look", "z", .2 * e); a("peek", "ry", .35 * e * Math.sin(t * 3)); a("look", "x", .06 * e * Math.sin(t * 3)); a("antenna", "rz", .3 * e * Math.sin(t * 8)); } },
       polvo: { dur: 1, label: "Soltar polvo", f(a, k) { const u = up(k); show(a, "dust", u); a("dust", "y", .3 * k); a("dust", "ry", k * 1.5); a("rim", "sy", .3 * up(k / .35)); } }
     },
     "alien": {
-      flota: { dur: 2.4, label: "Flotar", f(a, k, t) { const u = soft(k, .25, .25), e = u * u * (3 - 2 * u); a("root", "y", .3 * e + .05 * e * Math.sin(t * 4)); a("body", "rz", .16 * Math.sin(k * PI * 4) * e); a("armL", "rz", 1.1 * e + .25 * Math.sin(t * 5) * e); a("armR", "rz", -1.1 * e + .25 * Math.sin(t * 5) * e); a("legL", "rx", .35 * e * Math.sin(t * 5)); a("legR", "rx", -.35 * e * Math.sin(t * 5)); } },
+      flota: { dur: 2.4, label: "Flotar", f(a, k, t) { const u = soft(k, .25, .25), e = u; a("root", "y", .3 * e + .05 * e * Math.sin(t * 4)); a("body", "rz", .16 * Math.sin(k * PI * 4) * e); a("armL", "rz", 1.1 * e + .25 * Math.sin(t * 5) * e); a("armR", "rz", -1.1 * e + .25 * Math.sin(t * 5) * e); a("legL", "rx", .35 * e * Math.sin(t * 5)); a("legR", "rx", -.35 * e * Math.sin(t * 5)); } },
       antena: { dur: 2, label: "Encender la antena", mood: "celebrate", f(a, k, t) { const u = soft(k, .15, .2), q = .75 + .25 * Math.sin(t * 16); show(a, "halo", u * q); a("light", "sx", .35 * u * q); a("light", "sy", .35 * u * q); a("light", "sz", .35 * u * q); a("antenna", "sy", .22 * u); a("antenna", "rz", .4 * u * Math.sin(t * 7)); a("armR", "rz", -2.4 * u); a("body", "y", .05 * u * Math.abs(Math.sin(t * 7))); } }
     },
     "nubarron": {
@@ -114,7 +124,7 @@
     },
     "rayo": {
       chispea: { dur: 1.2, label: "Echar chispas", f(a, k, t) { const u = up(k); show(a, "spark", u); a("spark", "rz", k * .8); a("bolt", "rz", .16 * u * Math.sin(t * 24)); all(a, "bolt", .1 * u); } },
-      recoge: { dur: 1, label: "Recogerlo", f(a, k) { a("bolt", "ry", k * k * PI * 4); a("bolt", "y", .5 * up(k)); const u = k > .65 && k < .98 ? up((k - .65) / .33) : 0; all(a, "bolt", -.95 * u); show(a, "spark", u * 2); } }
+      recoge: { dur: 1, label: "Recogerlo", f(a, k) { a("bolt", "ry", k * k * PI * 4); a("bolt", "y", .5 * up(k)); const u = k > .6 ? Math.pow(up((k - .6) / .4), 2) : 0; all(a, "bolt", -.95 * u); show(a, "spark", u * 2); } }
     },
     "escudo": {
       usa: { dur: 1.7, label: "Usarlo", f(a, k, t) { pop(a, k); const u = soft(Math.max(0, (k - .2) / .8), .2, .2); all(a, "fig", .75 * u); a("fig", "z", .12 * u); a("coin", "ry", .3 * Math.sin(t * 6) * u); } },
@@ -130,25 +140,25 @@
     },
     "corazon": {
       late: { dur: 1, loop: true, label: "Latir", f(a, k) { const b = up(k / .22) + .6 * up((k - .28) / .22); all(a, "heart", .14 * b); } },
-      rompe: { dur: 1.9, label: "Perder una vida", f(a, k, t) { const u = soft(k, .16, .16), e = u * u * (3 - 2 * u); if (u > .02) { all(a, "whole", -.999); show(a, "halfL", 1); show(a, "halfR", 1); } a("halfL", "rz", -.5 * e); a("halfR", "rz", .5 * e); a("halfL", "x", .05 * e); a("halfR", "x", -.05 * e); a("heart", "x", (k < .2 ? .03 : 0) * Math.sin(t * 60)); a("heart", "sy", -.08 * e); } }
+      rompe: { dur: 1.9, label: "Perder una vida", f(a, k, t) { const u = soft(k, .16, .16), e = u; if (u > .02) { all(a, "whole", -.999); show(a, "halfL", 1); show(a, "halfR", 1); } a("halfL", "rz", -.5 * e); a("halfR", "rz", .5 * e); a("halfL", "x", .05 * e); a("halfR", "x", -.05 * e); a("heart", "x", (k < .2 ? .03 : 0) * Math.sin(t * 60)); a("heart", "sy", -.08 * e); } }
     },
     "estrella": {
-      gana: { dur: 1.5, label: "Ganarla", f(a, k) { const q = Math.min(1, k / .4), e = 1 - Math.pow(1 - q, 3); all(a, "star", 1.6 * (1 - e) + (k > .4 ? .12 * up((k - .4) / .2) : 0)); a("star", "ry", -PI * 2 * (1 - e)); a("star", "y", .5 * (1 - e)); for (let i = 0; i < 6; i++) { const u = k > .4 ? up((k - .4) / .6) : 0, g = Math.max(0, (k - .4) / .6), n = i * PI / 3 + .3; show(a, "bit" + i, u); a("bit" + i, "x", Math.cos(n) * (.3 + .5 * g)); a("bit" + i, "y", Math.sin(n) * (.3 + .5 * g)); a("bit" + i, "rz", g * 4); } } },
+      gana: { dur: 1.9, label: "Ganarla", f(a, k) { const q = Math.min(1, k / .5), e = q * q * q * (q * (q * 6 - 15) + 10), n0 = ease(k, 0, .2) * (1 - ease(k, .18, .5)); /* it comes near, turns and goes back to its place */ all(a, "star", 1.3 * n0 + (k > .5 ? .12 * up((k - .5) / .2) : 0)); a("star", "ry", PI * 2 * e); a("star", "y", .45 * n0); for (let i = 0; i < 6; i++) { const u = k > .5 ? up((k - .5) / .5) : 0, g = Math.max(0, (k - .5) / .5), n = i * PI / 3 + .3; show(a, "bit" + i, u); a("bit" + i, "x", Math.cos(n) * (.3 + .5 * g)); a("bit" + i, "y", Math.sin(n) * (.3 + .5 * g)); a("bit" + i, "rz", g * 4); } } },
       gira: { dur: 1.2, label: "Girar", f(a, k) { a("star", "rz", -PI * 2 / 5 * (1 - Math.pow(1 - k, 3)) * 2); a("star", "y", .12 * up(k)); } }
     },
     "copa": {
-      alza: { dur: 1.6, label: "Levantarla", f(a, k, t) { const u = soft(k, .2, .2), e = u * u * (3 - 2 * u); a("cup", "y", .34 * e); a("cup", "rz", .16 * e * Math.sin(t * 8)); a("cup", "ry", .5 * e * Math.sin(t * 4)); } },
-      sorpresa: { dur: 1.8, label: "Sale un rayo", f(a, k) { const u = soft(Math.max(0, (k - .15) / .85), .2, .2), e = u * u * (3 - 2 * u); a("cup", "sy", -.12 * up(k / .2)); show(a, "bolt", e); a("bolt", "y", .52 * e); a("bolt", "ry", k * 9); } }
+      alza: { dur: 1.6, label: "Levantarla", f(a, k, t) { const u = soft(k, .2, .2), e = u; a("cup", "y", .34 * e); a("cup", "rz", .16 * e * Math.sin(t * 8)); a("cup", "ry", .5 * e * Math.sin(t * 4)); } },
+      sorpresa: { dur: 1.8, label: "Sale un rayo", f(a, k) { const u = soft(Math.max(0, (k - .15) / .85), .2, .2), e = u; a("cup", "sy", -.12 * up(k / .2)); show(a, "bolt", e); a("bolt", "y", .52 * e); a("bolt", "ry", k * 9); } }
     },
     "cosechadora": {
       avanza: { dur: 1.6, loop: true, label: "Avanzar", f(a, k) { a("wheelF", "rx", k * PI * 4); a("wheelB", "rx", k * PI * 2); a("reel", "rx", k * PI * 4); a("chassis", "y", .02 * Math.sin(k * PI * 10)); a("chassis", "rx", .015 * Math.sin(k * PI * 6)); a("cab", "rz", .03 * Math.sin(k * PI * 4)); a("armL", "rx", .3 * Math.sin(k * PI * 4)); a("armR", "rx", -.3 * Math.sin(k * PI * 4)); } },
-      fase1: { dur: 2, label: "Fase 1: una paca", f(a, k) { shove(a, k); fling(a, 0, (k - .24) / .74); } },
-      fase2: { dur: 2.8, label: "Fase 2: tres seguidas", f(a, k) { for (let i = 0; i < 3; i++) { const q = (k - i * .2) / .56; if (q > 0 && q < 1) { shove(a, q, .75); fling(a, i, (q - .2) / .8); } } a("reel", "rx", k * PI * 12); } },
-      attack: { dur: 2.2, label: "Fase 3: ¡a por ti!", f(a, k, t) { const w = up(k / .36), g = k > .3 ? soft((k - .3) / .7, .25, .42) : 0, e = g * g * (3 - 2 * g); a("body", "x", -.62 * e + .16 * w); a("body", "z", .56 * e - .14 * w); a("chassis", "rx", -.07 * w + .035 * e); a("chassis", "x", .018 * (w + e) * Math.sin(t * 55)); a("wheelF", "rx", 9 * k * k * 3); a("wheelB", "rx", 7 * k * k * 3); a("reel", "rx", k * k * 40); a("brows", "y", -.035 * (w + e)); a("header", "y", .16 * w); a("armL", "rx", -1.3 * e); a("armR", "rx", -1.3 * e); a("lamp", "sy", .5 * (w + e) * Math.abs(Math.sin(t * 12))); } },
-      defeated: { dur: 2.2, hold: true, label: "Final contento", mood: "cuddle", f(a, k, t) { const s = up(k / .22), u = Math.max(0, Math.min(1, (k - .15) / .25)), e = u * u * (3 - 2 * u); a("chassis", "rx", .06 * s); a("chassis", "y", .07 * e * Math.abs(Math.sin(t * 4.6))); a("cab", "rz", .09 * e * Math.sin(t * 4.6)); a("brows", "y", .1 * e); a("brows", "sy", -.02 * e); a("armL", "rz", e * (2 + .3 * Math.sin(t * 9))); a("armR", "rz", -e * (2 - .3 * Math.sin(t * 9))); a("armL", "rx", .35 * e); a("armR", "rx", .35 * e); a("reel", "rx", t * 1.6); for (let i = 0; i < 3; i++) { const q = (t * .42 + i / 3) % 1; show(a, "flower" + i, e * up(q) * 1.35); a("flower" + i, "y", .75 * q); a("flower" + i, "x", .22 * Math.sin(q * 6 + i * 2)); a("flower" + i, "rz", q * 3); } } }
+      fase1: { dur: 2, label: "Fase 1: una paca", f(a, k) { shove(a, k); a("reel", "rx", ease(k) * PI * 4); fling(a, 0, (k - .24) / .74); } },
+      fase2: { dur: 2.8, label: "Fase 2: tres seguidas", f(a, k) { for (let i = 0; i < 3; i++) { const q = (k - i * .2) / .56; if (q > 0 && q < 1) { shove(a, q, .75); fling(a, i, (q - .2) / .8); } } a("reel", "rx", ease(k) * PI * 12); } },
+      attack: { dur: 2.2, label: "Fase 3: ¡a por ti!", f(a, k, t) { const w = up(k / .36), g = k > .3 ? soft((k - .3) / .7, .25, .42) : 0, e = g; a("body", "x", -.62 * e + .16 * w); a("body", "z", .56 * e - .14 * w); a("chassis", "rx", -.07 * w + .035 * e); a("chassis", "x", .018 * (w + e) * Math.sin(t * 55)); a("wheelF", "rx", 9 * k * k * 3); a("wheelB", "rx", 7 * k * k * 3); a("reel", "rx", k * k * 40); a("brows", "y", -.035 * (w + e)); a("header", "y", .16 * w); a("armL", "rx", -1.3 * e); a("armR", "rx", -1.3 * e); a("lamp", "sy", .5 * (w + e) * Math.abs(Math.sin(t * 12))); } },
+      defeated: { dur: 2.2, hold: true, label: "Final contento", mood: "cuddle", f(a, k, t) { const s = up(k / .22), u = Math.max(0, Math.min(1, (k - .15) / .25)), e = u * u * (3 - 2 * u); a("chassis", "rx", .06 * s); a("chassis", "y", .07 * e * Math.abs(Math.sin(t * 4.6))); a("cab", "rz", .09 * e * Math.sin(t * 4.6)); a("brows", "y", .1 * e); a("brows", "sy", -.02 * e); a("armL", "rz", e * (2 + .3 * Math.sin(t * 9))); a("armR", "rz", -e * (2 - .3 * Math.sin(t * 9))); a("armL", "rx", .35 * e); a("armR", "rx", .35 * e); a("reel", "rx", t * 1.6 * e); for (let i = 0; i < 3; i++) { const q = (t * .42 + i / 3) % 1; show(a, "flower" + i, e * up(q) * 1.35); a("flower" + i, "y", .75 * q); a("flower" + i, "x", .22 * Math.sin(q * 6 + i * 2)); a("flower" + i, "rz", q * 3); } } }
     },
     "pegatina": {
-      gana: { dur: 1.7, label: "¡Conseguida!", f(a, k) { const q = Math.min(1, k / .42), e = 1 - Math.pow(1 - q, 3), n = k > .4 ? (k - .4) / .6 : 0; all(a, "card", .75 * (1 - e)); a("card", "ry", -PI * 2 * (1 - e)); a("card", "z", .5 * (1 - e)); a("card", "rz", .22 * (1 - e)); all(a, "fig", .22 * up(n * 1.8)); a("fig", "z", .06 * up(n * 1.8)); show(a, "shine", up(n)); a("shine", "rz", n * .9); } },
+      gana: { dur: 1.7, label: "¡Conseguida!", f(a, k) { const q = Math.min(1, k / .42), e = q * q * q * (q * (q * 6 - 15) + 10), n0 = ease(k, 0, .17) * (1 - ease(k, .15, .42)), n = k > .4 ? (k - .4) / .6 : 0; all(a, "card", .7 * n0); a("card", "ry", PI * 2 * e); a("card", "z", .5 * n0); a("card", "rz", .22 * n0); all(a, "fig", .22 * up(n * 1.8)); a("fig", "z", .06 * up(n * 1.8)); show(a, "shine", up(n)); a("shine", "rz", n * .9); } },
       despega: { dur: 1.9, label: "La figura se asoma", f(a, k, t) { const u = Math.max(0, Math.min(1, k / .2, (1 - k) / .2)), e = u * u * (3 - 2 * u); a("fig", "z", .2 * e); all(a, "fig", .25 * e); a("fig", "rz", .13 * e * Math.sin(t * 7)); a("fig", "ry", .4 * e * Math.sin(t * 3.4)); } }
     }
   } };

@@ -6,7 +6,7 @@
   const W = window.m3d.shared.taller, C = window.m3d.shared.cosas, G = window.m3d.shared.gestos, T = W.T, PI = Math.PI, HID = G.HID;
 
   W.define("nubarron", {
-    kind: "pet", name: "Nubarrón", today: "../3d/models/juego/hoy/nubarron.svg", only: ["wave", "celebrate", "sleep", "dizzy", "turn"],
+    kind: "pet", name: "Nubarrón", today: "../3d/models/juego/hoy/nubarron.svg", alone: ["wave", "smile"], only: ["wave", "smile", "celebrate", "sleep", "dizzy", "turn"],
     build(W) {
       const r = W.rig(), t = r.add("torso", r.body, [0, .86, 0]), q = W.rng(4), c = W.clay(), swirl = (x, y, z) => .006 * W.noise(x * 7, y * 7, z * 7), big = [[-.5, -.05, 0, .29], [-.12, .17, 0, .4], [.33, .03, .02, .34], [.66, -.1, 0, .22], [-.12, -.04, .14, .34], [.24, -.12, .14, .25], [-.42, -.12, .14, .21], [.1, .05, -.2, .33], [-.34, -.02, -.2, .25], [.44, -.05, -.18, .24]];
       /* Cauliflower: heads on heads on heads, evenly spread, but for where the face goes. */

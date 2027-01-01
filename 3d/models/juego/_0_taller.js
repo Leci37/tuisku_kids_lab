@@ -300,6 +300,13 @@
   let STAIN = null;
 
   /* ---------- eyes and mouth ---------- */
+  /* A face does not go from one look to another at once: the eyes close, change behind the lids and open again, and the mouth shrinks
+     and comes out as the new one, all in an eighth of a second. ``clock()(t)``: seconds since the picture before, or -1 if it was not
+     the one before; then the face is as its mood says, so that a photo does not catch it half way. */
+  const clock = () => { let was = null; return t => { const d = was === null ? -1 : t - was; was = t; return d >= 0 && d <= .1 ? d : -1; }; };
+  const near = (from, to, d, speed = 24) => (d < 0 || from === undefined ? to : to + (from - to) * Math.exp(-d * speed));
+  /* ``s``: {k: what is seen, u: how open it is, from 0 to 1}. */
+  const swap = (s, k, d) => { if (d < 0 || s.k === undefined) { s.k = k; s.u = 1; } else if (s.k !== k) { s.u -= d / .05; if (s.u <= 0) { s.k = k; s.u = 0; } } else s.u = Math.min(1, s.u + d / .08); return .1 + .9 * s.u * (2 - s.u); };
   /* Bright dark eyes without white, as the ones of a soft toy: for who has them drawn that way. ``z(x, y)``: the skin. */
   function beads(r, parent, z, o) {
     const a = { x: .15, y: 0, s: .07, tall: 1.35, iris: 0x7a4a1c, turn: .3, ...o }, set = [], J = (p, n, at) => { const j = new T.Group(); j.userData.joint = n; if (at) j.position.set(...at); p.add(j); return j; }, s = a.s;
@@ -315,7 +322,9 @@
       /* Brows only for who asks: they show in a fright, in a surprise and when she makes up her mind. */
       if (a.brow !== undefined) { const Y = a.y + s * a.tall * 1.62, b = v.brow = J(parent, "brow", [a.x * d, Y, z(a.x, Y) + s * .16]); b.rotation.set(-.22, d * a.turn, 0); put(b, tube([[-1, -.12, -.1], [-.4, .1, .05], [.4, .12, .05], [1, -.1, -.14]].map(q => q.map(k => k * s * .98)), t => s * (.1 + .13 * Math.sin(PI * clamp(t, .04, .96))), { rad: 10 }), "eye", a.brow); b.visible = false; } set.push(v);
     }
-    return { set, pose(mood, t, glance, gaze) { const wide = { wow: [1.2, 1.3], fright: [1.02, 1.3] }[mood], b = (t + .7) % 3.9, shut = b < .16 && !wide ? Math.sin(b / .16 * PI) : 0, w = { celebrate: "star", eating: "up", cuddle: "up", asleep: "down", dizzy: "whirl" }[mood] || "open", [gx, gy] = gaze || [glance * .22, mood === "hungry" ? .25 : 0]; set.forEach(v => { for (const k of ["open", "star", "up", "down", "whirl"]) v[k].visible = k === w; v.open.scale.set(wide ? wide[0] : 1, (wide ? wide[1] : mood === "tired" ? .55 : 1) * (1 - .9 * shut), 1); v.look.position.x = gx * a.s; v.look.position.y = gy * a.s; v.whirl.rotation.z = -t * 4 * v.d; if (v.brow) { const q = { wow: [0, .42], fright: [-.5, .2], brave: [.42, -.16] }[mood]; v.brow.visible = !!q; if (q) { v.brow.rotation.z = q[0] * v.d; v.brow.position.y = a.y + a.s * (a.tall * 1.62 + q[1]); } } }); } };
+    const tick = clock(), now = {}; return { set, pose(mood, t, glance, gaze) { const d = tick(t), wide = { wow: [1.2, 1.3], fright: [1.02, 1.3] }[mood], b = (t + .7) % 3.9, shut = b < .16 && !wide ? Math.sin(b / .16 * PI) : 0, w = { celebrate: "star", eating: "up", cuddle: "up", asleep: "down", dizzy: "whirl" }[mood] || "open", [gx, gy] = gaze || [glance * .22, mood === "hungry" ? .25 : 0], lid = swap(now, w, d), q = { wow: [0, .42], fright: [-.5, .2], brave: [.42, -.16] }[mood];
+      for (const [k, to, speed] of [["w", wide ? wide[0] : 1], ["h", wide ? wide[1] : mood === "tired" ? .55 : 1], ["x", gx, 32], ["y", gy, 32], ["brow", q ? 1 : 0], ...(q ? [["turn", q[0]], ["up", q[1]]] : [])]) now[k] = near(now[k], to, d, speed);
+      set.forEach(v => { for (const k of ["open", "star", "up", "down", "whirl"]) { v[k].visible = k === now.k; v[k].scale.y = lid; } v.open.scale.set(now.w, now.h * lid * (1 - .9 * shut), 1); v.look.position.x = now.x * a.s; v.look.position.y = now.y * a.s; v.whirl.rotation.z = -t * 4 * v.d; if (v.brow) { v.brow.visible = now.brow > .06; v.brow.scale.setScalar(Math.max(.06, now.brow)); v.brow.rotation.z = (now.turn || 0) * v.d; v.brow.position.y = a.y + a.s * (a.tall * 1.62 + (now.up || 0)); } }); } };
   }
   /* The mouth, laid on the skin ``z(x, y)``: a smile, an open one with its tongue, a sad one and, with ``more``, a round «oh» and
      the wavy one of a fright. */
@@ -332,7 +341,7 @@
     }
     slab(D(1.0), .002, 0x5a0f1f, "satin", (p, n, c) => { const k = smooth(a.y + w * .2, a.y - w * .8, p[1]); return blend(0x3a0714, 0x8c1b30, k); }); put(M.open, tube(D(1.02).map(p => on(p[0], p[1], .003)), th * .8, { closed: true, rad: 8, seg: 90 }), a.mat || "eye", a.ink);
     put(M.open, sphere(24, 16), "candy", 0xff6f86, { p: on(0, -w * .56, -w * .1), s: [w * .5, w * .3, w * .2], shadow: false }); put(M.open, sphere(24, 16), "eye", 0xffffff, { p: on(0, w * .1, -w * .02), s: [w * .62, w * .1, w * .1], shadow: false });
-    const MOOD = { happy: "smile", celebrate: "open", eating: "open", asleep: "smile", tired: "sad", hungry: "sad", dizzy: "sad", cuddle: "smile", angry: "angry", fright: a.more ? "wavy" : "open", wow: a.more ? "oh" : "open", brave: "smile", laugh: "open", ...(a.calm ? { happy: a.calm } : 0) }; return { M, pose(m) { const q = MOOD[m] || "smile"; for (const k in M) M[k].visible = k === q; } };
+    const MOOD = { happy: "smile", celebrate: "open", eating: "open", asleep: "smile", tired: "sad", hungry: "sad", dizzy: "sad", cuddle: "smile", angry: "angry", fright: a.more ? "wavy" : "open", wow: a.more ? "oh" : "open", brave: "smile", laugh: "open", ...(a.calm ? { happy: a.calm } : 0) }; const tick = clock(), now = {}; return { M, pose(m, t) { const s = swap(now, MOOD[m] || "smile", tick(t)); for (const k in M) { M[k].visible = k === now.k; M[k].scale.y = s; M[k].position.y = a.y * (1 - s); } } };
   }
   /* Cuts each triangle in four, so that a flat piece can bend. */
   function split(g) { const p = g.attributes.position.array, o = []; for (let i = 0; i < p.length; i += 9) { const v = [0, 3, 6].map(k => [p[i + k], p[i + k + 1], p[i + k + 2]]), m = [[0, 1], [1, 2], [2, 0]].map(([a, b]) => v[a].map((q, j) => (q + v[b][j]) / 2)); for (const t of [[v[0], m[0], m[2]], [m[0], v[1], m[1]], [m[2], m[1], v[2]], [m[0], m[1], m[2]]]) t.forEach(q => o.push(...q)); } const r = new T.BufferGeometry(); r.setAttribute("position", new T.Float32BufferAttribute(o, 3)); return r; }
@@ -356,9 +365,11 @@
       const star = v.star = J(e, "star"); put(star, cut(starPts(s * .8, .5), s * .22, s * .06), "candy", 0xffc21f, { p: [0, 0, s * a.flat + s * .05] }); star.visible = false;
       const whirl = v.whirl = J(e, "whirl"); put(whirl, tube([...Array(50)].map((_, i) => { const t = i / 49, q = t * PI * 5, l = s * (.06 + .72 * t), x = Math.cos(q) * l, y = Math.sin(q) * l * a.tall * .95; return [x, y, bulge(x, y) + s * .05]; }), s * .06, { rad: 8, seg: 90 }), "eye", 0x1d1836); whirl.visible = false; set.push(v);
     }
-    return { set, o: a, pose(mood, t, glance) {
+    const tick = clock(), now = {}; return { set, o: a, pose(mood, t, glance) {
+      const d = tick(t);
       const blink = (t + .7) % 3.9, shut = blink < .16 ? Math.sin(blink / .16 * PI) : 0, open = { happy: [.12, .04], hungry: [.2, 0], tired: [.52, .1], asleep: [1, 1], eating: [1, 1], cuddle: [1, 1], celebrate: [0, 0], dizzy: [0, 0], angry: [.34, .12], fright: [-.2, -.2] }[mood] || [.12, .04];
-      set.forEach(v => { const u = clamp(Math.max(open[0], shut), 0, 1), w = clamp(Math.max(open[1], shut * .25), 0, 1), total = Math.min(1, u); if (v.up) { v.up.rotation.x = mix(-1.02, .42, total); v.low.rotation.x = mix(1.12, .42, w); v.up.rotation.z = mood === "angry" ? -.3 * v.d * -1 : 0; } v.look.position.x = glance * a.s * .16; v.look.position.y = mood === "hungry" ? a.s * .14 : 0; v.look.visible = mood !== "dizzy" && mood !== "celebrate" && open[0] < 1; v.star.visible = mood === "celebrate"; v.whirl.visible = mood === "dizzy"; v.whirl.rotation.z = -t * 4 * v.d; if (v.brow) { v.brow.rotation.z = (mood === "angry" ? .42 : mood === "hungry" || mood === "tired" || mood === "dizzy" ? -.3 : a.browTilt || 0) * v.d; v.brow.position.y = a.s * a.tall * (mood === "celebrate" ? 1.66 : mood === "angry" ? 1.2 : 1.42 + (a.browUp || 0)); } });
+      const B = [mood === "angry" ? .42 : mood === "hungry" || mood === "tired" || mood === "dizzy" ? -.3 : a.browTilt || 0, mood === "celebrate" ? 1.66 : mood === "angry" ? 1.2 : 1.42 + (a.browUp || 0)]; for (const [k, to] of [["up", open[0]], ["low", open[1]], ["turn", B[0]], ["brow", B[1]], ["star", mood === "celebrate" ? 1 : 0], ["whirl", mood === "dizzy" ? 1 : 0]]) now[k] = near(now[k], to, d, 20);
+      set.forEach(v => { const u = clamp(Math.max(now.up, shut), 0, 1), w = clamp(Math.max(now.low, shut * .25), 0, 1), total = Math.min(1, u); if (v.up) { v.up.rotation.x = mix(-1.02, .42, total); v.low.rotation.x = mix(1.12, .42, w); v.up.rotation.z = mood === "angry" ? -.3 * v.d * -1 : 0; } v.look.position.x = glance * a.s * .16; v.look.position.y = mood === "hungry" ? a.s * .14 : 0; v.look.visible = now.star < .5 && now.whirl < .5 && now.up < .97; for (const k of ["star", "whirl"]) { v[k].visible = now[k] > .06; v[k].scale.setScalar(Math.max(.06, now[k])); } v.whirl.rotation.z = -t * 4 * v.d; if (v.brow) { v.brow.rotation.z = now.turn * v.d; v.brow.position.y = a.s * a.tall * now.brow; } });
     } };
   }
   const starPts = (s, k = .5, n = 5) => [...Array(n * 2)].map((_, i) => { const a = i * PI / n, l = i % 2 ? s * k : s; return [Math.sin(a) * l, Math.cos(a) * l, i % 2 ? s * .06 : s * .16]; });

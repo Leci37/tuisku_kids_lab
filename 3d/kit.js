@@ -1,5 +1,5 @@
 /* m3d: the common base of the 3D models of the tuisku tools (characters, things, icons, scenery).
-   Copied from Mascotas (claude/3d-base 2022bac); only the ink and the first stage changed.
+   Copied from Mascotas (claude/3d-base a69f248); only the ink and the first stage changed.
 
    A model is code, never a downloaded file: ``m3d.define(id, {kind, build})``. The kit gives the pieces (``ball``,
    ``egg``, ``slab``, ``svg``…), the face with its eight moods, a rig with arms and legs, and the movements every model
@@ -47,6 +47,23 @@
   const slab = (w, h, d, r = .08, bevel = .04) => thick(round(w, h, r), d, bevel);
   const tube = (pts, r = .03, closed = false, seg) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], p[2] || 0)), closed), seg || Math.max(8, pts.length * 4), r, 7, closed);
   const ring = (r, t, arc = PI * 2) => new T.TorusGeometry(r, t, 8, 28, arc);
+
+  /* A tube with its own thickness at each point (``rad``: a list) and round ends: tentacles, horns, tails, trunks.
+     ``flat``: its depth over its width; ``n``, ``m``: rings and sides. */
+  function sweep(pts, rad, flat = 1, n = 14, m = 8, ref = [0, 0, 1]) {
+    const c = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], p[2] || 0))), P = [], I = [], rows = [[0, 0, -1], [0, .5, -.87], [0, .87, -.5]];
+    for (let i = 0; i <= n; i++) rows.push([i, 1, 0]); rows.push([n, .87, .5], [n, .5, .87], [n, 0, 1]);
+    rows.forEach(([i, s, e], j) => { const q = i / n * (rad.length - 1), b = Math.min(rad.length - 2, Math.floor(q)), r = rad[b] + (rad[b + 1] - rad[b]) * (q - b), o = c.getPointAt(i / n), t = c.getTangentAt(i / n), N = new T.Vector3(...ref).addScaledVector(t, -t.dot(new T.Vector3(...ref))).normalize(), B = t.clone().cross(N);
+      for (let k = 0; k < m; k++) { const a = k / m * PI * 2, v = o.clone().addScaledVector(N, Math.cos(a) * r * s * flat).addScaledVector(B, Math.sin(a) * r * s).addScaledVector(t, e * r); P.push(v.x, v.y, v.z); if (j) { const x = (j - 1) * m + k, y = (j - 1) * m + (k + 1) % m; I.push(x, y, x + m, y, y + m, x + m); } } });
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  }
+  /* A piece of skin laid on a body, ``lift`` above it: a belly, a spot, the disc of an eye. ``z``: the ``skin`` of that body. */
+  function patch(z, x, y, w, h, lift = .012, n = 22) {
+    const P = [], I = [], rings = [0, .5, .85, .97, 1], e = .004;
+    rings.forEach((t, i) => { for (let j = 0; j < n; j++) { const a = j / n * PI * 2, X = x + w * t * Math.cos(a), Y = y + h * t * Math.sin(a), Z = z(X, Y), dx = (z(X + e, Y) - z(X - e, Y)) / 2 / e, dy = (z(X, Y + e) - z(X, Y - e)) / 2 / e, l = (i === rings.length - 1 ? -.012 : lift) / Math.hypot(dx, dy, 1); P.push(X - dx * l, Y - dy * l, Z + l); } });
+    for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; I.push(a, a + n, b + n, a, b + n, b); }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  }
 
   /* ---------- today's SVG, puffed up: for icons, accessories and small things ---------- */
   const NUM = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
@@ -142,6 +159,23 @@
     })(el, new T.Matrix4(), { fill: "#000", stroke: "none", "stroke-width": "1", opacity: 1 });
     g.add(holder); return holder;
   }
+  /* An outline of the drawing (the ``d`` of its path) blown up like a cushion: leaves, clouds, stains. ``depth``: half its
+     thickness; o: ``mid`` and ``ground`` (the x and the y of the drawing that are 0 here), ``unit`` (.01), ``n`` points,
+     ``rings``, ``bend(x, y)``. ``geometry.z(x, y)`` is its surface, to lay things on it. */
+  function puff(d, depth, o = {}) {
+    const U = o.unit || .01, ground = o.ground || 0, X = x => (x - (o.mid || 0)) * U, cos = Math.cos, sin = Math.sin;
+    const n = o.n || 28, rings = o.rings || 4, bend = o.bend || (() => 0), raw = pathOf(d).path.subPaths[0].getPoints(8).map(v => [X(v.x), (ground - v.y) * U]), len = [0];
+    raw.push(raw[0]); for (let i = 1; i < raw.length; i++) len.push(len[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+    let pts = []; for (let i = 0, j = 1; i < n; i++) { const w = i / n * len[len.length - 1]; while (len[j] < w) j++; const q = (w - len[j - 1]) / (len[j] - len[j - 1] || 1); pts.push([raw[j - 1][0] + (raw[j][0] - raw[j - 1][0]) * q, raw[j - 1][1] + (raw[j][1] - raw[j - 1][1]) * q]); }
+    if (pts.reduce((s, p, i) => { const q = pts[(i + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) < 0) pts = pts.reverse();
+    const c = o.c ? [X(o.c[0]), (ground - o.c[1]) * U] : pts.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), P = [], I = [], add = (x, y, z) => P.push(x, y, z + bend(x, y));
+    pts.forEach(p => add(p[0], p[1], 0)); for (const s of [1, -1]) { for (let j = 1; j < rings; j++) { const q = j / rings * PI / 2, k = cos(q) ** .75; pts.forEach(p => add(c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k, s * depth * sin(q))); } add(c[0], c[1], s * depth); }
+    const at = (s, j, i) => j ? n + s * ((rings - 1) * n + 1) + (j - 1) * n + i % n : i % n;
+    for (const s of [0, 1]) for (let i = 0; i < n; i++) { const tri = (a, b, e) => I.push(...(s ? [a, e, b] : [a, b, e])); for (let j = 0; j < rings - 1; j++) { tri(at(s, j, i), at(s, j, i + 1), at(s, j + 1, i + 1)); tri(at(s, j, i), at(s, j + 1, i + 1), at(s, j + 1, i)); } tri(at(s, rings - 1, i), at(s, rings - 1, i + 1), n + s * ((rings - 1) * n + 1) + (rings - 1) * n); }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+    g.z = (x, y) => { const dx = x - c[0], dy = y - c[1], q = Math.atan2(dy, dx), far = Math.hypot(dx, dy); let best = 9, R = 1; pts.forEach(p => { const e = Math.abs(Math.atan2(sin(Math.atan2(p[1] - c[1], p[0] - c[0]) - q), cos(Math.atan2(p[1] - c[1], p[0] - c[0]) - q))); if (e < best) { best = e; R = Math.hypot(p[0] - c[0], p[1] - c[1]); } }); const k = Math.min(1, (far / R) ** (1 / .75)); return depth * Math.sqrt(1 - k * k) + bend(x, y); };
+    return g;
+  }
   /* Which outlines are bodies and which are holes: a hole lies inside a body and turns the other way. */
   function solids(polys, area) {
     const inside = (p, q) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i].y > p.y) !== (q[j].y > p.y) && p.x < (q[j].x - q[i].x) * (p.y - q[i].y) / (q[j].y - q[i].y) + q[i].x) c = !c; return c; };
@@ -160,13 +194,13 @@
     m.position.set(...(o.p || [0, 0, 0])); m.rotation.set(...(o.r || [0, 0, 0])); Array.isArray(s) ? m.scale.set(...s) : m.scale.setScalar(s);
     m.castShadow = !own; m.receiveShadow = !own; m.userData = { color, line: o.line !== false && !own, skin: !!o.skin, own }; g.add(m); return m;
   }
-  function ball(g, color, p, s, o = {}) { s = Array.isArray(s) ? s : [s, s, s]; const q = [...s].sort((a, b) => b - a)[1]; return put(g, BALLS[q < .06 ? 2 : q < .2 ? 1 : 0], color, { ...o, p, s }); }
+  function ball(g, color, p, s, o = {}) { s = Array.isArray(s) ? s : [s, s, s]; const q = [...s].sort((a, b) => b - a)[1]; return put(g, BALLS[o.low === undefined ? (q < .06 ? 2 : q < .2 ? 1 : 0) : o.low], color, { ...o, p, s }); }
   const rod = (g, color, a, b, r, o = {}) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), m = put(g, CYL, color, { ...o, s: [r, A.distanceTo(B), r] }); m.position.copy(A).lerp(B, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); return m; };
   /* A word or a number on a flat face. The font is the one of the page. */
   function text(g, str, w, h, o = {}) {
     const c = document.createElement("canvas"), k = 160; c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); const x = c.getContext("2d");
-    let px = c.height * .8; x.font = `700 ${px}px Fredoka, sans-serif`; const tw = x.measureText(str).width; if (tw > c.width * .94) px *= c.width * .94 / tw;
-    x.font = `700 ${px}px Fredoka, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = o.color || "#31231b"; x.fillText(str, c.width / 2, c.height * .54);
+    const font = o.font || window.M3D_FONT || "Fredoka"; let px = c.height * .8; x.font = `700 ${px}px ${font}, sans-serif`; const tw = x.measureText(str).width; if (tw > c.width * .94) px *= c.width * .94 / tw;
+    x.font = `700 ${px}px ${font}, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = o.color || "#" + INK.toString(16).padStart(6, "0"); x.fillText(str, c.width / 2, c.height * .54);
     const t = new T.CanvasTexture(c); t.minFilter = T.LinearFilter; t.anisotropy = 4;
     const m = put(g, new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, transparent: true }), o); return m;
   }
@@ -174,13 +208,16 @@
   /* ---------- the rig: named joints that the movements turn ---------- */
   function joint(parent, name, p) { const n = new T.Group(); n.position.set(...(p || [0, 0, 0])); n.userData.joint = name; parent.add(n); return n; }
   function rig() {
-    const root = new T.Group(), r = { root, joints: {}, swings: [], anchors: {}, face: null };
+    const root = new T.Group(), r = { root, joints: {}, swings: [], standing: [], anchors: {}, face: null };
     root.userData.joint = "root";
     r.body = r.joints.body = joint(root, "body");
     /* ``add("armL", parent, [x, y, z])``: the joint sits at the shoulder or the hip and what you hang goes down from it. */
     r.add = (name, parent, p) => (r[name] = r.joints[name] = joint(parent || r.body, name, p));
     /* What moves by itself all the time: a flame, leaves, ears, tentacles. */
     r.sway = (n, o = {}) => { r.swings.push({ n, axis: "rz", amp: .08, speed: 3, phase: r.swings.length * 1.7, ...o }); return n; };
+    /* What stands on the floor beside the model (a crane, a blackboard): it stays there while the model jumps or falls, and
+       the screen can leave it out with ``make(id, {props: false})``. */
+    r.planted = (name, p) => { const n = r.add(name, root, p); r.standing.push(n); return n; };
     r.anchor = (name, parent, p) => (r.anchors[name] = joint(parent || r.body, "anchor-" + name, p));
     return r;
   }
@@ -231,6 +268,10 @@
   const sin = Math.sin, up = k => sin(clamp(k, 0, 1) * PI);
   const squash = (a, v) => { a("body", "sy", -v); a("body", "sx", v * .5); a("body", "sz", v * .5); };
   const MOVES = {
+    /* Alive: smile (from head to foot, with the best smile its face has), hop and wiggle. From the base of Mascotas, 1-1-2027. */
+    smile: { dur: 2.2, f(a, k, t) { const u = Math.min(1, k * 7, (1 - k) * 5), s = sin(t * 5.2), h = Math.abs(sin(t * 10.4)); a("body", "rz", .1 * u * s); a("body", "x", .03 * u * s); a("body", "y", .03 * u * h); squash(a, u * .035 * (1 - h)); a("armL", "rz", u * (.75 + .18 * s)); a("armR", "rz", -u * (.75 - .18 * s)); a("armL", "rx", -.35 * u); a("armR", "rx", -.35 * u); }, mood: ["laugh", "smile", "cuddle", "celebrate", "happy"] },
+    hop: { dur: 1.2, f(a, k) { const h = k < .16 || k > .9 ? 0 : k < .6 ? up((k - .16) / .44) : .28 * up((k - .6) / .3), c = k < .16 ? up(k / .16 * .9) : k > .9 ? up((k - .9) / .1) * .4 : 0; squash(a, c * .2 - h * .09); a("root", "y", h * .3); a("body", "ry", .5 * sin(k * PI * 2) * (1 - k)); a("body", "rz", .12 * sin(k * PI * 3) * (1 - k)); } },
+    wiggle: { dur: 1.6, f(a, k, t) { const u = Math.min(1, k * 6, (1 - k) * 4), s = sin(t * 8); a("body", "rz", .2 * u * s); a("body", "x", -.03 * u * s); a("body", "y", .05 * u * Math.abs(sin(t * 8 + .6))); squash(a, .05 * u * sin(t * 16)); } },
     wave: { dur: 1.9, f(a, k, t) { const u = Math.min(1, k * 6, (1 - k) * 6); a("armL", "rz", u * (2.3 + .45 * sin(t * 13))); a("armL", "sy", .45 * u); a("armR", "rz", -.35 * u); a("body", "rz", -.1 * u + .04 * u * sin(t * 6.5)); a("body", "y", .035 * u * Math.abs(sin(t * 6.5))); }, mood: "happy" },
     walk: { dur: .7, loop: true, f(a, k) { const s = sin(k * PI * 2); a("legL", "rx", s * .75); a("legR", "rx", -s * .75); a("legL", "y", Math.max(0, -s) * .07); a("legR", "y", Math.max(0, s) * .07); a("armL", "rx", -s * .8); a("armR", "rx", s * .8); a("body", "y", Math.abs(s) * .05); a("body", "rz", s * .05); } },
     jump: { dur: 1, f(a, k) { const c = k < .2 ? up(k / .2) : k > .85 ? up((k - .85) / .15) : 0, h = k > .2 && k < .85 ? up((k - .2) / .65) : 0; squash(a, c * .22 - h * .1); a("root", "y", h * .75); a("armL", "rz", h * 1.9); a("armR", "rz", -h * 1.9); a("legL", "rx", h * .5); a("legR", "rx", h * .3); } },
@@ -242,7 +283,7 @@
     attack: { dur: .9, f(a, k) { const w = k < .35 ? up(k / .7) : 0, g = k > .35 ? up((k - .35) / .65) : 0; a("body", "rx", -.3 * w + .42 * g); a("root", "z", -.15 * w + .55 * g); a("armL", "rx", .8 * w - 1.6 * g); a("armR", "rx", .8 * w - 1.6 * g); squash(a, .12 * w - .06 * g); } },
     defeated: { dur: 1.3, hold: true, f(a, k) { const q = clamp(k / .55, 0, 1), e = q * q, b = k > .55 ? .1 * up((k - .55) / .3) : 0; a("root", "rx", -1.35 * e + b); a("root", "y", .1 * e); a("armL", "rz", 1.3 * e); a("armR", "rz", -1.3 * e); a("legL", "rx", -.4 * e); a("legR", "rx", -.2 * e); }, mood: "dizzy" },
     turn: { dur: 1.4, f(a, k) { a("root", "ry", (k * k * (3 - 2 * k)) * PI * 2); } },
-    tap: { dur: .7, f(a, k) { squash(a, .28 * sin(k * PI * 3) * (1 - k)); a("root", "ry", (1 - Math.pow(1 - k, 3)) * PI * 2); } },
+    tap: { dur: .7, f(a, k) { squash(a, .28 * sin(k * PI * 3) * (1 - k)); a("root", "ry", k * k * k * (k * (k * 6 - 15) + 10) * PI * 2); } },
     appear: { dur: .7, f(a, k) { const e = k < .6 ? 1.18 * sin(k / .6 * PI / 2) : 1.18 - .18 * ((k - .6) / .4); for (const x of ["sx", "sy", "sz"]) a("root", x, e - 1); a("root", "ry", (1 - k) * 2.2); } },
     vanish: { dur: .6, hold: true, f(a, k) { for (const x of ["sx", "sy", "sz"]) a("root", x, -.999 * k * k); a("root", "ry", k * 3); } }
   };
@@ -252,7 +293,7 @@
     icon() {}, scene() {}
   };
   IDLE.boss = IDLE.pet;
-  const SETS = { pet: ["wave", "walk", "jump", "celebrate", "eat", "sleep", "dizzy", "hit", "attack", "defeated", "turn"], boss: ["wave", "walk", "jump", "attack", "hit", "defeated", "turn"], thing: ["tap", "appear", "vanish", "turn"], icon: ["tap", "appear", "turn"], scene: [] };
+  const SETS = { pet: ["wave", "smile", "walk", "jump", "celebrate", "eat", "sleep", "dizzy", "hit", "attack", "defeated", "turn"], boss: ["wave", "smile", "walk", "jump", "attack", "hit", "defeated", "turn"], thing: ["tap", "appear", "vanish", "turn"], icon: ["tap", "appear", "turn"], scene: [] };
 
   /* ---------- baking: all the pieces of a joint become one mesh, plus one for its line ---------- */
   const RAIN = [0xff9db0, 0xffc979, 0xfff184, 0x9ff3b4, 0x9fd8ff, 0xd2b0ff].map(c => new T.Color(c));
@@ -294,31 +335,52 @@
 
   /* ---------- the models ---------- */
   const defs = {};
+  /* What a character does by itself when nobody asks it anything (``m.lively()``); a thing stays still unless its ``alone`` says what. */
+  const ALONE = { pet: ["wave", "smile", "jump", "smile", "wave", "turn"] }; ALONE.boss = ALONE.pet;
   function define(id, d) { defs[id] = { id, kind: "thing", moves: {}, only: null, ...d }; }
   function make(id, o = {}) {
     const d = defs[id]; if (!d) return null;
-    const opt = { stage: (d.stages || ["adulta"])[0], paint: "normal", ...o }, r = d.build(api, opt); if (opt.eyes && !r.face) little(r); const rest = new Map(), all = { ...r.joints, root: r.root };
+    const opt = { stage: (d.stages || ["adulta"])[0], paint: "normal", ...o }, r = d.build(api, opt); if (opt.eyes && !r.face) little(r); if (opt.props === false) r.standing.forEach(n => n.parent.remove(n)); const rest = new Map(), all = { ...r.joints, root: r.root };
     r.swings.forEach((s, i) => { if (!Object.values(all).includes(s.n)) all["sway" + i] = s.n; if (!s.n.userData.joint) s.n.userData.joint = "sway" + i; });
     bake(r.root, opt.paint);
     for (const k in all) { const n = all[k]; rest.set(n, [n.position.clone(), n.rotation.clone(), n.scale.clone()]); }
     const set = (n, ax, v) => { if (!n || !rest.has(n)) return; const c = ax[ax.length - 1]; if (ax[0] === "r") n.rotation[c] += v; else if (ax[0] === "s") n.scale[c] *= 1 + v; else n.position[c] += v; };
     const names = [...new Set([...(d.only || SETS[d.kind]), ...Object.keys(d.moves)])], get = n => d.moves[n] || MOVES[n];
+    /* Without jumps: one move runs into the next (.17 s; .4 from one that stays, like lying down). Only from one picture to the next:
+       a model put at a far instant is as its move says. A move with ``cut: true`` starts at once. */
+    const still = new Set(r.standing), turning = new T.Quaternion(), can = l => (l || []).filter(n => get(n) && (!d.only || names.includes(n))); let from = null, last = null, next = null, turnOf = 0, own = can(d.alone || ALONE[d.kind]);
+    const keep = () => { const w = m.now; from = { at: null, soft: w && (w.q.hold || w.n === "defeated" || w.n === "sleep") ? .4 : .17, all: [...rest.keys()].filter(n => !still.has(n)).map(n => [n, n.position.clone(), n.quaternion.clone(), n.scale.clone()]) }; };
+    const moodOf = q => Array.isArray(q) ? (r.face && q.find(n => r.face.moods.includes(n))) || "happy" : q;
+    function flow(t) {
+      if (from.at === null) from.at = t; const u = (t - from.at) / from.soft; if (u >= 1) { from = null; return; } const w = u * u * (3 - 2 * u);
+      for (const [n, p, q, s] of from.all) {
+        n.position.lerpVectors(p, n.position, w); turning.copy(n.quaternion); n.quaternion.copy(q).slerp(turning, w); n.scale.lerpVectors(s, n.scale, w);
+        const tiny = Math.min(Math.abs(n.scale.x), Math.abs(n.scale.y), Math.abs(n.scale.z)) < .02; if (tiny && n.visible) { n.visible = false; n.userData.tiny = true; } else if (!tiny && n.userData.tiny) { n.visible = true; n.userData.tiny = false; }
+      }
+    }
     const m = {
-      id, kind: d.kind, root: r.root, rig: r, anchors: r.anchors, moves: names, moods: r.face ? r.face.moods : [], glance, now: null, mood: "happy", done: null,
-      play(n, then) { const q = get(n); m.now = q ? { n, q, at: null } : null; m.done = then || null; return m; },
-      stop() { m.now = null; return m; },
+      id, kind: d.kind, root: r.root, rig: r, anchors: r.anchors, auto: false, moves: names, moods: r.face ? r.face.moods : [], glance, now: null, mood: "happy", done: null,
+      play(n, then) { const q = get(n); if (q && !q.cut) keep(); else from = null; m.now = q ? { n, q, at: null } : null; m.done = then || null; return m; },
+      stop() { if (m.now) keep(); m.now = null; return m; },
+      /* It greets and smiles by itself every few seconds while nobody asks it for anything; ``list``: which moves. */
+      lively(on = true, list) { m.auto = on; next = null; if (list) own = can(list); return m; },
       setMood(x) { m.mood = x; if (r.face && !m.now) r.face.set(x); return m; },
       tick(t) {
+        const dt = last !== null && t > last && t - last <= .1 ? t - last : 0; if (!dt && t !== last) from = null; last = t;
+        if (dt && m.now && m.now.at !== null && !m.now.q.loop && !m.now.q.hold && t - m.now.at >= m.now.q.dur) keep();
+        if (m.auto && !m.now && own.length) { if (next === null) next = t + .5 + (turnOf ? 2 + 2.4 * ((turnOf * .618 + id.length * .37) % 1) : 0); else if (t >= next) { m.play(own[turnOf++ % own.length]); next = null; } } else if (m.now) next = null;
         rest.forEach((q, n) => { if (n.userData.tiny) { n.visible = true; n.userData.tiny = false; } n.position.copy(q[0]); n.rotation.copy(q[1]); n.scale.copy(q[2]); });
         const a = (j, ax, v) => set(typeof j === "string" ? all[j] : j, ax, v), w = m.now; let mood = m.mood, calm = 1;
         if (w) { if (w.at === null) w.at = t; let k = (t - w.at) / w.q.dur; if (w.q.loop) k %= 1; else if (k >= 1) { if (w.q.hold) k = 1; else { m.now = null; const f = m.done; m.done = null; if (f) f(); } }
-          if (m.now) { const u = w.q.loop ? Math.min(1, (t - w.at) / .15) : 1; w.q.f((j, ax, v) => a(j, ax, v * u), clamp(k, 0, 1), t - w.at, r); mood = w.q.mood || mood; calm = w.q.hold ? 1 - clamp(k * 3, 0, 1) : .4; } }
+          if (m.now) { const u = w.q.loop ? Math.min(1, (t - w.at) / .15) : 1; w.q.f((j, ax, v) => a(j, ax, v * u), clamp(k, 0, 1), t - w.at, r); mood = moodOf(w.q.mood) || mood; calm = w.q.hold ? 1 - clamp(k * 3, 0, 1) : .4; } }
         (d.idle || IDLE[d.kind])((j, ax, v) => a(j, ax, v * calm), t, r);
         r.swings.forEach(s => a(s.n, s.axis, s.amp * sin(t * s.speed + s.phase)));
         if (r.face) { if (r.face.mood !== mood) r.face.set(mood); const shut = mood === "happy" && (t + .7) % 3.9 < .12; (r.face.eyes || []).forEach(v => { v.open.scale.y = shut ? .12 : 1; v.pupil.position.y = r.face.look || 0; v.pupil.position.x = glance(t) * .02; v.whirl.rotation.z = -t * 4; }); }
+        if (r.standing.length && w && !["turn", "tap", "appear", "vanish"].includes(w.n)) { const q = rest.get(r.root), h = r.root, back = new T.Matrix4().compose(h.position, h.quaternion, h.scale).invert().multiply(new T.Matrix4().compose(q[0], new T.Quaternion().setFromEuler(q[1]), q[2])); r.standing.forEach(n => { n.updateMatrix(); new T.Matrix4().multiplyMatrices(back, n.matrix).decompose(n.position, n.quaternion, n.scale); }); }
         (r.little || []).forEach(v => { v.e.scale.y = (t + .7) % 3.9 < .12 ? .1 : 1; v.pupil.position.x = glance(t) * v.s * .3; });
         rest.forEach((q, n) => { if (n.visible && Math.min(Math.abs(n.scale.x), Math.abs(n.scale.y), Math.abs(n.scale.z)) < .02) { n.visible = false; n.userData.tiny = true; } });
         if (d.tick) d.tick(r, t, m);
+        if (from) flow(t);
         return m;
       },
       stats() { let tris = 0, calls = 0; r.root.traverseVisible(q => { if (q.isMesh) { calls++; const g = q.geometry; if (!q.userData.isLine) tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return { tris: Math.round(tris), calls }; },
@@ -330,12 +392,12 @@
   function icon(id, text2, o = {}) { define(id, { kind: "icon", ...o, build(K) { const r = K.rig(), h = svg(r.body, o.color ? text2.replace(/#31231b|currentColor|#000000|#000\b/gi, "#" + o.color.toString(16).padStart(6, "0")) : text2, { size: 1, depth: .2, ...o }); h.rotation.x = -(o.tilt || 0); r.anchor("eyes", r.body, o.eyes || [0, .55, (o.depth || .2) / 2 + .03]).userData.size = o.eyeSize || .09; return r; } }); }
   /* The same light for every screen, so that a pet looks the same in the box and in a game. */
   function lights(scene, o = {}) {
-    scene.add(new T.HemisphereLight(0xffffff, 0xd9c3a5, .74)); const s = new T.DirectionalLight(0xfff4dd, .5), R = o.radius || 3; s.position.set(-3.5, 8, 6);
+    scene.add(new T.HemisphereLight(0xffffff, 0xd6cfc8, .76)); const s = new T.DirectionalLight(0xfffbf4, .5), R = o.radius || 3; s.position.set(-3.5, 8, 6);
     if (o.shadows !== false) { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -.002; s.shadow.normalBias = .02; Object.assign(s.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: .5, far: 30 }); }
     scene.add(s, s.target); return s;
   }
   const setLine = on => { LINE.visible = on; };
 
-  const api = { T, INK, PI, define, make, defs, icon, lights, setLine, setLineWidth: w => { LINE.uniforms.w.value = w; }, rig, limbs, face, put, ball, rod, text, svg, glass, egg, skin, lathe, slab, thick, round, tube, ring, onSkin, pathOf, DROP, CYL, CONE, MOVES, SETS };
+  const api = { T, INK, PI, define, make, defs, icon, lights, setLine, setLineWidth: w => { LINE.uniforms.w.value = w; }, rig, limbs, face, put, ball, rod, text, svg, glass, egg, skin, lathe, slab, thick, round, tube, ring, sweep, patch, puff, onSkin, pathOf, DROP, CYL, CONE, MOVES, SETS };
   window.m3d = api;
 })();

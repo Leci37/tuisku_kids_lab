@@ -36,11 +36,12 @@
     const names = new Set(list.map(q => sign(...q))), got = new Map(); for (const [k, l] of POOL) if (!names.has(k)) { l.forEach(m => m.dispose()); POOL.delete(k); }
     for (let i = 0; i < list.length; i++) { const k = sign(...list[i]), n = (got.get(k) || 0) + 1, l = POOL.get(k) || []; got.set(k, n); POOL.set(k, l); if (l.length < n) { l.push(build(...list[i])); if ((await pause(i + 1, list.length)) === false) return false; } } return true;
   }
-  /* An actor: a model of the game on its own little platform. ``act(move, s, now, mood)``: it is ``s`` seconds into that move. */
+  /* An actor: a model of the game on its own little platform. ``act(move, s, now, mood)``: it is ``s`` seconds into that move, which
+     may also be one written for the scene; two of those in a row need a ``key`` each, to know when one gives way to the other. */
   class Actor {
     constructor(set, id, o = {}) { this.id = id; if (roll) { roll.push([id, o]); return; } const l = POOL.get(sign(id, o)); this.m = (l && l.pop()) || build(id, o); this.box = new T.Group(); this.box.userData.guest = true; this.box.add(this.m.root); set.add(this.box); this.size = 1; }
     at(x, y, z, turn = 0, k = this.size) { const b = this.box; b.visible = k > .02; b.position.set(x, y, z); b.rotation.set(0, turn, 0); b.scale.setScalar(Math.max(.01, k)); return this; }
-    act(n, s, now, mood) { const q = typeof n === "string" ? m3d.defs[this.id].moves[n] || m3d.MOVES[n] : n; this.m.now = q ? { n: "", q, at: now - Math.max(0, s) } : null; this.m.mood = mood || "happy"; this.m.tick(now); return this; }
+    act(n, s, now, mood) { const q = typeof n === "string" ? m3d.defs[this.id].moves[n] || m3d.MOVES[n] : n; G.link(this.m, typeof n === "string" ? n : n ? n.key || "own" : "", now, q, now - Math.max(0, s)); this.m.mood = mood || "happy"; this.m.tick(now); return this; }
     /* Where one of its hands is, seen from the stage. */
     hand(n, set) { const a = this.m.anchors["hand" + n]; a.updateWorldMatrix(true, false); return set.worldToLocal(a.getWorldPosition(new T.Vector3())); }
   }
@@ -52,7 +53,7 @@
   const burst = (list, q, x, y, z, R = .6) => list.forEach((g, i) => { const a = i / list.length * PI * 2 + .35, l = R * (1 - Math.pow(1 - clamp(q, 0, 1), 3)); put(g, x + Math.cos(a) * l, y + Math.sin(a) * l, z + .12 * Math.sin(i * 2.4), q > 0 && q < 1 ? Math.pow(up(q), .6) : 0); g.rotation.z = q * 3 + i; });
   const PAPER = [0xff5a7a, 0xffc21f, 0x35b4ff, 0x5fe39c, 0xb88fff];
   const papers = (set, n) => [...Array(n)].map((_, i) => prop(set, g => W.put(g, W.rbox(.075, .012, .05, .005, 1), "satin", PAPER[i % 5])));
-  const rain = (list, s, w, h, z0, d, seed = 1) => { const r = W.rng(seed); list.forEach((g, i) => { const x = r(-w, w), z = z0 + r(-d, d), v = r(1.3, 2), t = s - r(0, .5), y = h - v * t, a = r(0, 6), down = y < .012; put(g, x + (down ? 0 : .07 * Math.sin(t * 5 + a)), Math.max(.012, y), z, t > 0 ? 1 : 0); g.rotation.set(down ? 0 : t * 5 + a, a, down ? 0 : t * 3); }); };
+  const rain = (list, s, w, h, z0, d, seed = 1) => { const r = W.rng(seed); list.forEach((g, i) => { const x = r(-w, w), z = z0 + r(-d, d), v = r(1.3, 2), t = s - r(0, .5), y = h - v * t, a = r(0, 6), left = Math.min(0, t - (h - .012) / v); /* it turns so that it arrives flat: turned flat on arrival, it was a jump */ put(g, x + .07 * Math.sin(left * 5), Math.max(.012, y), z, t > 0 ? 1 : 0); g.rotation.set(left * 5, a, left * 3); }); };
   const puffs = (set, n, c = 0xffffff) => [...Array(n)].map((_, i) => prop(set, g => { const k = W.clay().ball([0, 0, 0], [.1, .09, .1]), R = W.rng(i + 3); for (let j = 0; j < 9; j++) { const a = j * 2.4 + i, h = .8 - j * .2, l = Math.sqrt(Math.max(0, 1 - h * h)) * .1, q = R(.05, .075); k.ball([Math.cos(a) * l, h * .085, Math.sin(a) * l], q, { k: .012 }); } W.put(g, k.mesh({ cell: .014 }), "cloud", c); }));
 
   /* ``d``: {dur, fit, stages, luz, floor, cast(r, set, o), play(c, s, now, set)}. ``s``: seconds since it began; once over it goes on counting. */
@@ -152,8 +153,8 @@
       /* The one who wins jumps for the cup and raises it; the other one claps, and means it. */
       const d = c.win ? 1 : -1, win = c.win ? c.two : c.one, other = c.win ? c.one : c.two, get = .62, g = ease(s, get - .12, get + .1), side = -d, j = up((s - .3) / .66), hold = ease(s, .95, 1.3);
       win.at(d * .62, 0, .05, 0, 1.06).act({ dur: 99, f(a, k, t, r) { r.feel = s < get ? "wow" : "laugh"; const c0 = up(s / .32), b = .5 + .5 * Math.sin((s - 1.3) * 5), live = ease(s, 1.3, 1.6) * .03; a("body", "sy", -.14 * c0 + .07 * j + live * b); a("root", "y", .27 * j); for (const e of [side, -side]) { const u = ease(s, .2, .45); if (e === -d) reach(a, e, [.58, mix(1.12, 1.08, hold) + live * b, .2], u); else reach(a, e, [mix(.52, .37, hold), mix(1.1, .5, hold), .14], u, { from: [mix(.407, .37, hold), .73, .08 * hold] }); } a("body", "rz", .05 * side * hold); a("legL", "rz", .3 * j); a("legR", "rz", -.3 * j); G.all(a, "glow", .35 * g); r.gaze = s < get ? [.25 * side, .4] : [.2 * side * hold, .1]; } }, s, now);
-      const h = win.hand(side > 0 ? "L" : "R", set), y = s < get ? mix(2.3, 1.62, ease(s, 0, get)) : 0; c.cup.at(mix(d * .62 + side * .62, h.x, g), mix(y, h.y - .06, g), mix(.2, h.z + .02, g), -.2 * d + (s < get ? (get - s) * 6 : .12 * Math.sin(now * 2)), .6 * ease(s, 0, .18)); c.cup.act(null, 0, now);
-      other.at(-d * .78, 0, 0, d * .42, 1).act(s < .75 ? "sorpresa" : "aplaude", s < .75 ? s : s - .75, now); if (s < .2) other.act(null, 0, now);
+      const h = win.hand(side > 0 ? "L" : "R", set), y = mix(2.3, 1.62, ease(s, 0, get)); c.cup.at(mix(d * .62 + side * .62, h.x, g), mix(y, h.y - .06, g), mix(.2, h.z + .02, g), -.2 * d + Math.max(0, get - s) * 6 + .12 * Math.sin(now * 2) * ease(s, get, get + .4), .6 * ease(s, 0, .18)); c.cup.act(null, 0, now);
+      other.at(-d * .78, 0, 0, d * .42, 1).act(s < .2 ? null : s < .75 ? "sorpresa" : "aplaude", s < .75 ? s - .2 : s - .75, now);
       burst(c.hit, (s - get) / .6, d * .62 + side * .62, 1.5, .3, .7); rain(c.paper, s - .9, 1.6, 2.1, .1, .6);
     }
   });
@@ -171,7 +172,7 @@
       /* Chispa looks at her stars as they arrive, and with the last one she cheers. */
       c.hero.at(1.24, 0, .46, -.12, .78); if (s < all) c.hero.act({ dur: 1e6, f(a, k, t, r) { const q = clamp((s - .55) / .3, 0, 1); r.gaze = [-.3 * (1 - q), .45 * q]; r.feel = s > .5 ? "brave" : "happy"; a("armL", "rz", .3 * q); a("armR", "rz", -.3 * q); } }, s, now); else c.hero.act("viva", s - all, now);
       c.mark.forEach((g, k) => { const [x, y, z] = P[k]; put(g, x, y + .31, z - .06, 1); g.rotation.set(0, -.12, 0); });
-      c.star.forEach((b, k) => { const [x, y, z] = P[k], t = s - .75 - k * .42, f = clamp(t / .34, 0, 1), y1 = 2.3 * (1 - f * f), a = t - .34, j = a > 0 ? .2 * Math.abs(Math.sin(a * 11)) * Math.exp(-a * 5.5) : 0; b.at(x, y - .03 + y1 + j, z, -.12 + (1 - f) * 5, t > 0 ? .6 : 0).act(null, 0, now); if (a > 0) b.box.scale.y *= 1 - .22 * Math.exp(-a * 14); burst(c.hit[k], a / .5, x, y + .3, z + .2, .48); });
+      c.star.forEach((b, k) => { const [x, y, z] = P[k], t = s - .75 - k * .42, f = clamp(t / .34, 0, 1), y1 = 2.3 * (1 - f * f), a = t - .34, j = a > 0 ? .2 * Math.abs(Math.sin(a * 11)) * Math.exp(-a * 5.5) : 0; b.at(x, y - .03 + y1 + j, z, -.12 + (1 - f) * 5, t > 0 ? .6 : 0).act(null, 0, now); if (a > 0) b.box.scale.y *= 1 - .24 * G.flash(a, 0, 14, .05); burst(c.hit[k], a / .5, x, y + .3, z + .2, .48); });
     }
   });
 
@@ -204,7 +205,7 @@
         for (const d of [1, -1]) { const n = k + d; if (n < 0 || n > 4) { a(d > 0 ? "armL" : "armR", "rz", d * (-.3 * bend * (1 - u) + 1.95 * u + .06 * sway)); continue; } const x = (X(n) - X(k)) / 2, z = (Z(n) - Z(k)) / 2; reach(a, d, [d * (x * Math.cos(turn) - z * Math.sin(turn)) / .84 - .035, 1.04 + .015 * sway, (x * Math.sin(turn) + z * Math.cos(turn)) / .84 + .1], u, { from: [.395, .78, .07] }); }
       } });
       /* One after another they drop in, from the sides to the middle; when all are there they jump together. */
-      c.all.forEach((b, i) => { const k = [0, 1, 2, 3, 4][i], x = (k - 2) * .83, z = .34 - .2 * Math.abs(k - 2), order = [4, 2, 0, 3, 1][k], t0 = .1 + .2 * (4 - order), q = clamp((s - t0) / .34, 0, 1), together = 1.5, a = s - t0 - .34; b.at(x, 1.9 * (1 - q * q), z, -.1 * (k - 2), q > 0 ? .84 : 0); if (s < together) b.act(a < 0 ? "jump" : a < .22 ? { dur: .22, f(j, u) { j("body", "sy", -.2 * up(u)); j("body", "sx", .1 * up(u)); j("armL", "rz", .5 * up(u)); j("armR", "rz", -.5 * up(u)); } } : null, a < 0 ? .45 : a, now); else b.act(hands(k), s - together, now); });
+      c.all.forEach((b, i) => { const k = [0, 1, 2, 3, 4][i], x = (k - 2) * .83, z = .34 - .2 * Math.abs(k - 2), order = [4, 2, 0, 3, 1][k], t0 = .1 + .2 * (4 - order), q = clamp((s - t0) / .34, 0, 1), together = 1.5, a = s - t0 - .34; b.at(x, 1.9 * (1 - q * q), z, -.1 * (k - 2), q > 0 ? .84 : 0); if (s < together) b.act(a < 0 ? "jump" : a < .22 ? { key: "land", dur: .22, f(j, u) { j("body", "sy", -.2 * up(u)); j("body", "sx", .1 * up(u)); j("armL", "rz", .5 * up(u)); j("armR", "rz", -.5 * up(u)); } } : null, a < 0 ? .45 : a, now); else b.act(hands(k), s - together, now); });
       burst(c.hit, (s - 1.7) / .7, 0, 1.45, .3, 1.5); rain(c.paper, s - 1.75, 2, 2.2, .3, .8, 6);
     }
   });
@@ -236,7 +237,7 @@
       play(c, s, now, set) {
         const end = o.stop, going = s < end, q = o.fast ? 1 - Math.pow(1 - clamp(s / end, 0, 1), 2.2) : clamp(s / end, 0, 1), x = mix(-2.7, -.06, q), a = s - end, turn = mix(1.02, o.face, ease(a, 0, .4)); c.beast.at(x, 0, 0, turn, o.k).act(going ? o.move : a < o.bow ? o.hello : o.wait || null, going ? s * (o.fast ? 1.15 : 1) : a, now);
         if (o.fast && a > -.12 && a < .5) c.beast.box.rotation.x = -.16 * up((a + .12) / .62);
-        const v = c.beast.m.anchors.saddle; v.updateWorldMatrix(true, false); const p = set.worldToLocal(v.getWorldPosition(new T.Vector3())); c.hero.at(p.x, p.y - .17 * .7, p.z, mix(turn - .12, .3, ease(a, 0, .4)), .7).act(ride(ease(a, .1, .35), a > .1 ? "laugh" : o.fast ? "wow" : "happy"), now, now); c.hero.box.rotation.z = going ? (o.fast ? -.1 : .04 * Math.sin(s * 4.2)) : 0;
+        const v = c.beast.m.anchors.saddle; v.updateWorldMatrix(true, false); const p = set.worldToLocal(v.getWorldPosition(new T.Vector3())); c.hero.at(p.x, p.y - .17 * .7, p.z, mix(turn - .12, .3, ease(a, 0, .4)), .7).act(ride(ease(a, .1, .35), a > .1 ? "laugh" : o.fast ? "wow" : "happy"), now, now); c.hero.box.rotation.z = (o.fast ? -.1 : .04 * Math.sin(s * 4.2)) * (1 - ease(a, 0, .25));
         c.heart.forEach((b, i) => { const t = a - .3 - i * .16, f = (i - (o.hearts - 1) / 2), g = ease(t, 0, .2); b.at(f * .47, 2.02 - .07 * f * f, .2, 0, t > 0 ? .4 * g * (1 + .35 * up(t / .3) * (t < .3 ? 1 : 0)) : 0); if (t > 0) b.act(null, 0, now); });
         c.dust.forEach((g, i) => { const t0 = o.fast ? .08 + i * .075 : 9, t = (s - t0) / .7, xx = mix(-2.7, -.06, 1 - Math.pow(1 - clamp(t0 / end, 0, 1), 2.2)) - .45; put(g, xx - .25 * t, .09 + .18 * t, .15 * Math.sin(i * 2), t > 0 && t < 1 ? (.7 + .9 * t) * Math.min(1, (1 - t) * 2) : 0); });
       }

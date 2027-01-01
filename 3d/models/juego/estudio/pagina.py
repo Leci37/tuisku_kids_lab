@@ -64,10 +64,10 @@ def montar(out):
         shutil.copy(f, out / "fotos" / f.name)
     for f in (JUEGO / "hoy").glob("*.svg"):
         shutil.copy(f, out / "hoy" / "".join(c for c in unicodedata.normalize("NFD", f.name) if not unicodedata.combining(c)))
-    for f in (M3D / "filmado").glob("*.webp"):
+    for f in [*(M3D / "filmado").glob("*.mp4"), *(M3D / "filmado").glob("*_quieta.webp")]:
         shutil.copy(f, out / "filmado" / f.name)
     files = [f for f in out.rglob("*") if f.is_file() and f.relative_to(out).parts[0] in ("js", "fotos", "hoy", "filmado", "index.html", "visor.js")]
-    print(len(files), "files,", sum(f.stat().st_size for f in files) // 1024, "KB; photos missing:", lost or "none", "; films missing:", [i for i in ids() if i[:2] in ("g-", "m-") and not (M3D / "filmado" / f"{i}.webp").exists()] or "none")
+    print(len(files), "files,", sum(f.stat().st_size for f in files) // 1024, "KB; photos missing:", lost or "none", "; films missing:", [i for i in ids() if i[:2] in ("g-", "m-") and not (M3D / "filmado" / f"{i}.mp4").exists()] or "none")
 
 
 if __name__ == "__main__":

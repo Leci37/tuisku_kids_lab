@@ -29,7 +29,7 @@
   });
 
   W.define("gallina", {
-    kind: "pet", name: "Gallina con prisa", today: "../3d/models/juego/hoy/gallina.svg", only: ["wave", "jump", "celebrate", "sleep", "hit", "turn"],
+    kind: "pet", name: "Gallina con prisa", today: "../3d/models/juego/hoy/gallina.svg", alone: ["wave", "smile", "picotea"], only: ["wave", "smile", "jump", "celebrate", "sleep", "hit", "turn"],
     build(W) {
       const r = W.rig(), t = r.add("torso", r.body, [0, .47, 0]), WHITE = 0xffffff, RED = 0xf0303c, LEG = 0xf5a51b, rnd = W.rng(12), feather = C.leaf(1, .36, { bend: .1, cup: .45, rib: .05, n: 7, m: 3, f: q => Math.pow(Math.sin(PI * Math.pow(q * .94 + .03, 1.25)), .5) });
       const body = W.clay().ball([0, -.01, .03], [.275, .27, .33]).ball([0, -.06, .12], [.22, .2, .2], { k: .1 }).cap([0, .06, .16], [0, .2, .2], .16, .13, { k: .12 }).cap([0, .05, -.2], [0, .17, -.34], .17, .06, { k: .12 }).ball([.12, -.17, .02], [.13, .14, .15], { k: .08 }).ball([-.12, -.17, .02], [.13, .14, .15], { k: .08 }); W.put(t, body.mesh({ cell: .021, c: 0xf7efe2 }), "feather", null);
@@ -56,7 +56,7 @@
   });
 
   W.define("cerdo", {
-    kind: "pet", name: "Cerdo dormilón", rest: "asleep", today: "../3d/models/juego/hoy/cerdo.svg", only: ["wave", "jump", "eat", "hit", "turn"],
+    kind: "pet", name: "Cerdo dormilón", rest: "asleep", today: "../3d/models/juego/hoy/cerdo.svg", alone: ["despierta"], only: ["wave", "smile", "jump", "eat", "hit", "turn"],
     build(W) {
       const r = W.rig(), P = 0xffa9bd, LITE = 0xffc9d3, DEEP = 0xf07d98, MUD = 0x7a4a2c, t = r.add("torso", r.body, [0, .5, 0]), hair = (x, y, z) => .0028 * W.noise(x * 16, y * 16, z * 16);
       const mud = (p, n, c) => { const y = p[1], k = W.smooth(-.13, -.27, y + .07 * W.noise(p[0] * 7 + 4, y * 7, p[2] * 7)), b = W.lin(MUD), l = W.lin(LITE), w = .5 * W.smooth(.0, -.25, y); return c.map((v, i) => W.mix(W.mix(v, l[i], w), b[i], k * .92)); };

@@ -76,7 +76,7 @@
     c.hero.at(HX, y, .04, -.16, K0); if (air) c.hero.act("jump", .3 + .42 * q, now, "celebrate"); else c.hero.act({ dur: 1e6, f(a, k, t, r) { const near = Math.max(up((s - T1 + .5) / .56), up((s - T2 + .5) / .56)) * (s < T2 + .06 ? 1 : 0), land = up((s - T1 - .06 - FLY) / .2); a("body", "sy", -.1 * near - .13 * land); a("body", "sx", .05 * near + .06 * land); a("armL", "rz", -.3 * near); a("armR", "rz", .3 * near); r.gaze = [.3 * near, -.15 * near]; } }, s, now);
     c.foe.forEach((b, i) => { const at = (i ? T2 : T1) + .06 + FLY * .5, t = Math.min(s - at, i ? 0 : 9), x = HX - V * t, k = W.smooth(2.15, 1.85, x) * W.smooth(.12, .42, x); b.at(x, 0, .04, -.25, .44 * k).act(null, 0, now); });
   }
-  const pressed = s => Math.max(soft((s - T1 + .16) / .5, .32, .5), s < T2 - .16 ? 0 : ease(s, T2 - .16, T2)), FIT = { h: 2.6, w: 3.95, d: 1.2, y: 1.15 },
+  const pressed = s => Math.max(soft((s - T1 + .16) / .5, .32, .5), s < T2 - .16 ? 0 : ease(s, T2 - .16, T2)), FIT = { h: 2.6, w: 4.06, d: 1.2, y: 1.15 },
     /* The light from higher up than usual: whoever jumps has the shadow below, and not as a loose stain at one side. */
     HIGH = { dir: [-.9, 7.4, 2.6] };
 
@@ -117,7 +117,7 @@
       c.sound.forEach((g, k) => { const q = (now * .9 + k / 3) % 1, room = y - .5; put(g, x - .2, .4 + room * q, .12, p * up(q) * .9).rotation.z = PI / 2; }); const e = ease(s, T2, T2 + .25), w = Math.max(e, up((s - T1) / .7) * (s < T1 + .7 ? 1 : 0)); put(c.sign, .4, c.i ? .86 + .03 * Math.sin(now * 3) : .98 + .03 * Math.sin(now * 3), .1, 1.15 * w).rotation.z = c.i ? PI : 0;
       if (!c.i) return jumper(c, s, now);
       /* The exam made a plane goes over her head: she ducks, and the second time the clock stops with it above. */
-      const top = T2 + .36, d = m3d.defs.chispa.moves.agacha, u = Math.max(soft((s - T1) / .72, .2, .25), ease(s, T2, T2 + .16)); c.hero.at(HX, 0, .04, -.16, K0).act({ dur: 1e6, f(a, k, t, r) { d.f(a, .5 * ease(u), t, r); r.gaze = [.1, .5 * u]; r.feel = u > .5 ? "brave" : "happy"; } }, s, now);
+      const top = T2 + .36, d = m3d.defs.chispa.moves.agacha, q = Math.max(0, Math.min(1, (s - T1) / .26, (T1 + .76 - s) / .3), Math.min(1, (s - T2) / .26)), u = ease(q); c.hero.at(HX, 0, .04, -.16, K0).act({ dur: 1e6, f(a, k, t, r) { d.f(a, .16 * q, t, r); /* the first stretch of «agacha», where she goes down */ r.gaze = [.1, .5 * u]; r.feel = u > .5 ? "brave" : "happy"; } }, s, now);
       c.foe.forEach((b, i) => { const t = Math.min(s - (i ? top : T1 + .36), i ? 0 : 9), xx = HX - V * t; b.at(xx, 1.14 + .03 * Math.sin(now * 3), .04, -.2, .62 * W.smooth(2.15, 1.85, xx) * W.smooth(.1, .4, xx)).act(null, 0, now); });
     }
   });

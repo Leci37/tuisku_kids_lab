@@ -11,7 +11,7 @@
   const PLATES = (() => { const L = [[0, 1, 0]]; for (const [n, e, o] of [[6, .86, 0], [12, .3, .5]]) for (let i = 0; i < n; i++) { const a = (i + o) / n * PI * 2; L.push([Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]); } return L; })();
   const plate = v => { const l = Math.hypot(...v) || 1; let a = 9, b = 9, n = 0; PLATES.forEach((p, i) => { const d = Math.acos(W.clamp((v[0] * p[0] + v[1] * p[1] + v[2] * p[2]) / l, -1, 1)); if (d < a) { b = a; a = d; n = i; } else if (d < b) b = d; }); return [a, W.smooth(.01, .12, b - a), n]; };
   W.define("tortuga", {
-    kind: "pet", name: "Tortuga", only: ["turn"],
+    kind: "pet", name: "Tortuga", alone: ["saluda"], only: ["turn"],
     build(W) {
       const r = W.rig(), t = r.add("torso", r.body, [0, .33, 0]), rough = (x, y, z) => .0011 * W.noise(x * 22, y * 22, z * 22);
       /* Shell: a dome with its plates in relief, its rim and the pale belly. */
@@ -30,14 +30,14 @@
     moves: {
       anda: { dur: 1.5, loop: true, label: "Andar despacio", f(a, k) { const s = Math.sin(k * PI * 2), c = Math.cos(k * PI * 2); for (const [n, d] of [["armL", 1], ["legR", 1], ["armR", -1], ["legL", -1]]) { a(n, "rx", -.42 * d * s); a(n, "y", .05 * Math.max(0, d * c)); } a("torso", "rz", .045 * s); a("torso", "y", .018 * Math.abs(c)); a("neck", "ry", -.1 * s); a("neck", "rx", .05 * c); a("neck", "z", .02 * s); } },
       saluda: { dur: 1.9, label: "Saludar", f(a, k, t) { const u = soft(k, .16, .16); a("neck", "y", .07 * u); a("neck", "rx", -.16 * u); a("neck", "rz", .12 * u * Math.sin(t * 5)); a("armR", "rx", -1.3 * u); a("armR", "y", .06 * u); a("armR", "rz", -.3 * u + .22 * u * Math.sin(t * 11)); a("torso", "rx", -.07 * u); } },
-      esconde: { dur: 2.6, label: "Meterse en la concha", f(a, k) { const u = soft(k, .1, .22), e = u * u * (3 - 2 * u); a("neck", "z", -.34 * e); a("neck", "y", -.12 * e); for (const x of ["sx", "sy", "sz"]) a("neck", x, -.3 * e); for (const n of ["armL", "armR", "legL", "legR"]) { a(n, "y", .12 * e); a(n, "sy", -.5 * e); } a("body", "y", -.16 * e); } }
+      esconde: { dur: 2.6, label: "Meterse en la concha", f(a, k) { const u = soft(k, .1, .22), e = u; a("neck", "z", -.34 * e); a("neck", "y", -.12 * e); for (const x of ["sx", "sy", "sz"]) a("neck", x, -.3 * e); for (const n of ["armL", "armR", "legL", "legR"]) { a(n, "y", .12 * e); a(n, "sy", -.5 * e); } a("body", "y", -.16 * e); } }
     }
   });
 
   /* ---------- the hare ---------- */
   const FUR = 0xc8976a, CREAM = 0xfff0dc, TIP = 0x6a4630;
   W.define("liebre", {
-    kind: "pet", name: "Liebre", only: ["turn"],
+    kind: "pet", name: "Liebre", alone: ["saluda"], only: ["turn"],
     build(W) {
       const r = W.rig(), t = r.add("torso", r.body, [0, .5, 0]), hair = (x, y, z) => .0007 * W.noise(x * 60, y * 60, z * 18), belly = (p, n, c) => { const l = W.lin(CREAM), k = W.smooth(.02, -.16, p[1] + .05 * W.noise(p[0] * 8, p[1] * 8, p[2] * 8)); return c.map((v, i) => W.mix(v * (.92 + .16 * W.noise(p[0] * 9, p[1] * 9, p[2] * 5)), l[i], k)); };
       W.put(t, W.clay().ball([0, .0, -.06], [.24, .225, .34]).ball([0, .01, .18], [.2, .215, .2], { k: .12 }).ball([0, .035, -.24], [.25, .255, .24], { k: .14 }).ball([.14, -.05, -.26], [.15, .22, .21], { k: .06 }).ball([-.14, -.05, -.26], [.15, .22, .21], { k: .06 }).cap([0, .05, .2], [0, .17, .29], .15, .135, { k: .09 }).ball([0, -.03, .3], [.13, .15, .1], { k: .08, c: CREAM, soft: .05 }).rough(hair).mesh({ cell: .017, c: FUR, paint: belly }), "skin", null);

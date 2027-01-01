@@ -18,7 +18,7 @@
   const ram = (g, a, b, r) => { const m = a.map((v, i) => W.mix(v, b[i], .58)); W.rod(g, "enamel", 0x3a3f52, a, m, r); W.rod(g, "chrome", 0xeef1f8, m, b, r * .52); W.rod(g, "brass", 0xffd873, a.map((v, i) => W.mix(v, b[i], .56)), a.map((v, i) => W.mix(v, b[i], .6)), r * 1.12); for (const p of [a, b]) W.ball(g, "iron", IRON, p, r * 1.35); };
 
   W.define("cosechadora", {
-    kind: "boss", name: "Súper Cosechadora", today: "../3d/models/juego/hoy/cosechadora.svg", only: ["wave", "jump", "hit", "turn"],
+    kind: "boss", name: "Súper Cosechadora", today: "../3d/models/juego/hoy/cosechadora.svg", alone: [], only: ["wave", "jump", "hit", "turn"],
     build(W) {
       const r = W.rig(); r.body.rotation.y = -.72; const b = r.add("chassis", r.body, [0, 0, 0]);
       /* The body: pressed plate with its two swages, dusty below, where the wheels throw the earth. */
@@ -76,7 +76,10 @@
       for (let i = 0; i < 3; i++) { const j = r.add("flower" + i, c, [0, .85, 0]); j.scale.setScalar(HID); C.flower(j, [0, 0, 0], [0, .15, 1], .16, [0xff6fae, 0xffffff, 0xb78bff][i], { n: 9 }); W.put(j, W.tube([[0, -.01, -.01], [.01, -.09, -.02], [-.01, -.17, -.01]], .008, { rad: 8 }), "grass", 0x4f9e3c); }
       r.anchor("head", h, [0, .9, 0]); r.anchor("eyes", h, [0, .44, .53]); r.anchor("chest", f, [0, .6, 1.5]); r.anchor("back", b, [0, 1.5, -1.3]); return r;
     },
-    idle(a, t) { a("chassis", "y", .012 * Math.sin(t * 19)); a("cab", "rz", .012 * Math.sin(t * 2.2)); a("reel", "rx", t * .9); a("lamp", "sy", .12 * Math.sin(t * 6)); a("armL", "rz", .08 * Math.sin(t * 2.2)); a("armR", "rz", -.08 * Math.sin(t * 2.2)); G.smoke(a, t * .45, .7); },
+    /* The reel never stops. Not in ``idle``: that one is calmed down during a movement, and an angle that has been growing for minutes
+       would spin back all at once. */
+    tick(r, t) { r.joints.reel.rotation.x += (t * .9) % (PI * 2); },
+    idle(a, t) { a("chassis", "y", .012 * Math.sin(t * 19)); a("cab", "rz", .012 * Math.sin(t * 2.2)); a("lamp", "sy", .12 * Math.sin(t * 6)); a("armL", "rz", .08 * Math.sin(t * 2.2)); a("armR", "rz", -.08 * Math.sin(t * 2.2)); G.smoke(a, t * .45, .7); },
     moves: G.de.cosechadora
   });
 })();

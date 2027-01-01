@@ -10,7 +10,7 @@ import base64, pathlib, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-TURN = ROOT.parent / "pruebas/2026-12-30_antes_despues/turno.py"
+TURN = ROOT.parent / "pruebas/2026-12-30_3d_herramientas/turno_3d.py"  # one place in the PC queue for the whole family
 LIMIT = {"pet": 9000, "boss": 12000, "thing": 2500, "icon": 1500, "scene": 25000}
 
 
@@ -19,6 +19,7 @@ def turn(what, who):
 
 
 def main(who, out, args):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # a Windows console cannot write every sign
     from playwright.sync_api import sync_playwright
 
     sys.path.insert(0, str(HERE))

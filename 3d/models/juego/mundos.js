@@ -139,8 +139,8 @@ W.ball(s, W.material("satin", { glow: .62, glowC: i ? 0xff7a2a : 0xffa800, r: .9
         r.anchor("eyes", b, [0, 1.5, 1.5]); return r;
       },
       /* Everything is where ``lap`` says: at rest it goes round very slowly, so that the sky is alive. */
-      idle(a, t) { lay(a, moon, t * .004, 1); a("sun", "y", .03 * Math.sin(t * 1.1)); a("rays", "rz", t * .12); },
-      tick(r, t, m) { play(r, t, m, id); },
+      idle(a, t) { lay(a, moon, t * .004, 1); a("sun", "y", .03 * Math.sin(t * 1.1)); },
+      tick(r, t, m) { if (r.joints.rays) r.joints.rays.rotation.z += (t * .12) % (PI * 2); play(r, t, m, id); },
       moves: {
         juega: { dur: LAP, loop: true, label: "Chispa corre y salta", f() {} },
         avanza: { dur: LAP, loop: true, label: "Sólo el mundo, por capas", f() {} }
@@ -155,14 +155,14 @@ W.ball(s, W.material("satin", { glow: .62, glowC: i ? 0xff7a2a : 0xffa800, r: .9
 
   /* The players: other models, made the first time they are needed and moved by the same clock, so ``k`` still says it all. */
   function play(r, t, m, id) {
-    const now = m.now, on = now && now.at !== null, k = on ? ((t - now.at) / LAP) % 1 : 0;
-    if (on) lay((n, x, v) => { const j = r.joints[n], c = x[x.length - 1]; if (x[0] === "s") j.scale[c] = 1 + v; else j.position[c] = v; }, id === "luna", k, 1);
+    const now = m.now, on = now && now.at !== null, laps = on ? (t - now.at) / LAP : 0, k = laps % 1; /* what is far goes round in three laps: with only this one, the mountains changed places at the end of each */
+    if (on) lay((n, x, v) => { const j = r.joints[n], c = x[x.length - 1]; if (x[0] === "s") j.scale[c] = 1 + v; else j.position[c] = v; }, id === "luna", laps, 1);
     const acting = on && now.n === "juega"; if (!r.cast) { if (!acting) return; r.cast = hire(r, id); } r.cast.stage.visible = !!acting; if (!acting) return;
     const T0 = k * LAP, step = LAP / 3, c = r.cast, defs = m3d.defs.chispa; let near = null;
     c.foes.forEach(f => { const u = ((T0 - f.i * step) / step), x = X * (1 - 2 * u), e = clamp((X - Math.abs(x)) / .6, 0, 1); f.box.visible = u >= 0 && u < 1 && e > .02; if (!f.box.visible) { if (f.live) { f.live = false; f.m.now = null; f.m.tick(0); } return; } f.live = true; f.box.position.x = x; f.box.scale.setScalar(Math.max(.01, e * f.size)); f.m.now = f.move ? { n: f.move, q: m3d.defs[f.id].moves[f.move], at: 0 } : null; f.m.tick(T0); near = f; });
     /* The jump: it starts before the obstacle arrives, so that Chispa is at the top when it passes below. */
     const pass = (1 - c.x / X) / 2 * step, D = 1.36, s = (T0 % step) - (pass - D * .53), h = s >= 0 && s < D ? up((s / D - .2) / .65) : 0;
-    c.hero.now = s >= 0 && s < D ? { n: "jump", q: m3d.MOVES.jump, at: T0 - s / D } : { n: "corre", q: defs.moves.corre, at: 0 }; c.hero.tick(T0); c.hold.position.y = h * (id === "luna" ? 1.35 : 1.15);
+    const over = s >= 0 && s < D; G.link(c.hero, over ? "jump" : "corre", T0, over ? m3d.MOVES.jump : defs.moves.corre, over ? T0 - s / D : 0); c.hero.tick(T0); c.hold.position.y = h * (id === "luna" ? 1.35 : 1.15);
     /* A bolt high up, over each obstacle: Chispa takes it at the top. */
     c.bolts.forEach((b, i) => { const u = (T0 - i * step) / step, x = X * (1 - 2 * u), got = x < c.x + .12, e = clamp((X - Math.abs(x)) / .6, 0, 1), g = got ? clamp((c.x + .12 - x) / .5, 0, 1) : 0; b.box.visible = u >= 0 && u < 1 && g < .98 && e > .02; b.m.tick(T0); b.m.root.rotation.y = T0 * 2; if (b.box.visible) { b.box.position.set(got ? c.x + .12 : x, (id === "luna" ? 2.75 : 2.6) + g * .5, .5); b.box.scale.setScalar(.5 * e * (1 - g)); } });
   }

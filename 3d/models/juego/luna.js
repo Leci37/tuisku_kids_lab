@@ -54,7 +54,7 @@
   });
 
   W.define("alien", {
-    kind: "pet", name: "Marciano", today: "../3d/models/juego/hoy/alien.svg", only: ["wave", "walk", "jump", "celebrate", "sleep", "hit", "turn"],
+    kind: "pet", name: "Marciano", today: "../3d/models/juego/hoy/alien.svg", alone: ["wave", "smile", "antena"], only: ["wave", "smile", "walk", "jump", "celebrate", "sleep", "hit", "turn"],
     build(W) {
       const r = W.rig(), rough = (x, y, z) => .002 * W.noise(x * 13, y * 13, z * 13), t = r.add("torso", r.body, [0, .42, 0]);
       const c = W.clay().ball([0, -.04, 0], [.275, .24, .24]).ball([0, .1, 0], [.2, .2, .18], { k: .1 }).ball([.12, -.16, .0], [.13, .1, .13], { k: .07 }).ball([-.12, -.16, .0], [.13, .1, .13], { k: .07 }).ball([0, -.05, .2], [.185, .19, .14], { op: "tint", c: BELLY, soft: .025 }); for (const [x, y, z, s] of [[.24, .02, .08, .035], [-.23, .06, .09, .03], [.25, -.1, -.05, .045], [-.24, -.09, -.07, .05], [.1, .05, -.2, .055], [-.08, -.1, -.24, .06], [.06, -.18, -.2, .035]]) c.ball([x, y, z], [s, s, s * 1.3], { op: "tint", c: SPOT, soft: .012 }); c.mesh({ cell: .07 }); const S = c.relief(-.2, .2, -.24, .12, 24); for (const y of [.04, -.04, -.12]) c.own((x, yy, z) => Math.max(Math.hypot((yy - y - .7 * x * x) * .8, z - S(x, yy)) - .0065, Math.abs(x) - .15), [0, 0, 0], .1, { op: "cut", k: .02, c: 0x86cf83, soft: .012 });
