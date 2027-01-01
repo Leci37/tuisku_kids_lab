@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   if (!window.m3d || !window.m3d.lab) return;
-  const K = window.m3d, T = K.T, W = K.taller, L = K.lab, { clamp, ease, up, once, put, rbox, plate, lathe, pipe, ring, ball, group, print, light, halo, tiny, show, zoom, screw } = W, PI = Math.PI, sin = Math.sin, cos = Math.cos;
+  const K = window.m3d, T = K.T, W = K.taller, L = K.lab, L2 = L, { clamp, ease, up, once, put, rbox, plate, lathe, pipe, ring, ball, group, print, light, halo, tiny, show, zoom, screw } = W, PI = Math.PI, sin = Math.sin, cos = Math.cos;
   const { RED, YELLOW, GREEN, INK, STEEL, TIN, GOLD, SENSOR, MIC, hole, rowY, nodemcu, led, shine, resistor, buzzer, sonar, mic, breadboard, cable, box, FACE } = L;
   /* A ring of light that goes out: sound, noise, an echo. */
   const wave = (j, R, r, color, o = {}) => { put(j, ring(R, r, { seg: 56, sides: 10 }), 0xffffff, light(color, 1.5), { r: o.r || [0, 0, 0] }); put(j, ring(R, r * 2.6, { seg: 56, sides: 10 }), 0xffffff, light(color, .8, .22), { r: o.r || [0, 0, 0] }); };
@@ -179,22 +179,32 @@
     put(g, rbox(w - 8, 1.1, .7, .2, 4), DARK, "beam", { p: [mx, y0 + 6.2, -14.6] }); for (const x of [x0 + 1, x1 - 1]) for (const z of [-5, -.6]) put(g, W.drum(24, .3), 0x2b2c36, "rubber", { p: [x, y0 - 1.6, z], s: [.7, .4, .7] });
   }
   const spacer = (g, x, y, z0, z1) => { put(g, once("spacer" + (z1 - z0), () => lathe([[0, 0], [.52, 0], [.52, z1 - z0], [0, z1 - z0]], 6)), 0xe2b04e, "brass", { p: [x, y, z0], r: FACE }); screw(g, [x, y, z1 + .62], .42); };
-  /* ``steps``: the groups of cables that go in one by one; ``done``: what was already wired. */
-  function circuit(K, steps, done) {
+  /* The USB plug: its metal tip, the moulded grip and the ribs that let the cable bend. It points up (+y) and the cable leaves at y = -4.4. */
+  function usbPlug(usb) {
+    put(usb, rbox(2.5, 1.4, .72, .2, 3), STEEL, "steel", { p: [0, .1, 0] }); put(usb, plate(3.3, 3, 1.7, .6, .3, { n: 5, curve: 14 }), 0x2a2b36, "rubber", { p: [0, -1.95, 0] }); for (let i = 0; i < 3; i++) put(usb, rbox(1.6, .14, .1, .05), 0x3d3f4e, "rubber", { p: [0, -1.3 - i * .45, .86] });
+    for (let i = 0; i < 4; i++) put(usb, ring(.5 - i * .03, .13, { seg: 28, sides: 8 }), 0x2a2b36, "rubber", { p: [0, -3.55 - i * .3, i * i * .02], r: FACE });
+  }
+  /* A cable with an end that has come out: the end at ``q.b`` stays and the one at ``q.a`` is the joint ``name``, whose place at rest is
+     the hole. Plugged, it goes by the same points as the wired one; the nearer a point is to the loose end, the more it follows it. */
+  function dangling(r, g, q, name) {
+    const A = end(q.a), B = end(q.b), j = r.add(name, g, A.p), L = 2.1, up3 = new T.Vector3(0, 0, 1), d = new T.Vector3(), color = q.cable === INK ? 0x2b2c3a : q.cable; L2.plug(j, new T.Vector3(), up3, color); L2.plug(g, new T.Vector3(...B.p), new T.Vector3(...B.d), color);
+    const via = q.via || [A.p.map((v, i) => (v + B.p[i]) / 2).map((v, i) => (i === 2 ? Math.max(A.p[2], B.p[2]) + (q.rise || 3) : v))], out = (p, e, k) => p.map((v, i) => v + e[i] * k);
+    W.hose(g, .34, color, () => { d.copy(up3).applyQuaternion(j.quaternion); const t = [d.x, d.y, d.z], p = j.position.toArray(), m = p.map((v, i) => v - A.p[i]), n = via.length; return [out(p, t, L * .85), out(p, t, L + .75), ...via.map((v, i) => v.map((w, c) => w + m[c] * .8 * (1 - (i + 1) / (n + 1)))), out(B.p, B.d, L + .75), out(B.p, B.d, L * .85)]; }, { seg: 52, sides: 14 });
+  }
+  /* ``steps``: the groups of cables that go in one by one; ``done``: what was already wired; ``loose``: the parts with an end out. */
+  function circuit(K, steps, done, loose = []) {
     const r = K.rig(), all = [...done, ...steps].flatMap(n => CIRCUIT[n]), sound = [...done, ...steps].includes("sonar"), ear = [...done, ...steps].includes("mic");
     const x0 = ear ? -27 : -13, x1 = 13, y1 = sound ? 32 : 18.4, y0 = -19.6, tilt = group(r.body, [-(x0 + x1) / 2 * P, 2.95, 0], P, [-.17, 0, 0]);
     stand(tilt, x0, x1, y0, y1); breadboard(tilt); if (sound) { sonar(group(tilt, SONAR_AT)); for (const [x, y] of [[-8.2, 3.4], [8.2, 3.4], [-7.4, -3.5], [7.4, -3.5]]) spacer(tilt, SONAR_AT[0] + x, SONAR_AT[1] + y, -3.6, -1.92); }
     if (ear) { mic(group(tilt, MIC_AT)); for (const y of [-2.3, 2.3]) spacer(tilt, MIC_AT[0] - 3.9, MIC_AT[1] + y, -3.6, -2.52); }
     const chip = r.add("board", tilt, L.BOARD_AT); nodemcu(chip, all.map(s => s.pin), undefined, Object.fromEntries(all.flatMap(s => s.parts.filter(q => q.cable !== undefined).map(q => [s.pin, q.cable])))); done.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach(q => part(tilt, q)));
-    steps.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach((q, i) => { const a = end(q.a).p, b = end(q.b).p, c = a.map((v, j) => (v + b[j]) / 2), j = r.add(s.id + i, tilt, c); part(group(j, c.map(v => -v)), q); }));
+    steps.flatMap(n => CIRCUIT[n]).forEach(s => s.parts.forEach((q, i) => { if (loose.includes(s.id + i)) return dangling(r, tilt, q, s.id + i); const a = end(q.a).p, b = end(q.b).p, c = a.map((v, j) => (v + b[j]) / 2), j = r.add(s.id + i, tilt, c); part(group(j, c.map(v => -v)), q); }));
     all.forEach(s => s.parts.forEach(q => { if (!q.led) return; const a = end(q.a).p, b = end(q.b).p, j = tiny(r.add("lit-" + q.name, tilt, [(a[0] + b[0]) / 2, a[1], 1.5])); shine(group(j, [0, 0, 0], 1, [PI / 2, 0, 0]), q.led, 1, { halo: .22 }); W.lamp(r, j, q.led, .5, 1.3, [0, .4, 2.6]); }));
     /* What points at the two ends of the cable, and the sign with the name of the pin over the metal lid. */
     for (const n of ["ringA", "ringB"]) { const j = tiny(r.add(n, tilt, [0, 0, .35])); put(j, ring(1.15, .17), 0xffffff, light(0xffcf2e, 1.8)); halo(j, 0xffb300, 5, .3); }
     const sign = tiny(r.add("sign", tilt, [0, rowY(FIRST + 7) + 4.4, 4.6])); put(sign, plate(6.4, 3.8, .9, .9, .2, { n: 4, curve: 14 }), 0xffc928, "enamel"); put(sign, plate(5.8, 3.2, .06, .65, .02, { curve: 14 }), 0xffe07a, "enamel", { p: [0, 0, .45] });
     [...new Set(steps.flatMap(n => CIRCUIT[n]).map(s => s.tag))].forEach(n => { const j = tiny(r.add("tag-" + n, sign, [0, 0, .5])); print(j, 5.6, 3, [0, 0, 0], (x, word) => word(n, 0, 0, n.length > 2 ? 2.2 : 2.7, "#23214a"), { px: 256, key: "tag" + n }); });
-    /* The USB cable: its metal tip, the moulded grip and the ribs that let it bend. */
-    const usb = r.add("usb", tilt, [0, -16.6, 2.1]); put(usb, rbox(2.5, 1.4, .72, .2, 3), STEEL, "steel", { p: [0, .1, 0] }); put(usb, plate(3.3, 3, 1.7, .6, .3, { n: 5, curve: 14 }), 0x2a2b36, "rubber", { p: [0, -1.95, 0] }); for (let i = 0; i < 3; i++) put(usb, rbox(1.6, .14, .1, .05), 0x3d3f4e, "rubber", { p: [0, -1.3 - i * .45, .86] });
-    for (let i = 0; i < 4; i++) put(usb, ring(.5 - i * .03, .13, { seg: 28, sides: 8 }), 0x2a2b36, "rubber", { p: [0, -3.55 - i * .3, i * i * .02], r: FACE }); put(usb, pipe([[0, -3.2, 0], [0, -4.4, .3], [.6, -5.4, 1.4], [3, -5.7, 1.8], [6, -5.5, .4], [7.8, -5.2, -4], [8, -4.9, -9]], .42, { seg: 64, sides: 14 }), 0x2a2b36, "silicone");
+    const usb = r.add("usb", tilt, [0, -16.6, 2.1]); usbPlug(usb); put(usb, pipe([[0, -3.2, 0], [0, -4.4, .3], [.6, -5.4, 1.4], [3, -5.7, 1.8], [6, -5.5, .4], [7.8, -5.2, -4], [8, -4.9, -9]], .42, { seg: 64, sides: 14 }), 0x2a2b36, "silicone");
     if (sound) for (const n of ["go", "back"]) wave(tiny(r.add(n, tilt, [SONAR_AT[0] + (n === "go" ? -5.1 : 5.1), SONAR_AT[1] + .3, 4])), 2.6, .19, n === "go" ? 0xfb8c00 : 0x9c3ad0);
     if (ear) wave(tiny(r.add("noise", tilt, [MIC_AT[0] - 1.6, MIC_AT[1], 1])), 2.6, .19, 0x00bfa5); wave(tiny(r.add("beep", tilt, [7.4, rowY(26.2), 4])), 1.5, .15, 0xb06be0); return r;
   }
@@ -235,4 +245,5 @@
     build: K => circuit(K, ["sonar", "buzzer"], ["leds"]), tick: shown(t => { const q = t % 6; return [q < 3 ? "green" : q < 4.4 ? "yellow" : "red"]; }),
     moves: wiring(["sonar", "buzzer"], ["leds"], { detecta: { dur: 5, label: "¡Enchúfalo y a cazar!", f(a, k) { plug(a, k); const q = (k - .16) * 1.19; if (q < 0) return; const e = q * 4 % 1, out = e < .5, w = out ? e * 2 : e * 2 - 1, n = out ? "go" : "back"; if (w > .05 && w < .95) { show(a, n, out ? .8 + w * .6 : 1.4 - w * .6); a(n, "z", 9 * (out ? w : 1 - w)); a(n, "x", (out ? 4 * w : -4 * (1 - w))); } show(a, "lit-" + (q < .35 ? "green" : q < .65 ? "yellow" : "red")); if (q > .65) beep(a, q * 12 % 1); } } })
   }));
+  K.labAgain = { ...K.labAgain, circuit, usbPlug, wave, stand, end };
 })();

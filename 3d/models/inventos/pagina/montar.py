@@ -48,7 +48,11 @@ def build(out, ids=None, still=False, photos=None):
     if lost:
         sys.exit("No model called: " + ", ".join(lost))
     ids = ids or every
-    files = [p for p in code if p.name.startswith("_")] + sorted({where[i] for i in ids})
+    mine = {where[i] for i in ids}
+    # The moments are made with the pieces of all the other files.
+    if any(p.name.startswith("momentos") for p in mine):
+        mine = {p for p in code if not p.name.startswith("_")}
+    files = [p for p in code if p.name.startswith("_")] + sorted(mine)
     svg = {}
     for p in files:
         for ref in re.findall(r'today: "([^"]+)"', code[p]):

@@ -10,12 +10,16 @@
   /* ``o``: rx, ry (half sizes), iris (a colour, or null: all pupil), white, look (joint of the pupil). */
   function eye(j, p, n, o = {}) {
     const g = new T.Group(); g.position.set(...p); g.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(...n).normalize()); j.add(g); const { rx = .07, ry = .09, deep = .4 } = o, z = Math.min(rx, ry) * deep;
-    if (o.white !== undefined) { put(g, ball(36), o.white, "enamel", { s: [rx, ry, z], mat: { soft: .22 } }); if (o.lid !== undefined) lid(g, rx, ry, z, o.lid); const q = K.taller.group(g, [0, 0, z * .55]); q.userData.joint = "pupil"; (o.out || (o.out = [])).push(q); const k = o.pupil || .56, a = rx * k, b = Math.min(ry, rx * 1.12) * k; if (o.iris) put(q, ball(32), o.iris, "enamel", { s: [a, b, z * .6] }); put(q, ball(32), INK, "enamel", { p: [0, 0, z * (o.iris ? .16 : 0)], s: o.iris ? [a * .62, b * .62, z * .52] : [a, b, z * .6] }); shineOn(q, a, b, z * .6); return q; }
+    if (o.white !== undefined) { put(g, ball(36), o.white, "enamel", { s: [rx, ry, z], mat: { soft: .22 } }); if (o.lid !== undefined) o.hinge ? hinged(g, rx, ry, z, o) : lid(g, rx, ry, z, o.lid); const q = K.taller.group(g, [0, 0, z * .55]); q.userData.joint = "pupil"; (o.out || (o.out = [])).push(q); const k = o.pupil || .56, a = rx * k, b = Math.min(ry, rx * 1.12) * k; if (o.iris) put(q, ball(32), o.iris, "enamel", { s: [a, b, z * .6] }); put(q, ball(32), INK, "enamel", { p: [0, 0, z * (o.iris ? .16 : 0)], s: o.iris ? [a * .62, b * .62, z * .52] : [a, b, z * .6] }); shineOn(q, a, b, z * .6); return q; }
     put(g, ball(36), o.color || INK, "enamel", { s: [rx, ry, z] }); shineOn(g, rx, ry, z); return g;
   }
   /* The skin that covers the top of an eye, with its lashes: without it an eye stares. */
   const LID = [.5, 1.4], RIM = f => { const [a, w] = LID, s = sin(w), c = cos(w); return [s * sin(f), c * cos(a) + s * cos(f) * sin(a), -c * sin(a) + s * cos(f) * cos(a)]; };
   function lid(g, rx, ry, z, color) { const s = [rx * 1.07, ry * 1.06, z * 1.42]; put(g, once("eyelid", () => new T.SphereGeometry(1, 32, 14, 0, PI * 2, 0, LID[1]).rotateX(-LID[0])), color, "skin", { s }); const p = []; for (let i = -7; i <= 7; i++) p.push(RIM(i / 7 * 1.36).map((v, k) => v * s[k])); put(g, once("lash" + [rx, ry, z], () => pipe(p, [.002, .0065, .0075, .0075, .0065, .002].map(v => v * rx / .056), { sides: 8, seg: 30 })), 0x3a2318, "enamel"); }
+  /* The same lid with a hinge: its joint turns in ``rx`` from 0, open, to SHUT, and the eye closes little by little. It turns inside a
+     space where the eye is a ball: that is why it never goes into it. */
+  const SHUT = 1.42;
+  function hinged(g, rx, ry, z, o) { const s = [rx * 1.07, ry * 1.06, z * 1.42], j = o.hinge(K.taller.group(g, [0, 0, 0], s)); put(j, once("eyelid", () => new T.SphereGeometry(1, 32, 14, 0, PI * 2, 0, LID[1]).rotateX(-LID[0])), o.lid, "skin"); const p = []; for (let i = -7; i <= 7; i++) p.push(RIM(i / 7 * 1.36)); put(j, once("lash hinged", () => pipe(p, [.03, .1, .115, .115, .1, .03], { sides: 8, seg: 30 })), 0x3a2318, "enamel"); return j; }
   function shineOn(g, a, b, z) { const at = (x, y) => [x * a, y * b, z * Math.sqrt(Math.max(0, 1 - x * x - y * y)) + z * .02]; put(g, ball(16), 0xffffff, light(0xffffff, 1.25), { p: at(-.32, .38), s: [a * .27, b * .24, z * .1], cast: false }); put(g, ball(12), 0xffffff, light(0xffffff, .85), { p: at(.34, -.36), s: [a * .13, b * .11, z * .08], cast: false }); }
   /* A cheek: colour that fades into the skin, laid on it. */
   const blushMat = () => once("blush", () => { const t = W.picture(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.45, "rgba(255,255,255,.72)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }); return t; });
@@ -71,9 +75,11 @@
     for (const x of [-.225, .225]) cheek(face, front, x, .548, .062, .042, 0xff7fc0);
     const f = { node: face, eyes: [], moods: o.moods === false ? [] : Object.keys(MOODS), mood: "", open: eyes.open, set(m) { const q = MOODS[SAME[m] || m] || MOODS.Asombro; f.mood = m; for (const n in eyes) eyes[n].visible = n === q[0]; for (const n in mouths) mouths[n].visible = n === q[1]; } }; f.set("happy"); return f;
   }
-  const blink = (f, t, y = .665) => { const shut = (t + .7) % 4.3 < .12 ? .08 : 1; f.open.scale.y = shut; f.open.position.y = y * (1 - shut); };
+  /* 0 with the eye open, 1 shut: it closes and opens in a sixth of a second, not from one picture to the next. */
+  const wink = (t, every) => { const q = (t + .7) % every / .17; return q < 1 ? sin(q * PI) : 0; };
+  const blink = (f, t, y = .665) => { const shut = 1 - .92 * wink(t, 4.3); f.open.scale.y = shut; f.open.position.y = y * (1 - shut); };
   /* A small one, in one piece, for the radar, the photo and the cup. */
-  function little(g, p, s, o = {}) { const q = group(g, p, s); put(q, sheet(o.seg || 64, 28), null, "ghost", { mat: { side: T.DoubleSide } }); for (const x of [-.118, .118]) { const e = reach(front, [x, .66, 1], [0, 0, -1]); eye(q, e.p, e.n, { rx: .058, ry: .084 }); } const m = reach(front, [0, .46, 1], [0, 0, -1]); put(q, ball(20), 0x4a0f2c, "enamel", { p: m.p, s: [.05, .066, .014] }); for (const x of [-.225, .225]) cheek(q, front, x, .548, .06, .04, 0xff7fc0); if (o.arms !== false) for (const d of [-1, 1]) put(q, ARM(), null, "ghost", { p: [.335 * d, .5, .07], r: [0, 0, .8 * d], s: [d, 1, 1] }); return q; }
+  function little(g, p, s, o = {}) { const q = group(g, p, s); put(q, sheet(o.seg || 64, o.rows || 28), o.tint || null, "ghost", { mat: { side: T.DoubleSide } }); for (const x of [-.118, .118]) { const e = reach(front, [x, .66, 1], [0, 0, -1]); eye(q, e.p, e.n, { rx: .058, ry: .084 }); } const m = reach(front, [0, .46, 1], [0, 0, -1]); put(q, ball(20), 0x4a0f2c, "enamel", { p: m.p, s: [.05, .066, .014] }); for (const x of [-.225, .225]) cheek(q, front, x, .548, .06, .04, 0xff7fc0); if (o.arms !== false) for (const d of [-1, 1]) put(q, ARM(), o.tint || null, "ghost", { p: [.335 * d, .5, .07], r: [0, 0, (o.up || .8) * d], s: [d, 1, 1] }); return q; }
 
-  K.figuras = { arm: ARM, INK, eye, cheek, curve, mouth, hand, ghost, little, blink, sheet, front, WIDE, MOODS, SAME };
+  K.figuras = { arm: ARM, INK, eye, SHUT, cheek, curve, mouth, hand, ghost, little, blink, wink, sheet, front, WIDE, MOODS, SAME };
 })();

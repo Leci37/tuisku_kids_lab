@@ -191,5 +191,5 @@
     put(g, pipe(pts.map(v => v.toArray()), .34, { seg: o.seg || 56, sides: 14 }), dark, "silicone"); plug(g, A, da, dark); plug(g, B, db, dark);
   }
 
-  K.lab = { ...(K.lab || {}), LEFT, RIGHT, SENSOR, MIC, RED, YELLOW, GREEN, INK, STEEL, TIN, GOLD, BLACK, PIN, hole, rowY, colX, nodemcu, led, shine, resistor, buzzer, sonar, mic, breadboard, cable, box, board, pcb, chip, capacitor, chipres, DOME, grid, wire, FACE };
+  K.lab = { ...(K.lab || {}), LEFT, RIGHT, SENSOR, MIC, RED, YELLOW, GREEN, INK, STEEL, TIN, GOLD, BLACK, PIN, hole, rowY, colX, nodemcu, led, shine, resistor, buzzer, sonar, mic, breadboard, cable, plug, box, board, pcb, chip, capacitor, chipres, DOME, grid, wire, FACE };
 })();

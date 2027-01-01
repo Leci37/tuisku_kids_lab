@@ -97,7 +97,7 @@
   /* Something printed on a flat face. ``paint(x, word)`` draws in the units of the model with (0, 0) in the middle and y up. */
   function print(g, w, h, p, paint, o = {}) {
     const px = o.px || 512, py = Math.max(8, Math.round(px * h / w)), make = () => { const c = canvas(px, py, x => { x.scale(px / w, -px / w); x.translate(w / 2, -h / 2); x.textBaseline = "middle"; x.lineJoin = x.lineCap = "round"; paint(x, word(x)); }), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const m = new T.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: o.rough || .55, metalness: o.metal || 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); if (o.glow) { m.emissive = new T.Color(1, 1, 1).multiplyScalar(o.glow); m.emissiveMap = t; } return unseen(m); };
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), o.key ? once("print " + o.key, make) : make()); m.position.set(...p); if (o.r) m.rotation.set(...o.r); m.renderOrder = 1; m.userData = { own: true, line: false, color: 0xffffff }; m.castShadow = false; m.receiveShadow = true; g.add(m); return m;
+    const m = new T.Mesh(o.geo || new T.PlaneGeometry(w, h), o.key ? once("print " + o.key, make) : make()); m.position.set(...p); if (o.r) m.rotation.set(...o.r); m.renderOrder = 1; m.userData = { own: true, line: false, color: 0xffffff }; m.castShadow = false; m.receiveShadow = true; g.add(m); return m;
   }
   const word = x => (s, px, py, size, color = "#fff", align = "center", o = {}) => { x.save(); x.translate(px, py); if (o.r) x.rotate(o.r); x.scale(size / 100, -size / 100); x.font = `${o.weight || 700} 100px ${o.font || FONT}`; x.textAlign = align; x.fillStyle = color; if (o.stroke) { x.strokeStyle = o.stroke; x.lineWidth = o.wide || 20; x.strokeText(s, 0, 0); } x.fillText(s, 0, 6); x.restore(); };
 
@@ -245,10 +245,29 @@
       build(k, o) { const r = seal(d.build(k, o)); return r; },
       tick(r, t, m) { if (d.tick) d.tick(r, t, m); if (r.lamps) { r.root.updateMatrixWorld(true); back.copy(r.root.matrixWorld).invert(); r.lamps.forEach(q => { const s = seen(q.joint); q.l.intensity = s < .02 ? 0 : q.power * Math.min(1, s); if (s >= .02) q.l.position.copy(spot.copy(q.p).applyMatrix4(q.joint.matrixWorld).applyMatrix4(back)); }); } } };
   }
+  /* A cable that bends as its ends move: ``path()`` gives its points, in the space of ``g``. It is worked out when the matrices are
+     brought up to date, after the last word on where each joint is: in the ``tick`` of the model, the end of the cable and the plug
+     came apart while a move ran into the next. */
+  function hose(g, radius, color, path, o = {}) {
+    const L = o.seg || 46, M = o.sides || 12, n = (L + 1) * (M + 1), q = new T.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = [], c = lin(color), C = new Float32Array(n * 3); for (let i = 0; i < n; i++) { C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; } for (let i = 1; i <= L; i++) for (let j = 1; j <= M; j++) { const D = i * (M + 1) + j, E = D - 1, B = D - M - 1, A = B - 1; I.push(A, B, D, A, D, E); }
+    q.setAttribute("position", new T.BufferAttribute(P, 3)); q.setAttribute("normal", new T.BufferAttribute(N, 3)); q.setAttribute("color", new T.BufferAttribute(C, 3)); q.setAttribute("gs", new T.BufferAttribute(new Float32Array(n).fill(1), 1)); q.setIndex(I);
+    const m = new T.Mesh(q, material(o.mat || "silicone")), p = new T.Vector3(), b = new T.Vector3(), nrm = new T.Vector3(), tan = new T.Vector3(), was = new T.Vector3(), ax = new T.Vector3(); let key = "";
+    function bend() {
+      const pts = path(), now = pts.map(v => v.map(w => w.toFixed(4))).join(); if (now === key) return; key = now; const C3 = new T.CatmullRomCurve3(pts.map(v => new T.Vector3(...v)), false, "centripetal"), at = []; for (let i = 0; i <= L; i++) at.push(C3.getPoint(i / L));
+      for (let i = 0; i <= L; i++) {
+        p.copy(at[i]); tan.copy(at[Math.min(L, i + 1)]).sub(at[Math.max(0, i - 1)]).normalize(); if (!i) { nrm.set(abs(tan.x) < .8 ? 1 : 0, abs(tan.x) < .8 ? 0 : 1, 0); } else { ax.copy(was).cross(tan); const s = ax.length(); if (s > 1e-6) nrm.applyAxisAngle(ax.divideScalar(s), Math.asin(Math.min(1, s))); } nrm.addScaledVector(tan, -nrm.dot(tan)).normalize(); was.copy(tan); b.copy(tan).cross(nrm);
+        for (let j = 0; j <= M; j++) { const a = j / M * PI * 2, x = cos(a), y = sin(a), k = (i * (M + 1) + j) * 3; for (const [d, w] of [["x", 0], ["y", 1], ["z", 2]]) { const v = nrm[d] * x + b[d] * y; N[k + w] = v; P[k + w] = p[d] + v * radius; } }
+      }
+      q.attributes.position.needsUpdate = q.attributes.normal.needsUpdate = true;
+    }
+    bend(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData = { own: true, line: false, color: 0xffffff }; m.updateMatrixWorld = function (f) { bend(); T.Mesh.prototype.updateMatrixWorld.call(this, f); }; g.add(m); return m;
+  }
+  /* A word that comes out by itself in a bubble, with its tail. */
+  const bubble = (g, text, w = .84, size = .2, color = "#4b3aa8", o = {}) => { const h = .17, d = o.flip ? -1 : 1, tail = [[-w / 2 + .12, -h, .02], [-w / 2 + .02, -h * 2, .02], [-w / 2 + .28, -h, .02]].map(([x, y, s]) => [x * d, y, s]); put(g, once("bubble" + [w, d], () => thick(outline([[-w / 2, -h, .12], ...(d > 0 ? tail : tail.reverse()), [w / 2, -h, .12], [w / 2, h, .12], [-w / 2, h, .12]]), .07, .024, { n: 4, deg: 45 })), 0xffffff, "vinyl"); print(g, w - .04, .32, [0, 0, .0365], (x, word) => word(text, 0, 0, size, color, "center", { weight: 700 }), { px: 640, key: "bubble" + text }); };
   /* Joints that are only seen in a movement. */
   const HIDE = .001, tiny = n => { n.scale.setScalar(HIDE); return n; }, show = (a, n, k = 1) => { for (const x of ["sx", "sy", "sz"]) a(n, x, k / HIDE - 1); }, zoom = (a, n, v) => { for (const x of ["sx", "sy", "sz"]) a(n, x, v); };
   /* The same ``a(joint, axis, value)`` of the movements, for what a model does by itself at rest. */
-  const hand = r => (n, ax, v) => { const j = r.joints[n], c = ax[ax.length - 1]; if (!j) return; if (ax[0] === "s") { j.scale[c] *= 1 + v; j.visible = Math.min(j.scale.x, j.scale.y, j.scale.z) >= .02; } else if (ax[0] === "r") j.rotation[c] += v; else j.position[c] += v; };
+  const hand = r => (n, ax, v) => { const j = r.joints[n], c = ax[ax.length - 1]; if (!j) return; if (ax[0] === "s") { j.scale[c] *= 1 + v; j.visible = Math.min(j.scale.x, j.scale.y, j.scale.z) >= .02; j.userData.tiny = !j.visible; /* as the kit says it: if not, it would never come out again */ } else if (ax[0] === "r") j.rotation[c] += v; else j.position[c] += v; };
 
-  K.taller = { CLEAR, PI, clamp, mix, ease, up, hash, lin, once, MATS, material, glass, light, halo, neon, canvas, picture, print, word, FONT, rbox, geo, crease, thick, plate, soften, outline, lathe, pipe, ring, ball, drum, screw, S, clay, sculpt, reach, drape, seam, put, between, rod, group, seal, lamp, model, tiny, show, zoom, hand };
+  K.taller = { CLEAR, PI, clamp, mix, ease, up, hash, lin, once, MATS, material, glass, light, halo, neon, canvas, picture, print, word, FONT, rbox, geo, crease, thick, plate, soften, outline, lathe, pipe, ring, ball, drum, screw, S, clay, sculpt, reach, drape, seam, put, between, rod, group, seal, lamp, model, hose, bubble, tiny, show, zoom, hand };
 })();
